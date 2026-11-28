@@ -99,7 +99,7 @@ try {
           -Protocol TCP -LocalPort $port -Profile Any | Out-Null
         L ("        OK  opened TCP $port")
       } else { L ("        OK  TCP $port already open") }
-    } catch { L ("        FAILED port $port: " + $_.Exception.Message) }
+    } catch { L ("        FAILED port ${port}: " + $_.Exception.Message) }
   }
 
   # ---------- final readout ----------
