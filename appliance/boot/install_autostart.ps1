@@ -1,7 +1,12 @@
 # Install the appliance autostart: two scheduled tasks that fire at logon so the
-# box comes up on its own -- the hotspot, then the receiver (map + decoder + GPS).
-#   Task 1  "P25 Appliance - AP"        elevated, hidden window, runs stand_up_ap.ps1 -NoPause
-#   Task 2  "P25 Appliance - Receiver"  normal user, +15s so the AP is up first
+# box comes up on its own -- the hotspot, then the full-screen map display.
+#   Task 1  "P25 Appliance - AP"        elevated, hidden, runs stand_up_ap.ps1 -NoPause
+#   Task 2  "P25 Appliance - Receiver"  normal user, +15s, runs the display
+#                                       orchestrator (appliance_display.pyw):
+#                                       it starts the receiver's map server +
+#                                       decoder windowless (no control window,
+#                                       no tab) and shows the map FULL-SCREEN,
+#                                       and auto-respawns a service if it dies.
 # Both are battery-aware (the tablet runs on battery) and have no run-time limit.
 # Run as administrator.  Pair with auto-login so power-on reaches the desktop by itself.
 #
@@ -22,23 +27,44 @@ if ($Remove) {
   Read-Host "Press Enter to close"; exit
 }
 
-# ---- locate stand_up_ap.ps1 (next to this installer, or ..\wifi) ----
+# ---- locate stand_up_ap.ps1 and appliance_display.pyw (next to me, or in the repo) ----
 $here = $PSScriptRoot; if (-not $here) { $here = (Get-Location).Path }
-$apScript = $null
-foreach ($p in @((Join-Path $here "stand_up_ap.ps1"), (Join-Path $here "..\wifi\stand_up_ap.ps1"))) {
-  if (Test-Path $p) { $apScript = (Resolve-Path $p).Path; break }
+function Find-File($name, $rels) {
+  foreach ($r in $rels) { $p = Join-Path $here $r; if (Test-Path $p) { return (Resolve-Path $p).Path } }
+  return $null
 }
+$apScript = Find-File "stand_up_ap.ps1" @("stand_up_ap.ps1", "..\wifi\stand_up_ap.ps1")
 if (-not $apScript) { throw "Could not find stand_up_ap.ps1 next to this installer or in ..\wifi" }
-Say ("AP script : " + $apScript)
+$orchSrc = Find-File "appliance_display.pyw" @("appliance_display.pyw", "..\kiosk\appliance_display.pyw")
+if (-not $orchSrc) { throw "Could not find appliance_display.pyw next to this installer or in ..\kiosk" }
+Say ("AP script    : " + $apScript)
+Say ("Display      : " + $orchSrc)
 
-# ---- ask for the receiver's Start .bat (one file pick) ----
+# ---- ask for the receiver's Start .bat, derive its System Files folder ----
 Add-Type -AssemblyName System.Windows.Forms
 $dlg = New-Object System.Windows.Forms.OpenFileDialog
 $dlg.Title  = "Select the receiver launcher:  Start Claude McNally P25 Receiver.bat"
 $dlg.Filter = "Receiver launcher (*.bat)|*.bat|All files (*.*)|*.*"
 if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { Say "Cancelled."; Read-Host "Press Enter"; exit }
 $recvBat = $dlg.FileName
-Say ("Receiver  : " + $recvBat)
+$recvDir = Split-Path -Parent $recvBat
+$sysFiles = Join-Path $recvDir "System Files"
+if (-not (Test-Path (Join-Path $sysFiles "units_kml.py"))) {
+  throw "That receiver has no 'System Files\units_kml.py' -- pick the receiver's own Start .bat."
+}
+Say ("Receiver     : " + $sysFiles)
+
+# ---- copy the orchestrator to a stable per-user location the task runs from ----
+$dest = Join-Path $env:LOCALAPPDATA "P25Appliance"
+New-Item -ItemType Directory -Force -Path $dest | Out-Null
+Copy-Item $orchSrc (Join-Path $dest "appliance_display.pyw") -Force
+$orch = Join-Path $dest "appliance_display.pyw"
+Say ("Installed to : " + $orch)
+
+# ---- resolve pythonw (windowless) for the display task ----
+$pythonw = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source
+if (-not $pythonw) { $pythonw = "pythonw.exe" }   # fall back to PATH at run time
+Say ("Python       : " + $pythonw)
 
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $set  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
@@ -52,25 +78,25 @@ $prin1 = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLev
 Register-ScheduledTask -TaskName $AP_TASK -Action $act1 -Trigger $trg1 -Principal $prin1 -Settings $set -Force | Out-Null
 Say ("Installed : " + $AP_TASK + "   (elevated, at logon)")
 
-# ---- Task 2: launch the receiver (normal user, at logon +15s) ----
-$act2  = New-ScheduledTaskAction -Execute "cmd.exe" -Argument ('/c "{0}"' -f $recvBat)
+# ---- Task 2: the full-screen display orchestrator (normal user, at logon +15s) ----
+$act2  = New-ScheduledTaskAction -Execute $pythonw -Argument ('"{0}" "{1}"' -f $orch, $sysFiles)
 $trg2  = New-ScheduledTaskTrigger -AtLogOn -User $user
 $trg2.Delay = "PT15S"
 $prin2 = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName $RECV_TASK -Action $act2 -Trigger $trg2 -Principal $prin2 -Settings $set -Force | Out-Null
-Say ("Installed : " + $RECV_TASK + "   (normal user, at logon +15s)")
+Say ("Installed : " + $RECV_TASK + "   (full-screen display, at logon +15s)")
 
 Say ""
 Say "=================================================="
 Say " Autostart installed. On the next logon the box will:"
 Say "   1. stand up the P25-MAP hotspot (elevated, no window)"
-Say "   2. start the receiver 15s later (map + decoder + GPS)"
+Say "   2. 15s later start the receiver (map server + decoder)"
+Say "      and show the map FULL-SCREEN -- no control window, no tab."
 Say ""
 Say " TEST IT: reboot (or log off and back on) and watch it"
-Say "          come up on its own -- no clicks."
-Say " REMOVE : run 'Remove autostart.bat' (or this with -Remove)."
+Say "          come up to the full-screen map on its own."
+Say " Exit the full-screen map with Alt+F4; REMOVE with 'Remove autostart.bat'."
 Say ""
-Say " Auto-login is a separate one-time step so power-on reaches"
-Say " the desktop with no password -- set it after this is proven."
+Say " Auto-login (netplwiz) makes login itself hands-off too."
 Say "=================================================="
 Read-Host "Press Enter to close"
