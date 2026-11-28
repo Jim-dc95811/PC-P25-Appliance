@@ -5,6 +5,8 @@
 #   3. Start the hotspot (WinRT tethering API -- works even when the GUI toggle is greyed out)
 #   4. Open the firewall for the map (:8080) and audio (:8081) so the phone can reach them
 # Run as administrator.  No internet required.
+# -NoPause : skip the "press Enter" at the end (used by the boot autostart task).
+param([switch]$NoPause)
 
 # ======== EDIT THESE TWO IF YOU WANT ========
 $Ssid     = "P25-MAP"          # the network name a crew sees and joins
@@ -122,4 +124,4 @@ catch {
 }
 L ""
 L ("Log saved at: " + $Log)
-Read-Host "Press Enter to close this window"
+if (-not $NoPause) { Read-Host "Press Enter to close this window" }
