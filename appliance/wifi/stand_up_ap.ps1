@@ -1,0 +1,125 @@
+# Stand up the box's access point — field-ready, one shot.
+# Does four things, logging each so a failure names itself:
+#   1. Disable the hotspot's auto-off  (icssvc PeerlessTimeoutEnabled = 0) so it holds with no phone joined
+#   2. Set a recognizable SSID + crew password
+#   3. Start the hotspot (WinRT tethering API — works even when the GUI toggle is greyed out)
+#   4. Open the firewall for the map (:8080) and audio (:8081) so the phone can reach them
+# Run as administrator.  No internet required.
+
+# ======== EDIT THESE TWO IF YOU WANT ========
+$Ssid     = "P25-MAP"          # the network name a crew sees and joins
+$Password = "lookout2026"      # 8-63 chars; what they type to join
+# ============================================
+
+$LogDir = $PSScriptRoot; if (-not $LogDir) { $LogDir = (Get-Location).Path }
+$Log = Join-Path $LogDir "stand_up_ap_log.txt"
+("==== Stand up AP  " + (Get-Date) + "  ====") | Out-File $Log -Encoding utf8
+function L($m){ $m | Tee-Object -FilePath $Log -Append | Out-Host }
+
+# ---- WinRT await helpers (IAsyncOperation<T> and IAsyncAction) ----
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$wrx = [System.WindowsRuntimeSystemExtensions].GetMethods()
+$asTaskOp = ($wrx | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and
+    $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+$asTaskAct = ($wrx | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and
+    $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' })[0]
+function AwaitOp($op,$T){ $t=$asTaskOp.MakeGenericMethod($T).Invoke($null,@($op)); $t.Wait(-1)|Out-Null; $t.Result }
+function AwaitAct($op){ $t=$asTaskAct.Invoke($null,@($op)); $t.Wait(-1)|Out-Null }
+
+try {
+  # ---------- STEP 1: disable auto-off ----------
+  L ""
+  L "STEP 1  Disabling hotspot auto-off (so it stays up with no phone joined)..."
+  try {
+    $key = "HKLM:\SYSTEM\CurrentControlSet\Services\icssvc\Settings"
+    Stop-Service icssvc -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+    New-ItemProperty -Path $key -Name PeerlessTimeoutEnabled -Value 0 -PropertyType DWord -Force | Out-Null
+    Start-Service icssvc -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 800
+    L "        OK  PeerlessTimeoutEnabled = 0 (auto-off disabled)."
+  } catch { L ("        FAILED: " + $_.Exception.Message) }
+
+  # ---------- load tethering manager ----------
+  [void][Windows.Networking.Connectivity.NetworkInformation, Windows.Networking.Connectivity, ContentType=WindowsRuntime]
+  [void][Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager, Windows.Networking.NetworkOperators, ContentType=WindowsRuntime]
+  $profile = [Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile()
+  if ($null -eq $profile) {
+    $all = [Windows.Networking.Connectivity.NetworkInformation]::GetConnectionProfiles()
+    if ($all.Count -gt 0) { $profile = $all[0] }
+  }
+  if ($null -eq $profile) { throw "No network profile present — Windows needs one to host a hotspot (internet not required). If this box has no Ethernet at all, we add the loopback-adapter step." }
+  $tm = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($profile)
+  L ("        (tethering manager ready; current state = " + $tm.TetheringOperationalState + "  [0=Off 1=On 2=InTransition])")
+
+  # ---------- STEP 2: set SSID + password ----------
+  L ""
+  L ("STEP 2  Setting network name = '" + $Ssid + "'  password = '" + $Password + "' ...")
+  try {
+    $cur = $tm.GetCurrentAccessPointConfiguration()
+    if ($cur.Ssid -ne $Ssid -or $cur.Passphrase -ne $Password) {
+      if ($tm.TetheringOperationalState -eq 1) {
+        L "        (hotspot was on; stopping to reconfigure)"
+        AwaitOp ($tm.StopTetheringAsync()) ([Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult]) | Out-Null
+        Start-Sleep -Milliseconds 500
+      }
+      $cfg = New-Object Windows.Networking.NetworkOperators.NetworkOperatorTetheringAccessPointConfiguration
+      $cfg.Ssid = $Ssid
+      $cfg.Passphrase = $Password
+      AwaitAct ($tm.ConfigureAccessPointAsync($cfg))
+      L "        OK  name and password set."
+    } else {
+      L "        OK  already set to that name and password."
+    }
+  } catch { L ("        FAILED: " + $_.Exception.Message) }
+
+  # ---------- STEP 3: start the hotspot ----------
+  L ""
+  L "STEP 3  Starting the hotspot..."
+  try {
+    if ($tm.TetheringOperationalState -eq 1) {
+      L "        OK  already on."
+    } else {
+      $res = AwaitOp ($tm.StartTetheringAsync()) ([Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult])
+      L ("        StartTethering Status = " + $res.Status + "  (Success=0)")
+      if ($res.AdditionalErrorMessage) { L ("        note: " + $res.AdditionalErrorMessage) }
+      Start-Sleep -Milliseconds 1000
+      L ("        state now = " + $tm.TetheringOperationalState + "  (1 = On)")
+    }
+  } catch { L ("        FAILED: " + $_.Exception.Message) }
+
+  # ---------- STEP 4: open the firewall for the map + audio ----------
+  L ""
+  L "STEP 4  Opening the firewall for the map (:8080) and audio (:8081)..."
+  foreach ($port in 8080,8081) {
+    try {
+      $name = "P25 Appliance TCP $port"
+      if (-not (Get-NetFirewallRule -DisplayName $name -ErrorAction SilentlyContinue)) {
+        New-NetFirewallRule -DisplayName $name -Direction Inbound -Action Allow `
+          -Protocol TCP -LocalPort $port -Profile Any | Out-Null
+        L ("        OK  opened TCP $port")
+      } else { L ("        OK  TCP $port already open") }
+    } catch { L ("        FAILED port $port: " + $_.Exception.Message) }
+  }
+
+  # ---------- final readout ----------
+  $cfg = $tm.GetCurrentAccessPointConfiguration()
+  L ""
+  L "==================  BOX HOTSPOT  =================="
+  L ("  Network name : " + $cfg.Ssid)
+  L ("  Password     : " + $cfg.Passphrase)
+  L ("  Box address  : http://192.168.137.1:8080   (the map)")
+  L ("  State        : " + $tm.TetheringOperationalState + "  (1 = On)")
+  L "=================================================="
+  L "Join that network from a phone -- you should get a 192.168.137.x address,"
+  L "then open the box address above. If the phone warns 'no internet', choose Stay connected / Always."
+}
+catch {
+  L ""
+  L "!!!!!!!!  ERROR  !!!!!!!!"
+  L ("Message : " + $_.Exception.Message)
+  L ("Where   : " + $_.ScriptStackTrace)
+}
+L ""
+L ("Log saved at: " + $Log)
+Read-Host "Press Enter to close this window"
