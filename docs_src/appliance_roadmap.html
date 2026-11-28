@@ -111,9 +111,9 @@ As each feature is built, fill in its <b>Details</b> line with what shipped and 
 <h2><span class="grp">B</span>Boots straight into service — hands‑off</h2>
 
 <div class="feat">
-<div class="hd"><span class="nm">Autostart on boot + auto‑login</span><span class="chip c-plan">planned</span></div>
+<div class="hd"><span class="nm">Autostart on boot + auto‑login</span><span class="chip c-wip">in progress</span></div>
 <p class="ds">Power‑on lands directly in the running system — hotspot up, receiver decoding, map served — with zero clicks and no sign‑in.</p>
-<p class="det"><b>Details:</b> — (Startup‑folder shortcut + auto‑login is the simple form; Task Scheduler "At startup" is the resilient form.)</p>
+<p class="det"><b>Details:</b> Autostart <b>PROVEN 2026‑11‑28</b> — <code>install_autostart.ps1</code> registers two logon scheduled tasks ("P25 Appliance - AP", elevated + hidden; "P25 Appliance - Receiver", normal user, +15 s), both battery‑aware, no run‑time limit. After a reboot + login the hotspot and the receiver came up hands‑off and the phone auto‑connected. <b>Remaining:</b> auto‑login (pairs with the local‑account item) so login itself needs no password. Minor: the browser opens a 2nd tab (Edge "continue where you left off" restoring the prior tab); resolved by kiosk mode.</p>
 </div>
 
 <div class="feat">
