@@ -157,9 +157,9 @@ As each feature is built, fill in its <b>Details</b> line with what shipped and 
 </div>
 
 <div class="feat">
-<div class="hd"><span class="nm">Survive a power‑pull → cold‑boot to working</span><span class="chip c-plan">planned</span></div>
+<div class="hd"><span class="nm">Survive a power‑pull → cold‑boot to working</span><span class="chip c-done">done</span></div>
 <p class="ds">Field power is yanked, not shut down. With Fast Startup off and autostart on, a cold power‑up brings the whole chain back on its own. The acceptance test: plug in, come up hands‑off, pull power, repeat — if it returns to working every time, it's an appliance.</p>
-<p class="det"><b>Details:</b> —</p>
+<p class="det"><b>Details:</b> <b>PASSED 2026‑11‑28.</b> Forced a hard power‑off (power‑button hold ~15–20 s = a dirty, yanked‑style kill), powered back on untouched → auto‑login → Wi‑Fi up → receiver + maps, fully hands‑off. Also hardened the power/sleep buttons to "Do nothing" so a press or bump can't sleep or power‑off the box.</p>
 </div>
 
 <div class="feat">
