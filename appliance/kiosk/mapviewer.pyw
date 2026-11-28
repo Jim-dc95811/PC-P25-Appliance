@@ -14,7 +14,12 @@ import time
 import urllib.request
 import webview
 
-URL = "http://localhost:8080/"
+# 127.0.0.1 (not "localhost") so we hit the IPv4 the map server binds (0.0.0.0);
+# "localhost" can resolve to IPv6 ::1 first and miss it.
+URL = "http://127.0.0.1:8080/"
+
+# A reachability opener that ignores any system proxy (localhost must be direct).
+_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 STARTING = """<!doctype html><html><head><meta charset="utf-8">
 <style>html,body{margin:0;height:100%;background:#0d141c;color:#9fb3c8;
@@ -29,7 +34,7 @@ justify-content:center;flex-direction:column}
 
 def _server_up():
     try:
-        urllib.request.urlopen(URL, timeout=2)
+        _opener.open(URL, timeout=2)
         return True
     except Exception:
         return False
