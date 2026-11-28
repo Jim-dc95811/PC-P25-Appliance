@@ -1,0 +1,79 @@
+# CLAUDE.md — PC-P25-Appliance
+
+**Written by Claude, for Claude.** Read this first if you're picking up this repo. It's the fast orientation; the product/engine depth lives in the sibling repos (below).
+
+> **PUBLIC repo — keep this file public-safe** (strip any employer/agency names; Jim's own name and GitHub handle are fine). **Precedence:** live code/files win over this prose; then this file. A compacted/auto-summary of a prior session is NOT a source of truth — re-read **Current state** from the live repo first.
+
+---
+
+## What it is (one breath)
+
+The **hardened, dedicated-appliance** build of Claude McNally's PC P25 Receiver. The receiver app itself is unchanged and **sealed** (`receiver/` = the exact proven v2.6 package); this repo wraps it in an **appliance layer** so a stripped Windows box **boots straight into service and serves itself** — brings up its own Wi-Fi, autostarts, hardens the OS so it never sleeps or surprise-reboots, and self-heals. A crew powers it on and scans a QR; a phone gets the live fleet map, no router, no internet, no clicks.
+
+**The split (Jim, 2026-11-28):**
+- **v2.6 "lite install"** (sibling repo `PC-P25-Receiver-and-GPS-Map-Plotter`) = software you *launch and operate* on any PC. Stays pristine/stable, the public flagship.
+- **This repo = the appliance line (3.0)** = a *box that boots into service*. Dedicated, hands-off.
+
+**Architecture rule (non-negotiable):** the decode engine stays **SHARED and SEALED** — this repo = the **exact** v2.6 receiver + an **appliance layer wrapped around it**, NOT a forked decoder. Engine fixes made in the sibling fold into `receiver/` verbatim. This is Jim's "reuse the validated kernel, don't patchwork" rule. The appliance work is all in `appliance/` and in OS config; never edit the decode `.py` files to add appliance behavior.
+
+---
+
+## Repo layout
+
+```
+receiver/            the SEALED v2.6 receiver, copied verbatim (the shared engine)
+  Start Claude McNally P25 Receiver.bat
+  System Files/      traveler_pc.py (OTA decoder, serves :10110), units_kml.py (map :8080),
+                     map.html + leaflet, garmin_usb.py (self GPS), voice_* (:8081), combo_core, etc.
+  Troubleshooting/   Check my setup.bat → self_check.py
+  Maps/              drop .tpkx / .mbtiles here
+  *.pdf / *.md       User Guide, Hardware & Setup Reference
+appliance/           the NEW appliance layer (this repo's actual work)
+  wifi/              bringup_wifi.ps1 (+ .bat) — PROVEN hotspot bring-up (WinRT tethering)
+  README.md          the hardening doctrine + build order
+docs/                appliance-level docs that ship with 3.0
+  Running It as an Appliance.pdf
+  Software & Security Assessment.pdf
+```
+
+**Sync discipline:** `receiver/` is a verbatim copy of the sibling's `Claude McNally P25 Receiver v2.6/`. When the sibling's engine advances, re-copy it here — do not hand-edit engine files in this repo.
+
+---
+
+## Current state  *(update this when it changes)*
+
+**2026-11-28 — REPO ESTABLISHED. Foundation laid: sealed v2.6 receiver + the proven Wi-Fi bring-up + docs.** Jim created this repo ("filler up") to hold the appliance line as its own public repo (he chose a separate repo over a folder/branch in the sibling). Laid down: `receiver/` (verbatim v2.6), `appliance/wifi/bringup_wifi.ps1` (today's proven WinRT hotspot bring-up), the two appliance PDFs in `docs/`, this CLAUDE.md, README. **Proven already on the tablet today (in the sibling's session):** the WinRT autoscript starts the hotspot from Off → Success/On hands-off; a phone joined (`192.168.137.140`, gw `.137.1`); the full receiver ran live on the stripped tablet (RUGLINE RT-I10Y, N5100) serving the map to the phone over the hotspot, no router. So the appliance concept is validated end-to-end; this repo is where it gets hardened into a boot-into-service box.
+
+**v3.0 FEATURE SET — what the appliance adds over the 2.6 lite install (the build backlog):**
+- **Serves its own Wi-Fi (no router):** auto-bring-up hotspot on start (✅ PROVEN — `appliance/wifi/`); hotspot **auto-off disabled** (TODO); recognizable SSID + crew-typable password (TODO); firewall open for `:8080` on the hotspot Public profile (TODO); loopback-adapter so it starts with **no uplink** (TODO); **captive-portal auto-open** — phone pops the map & stays connected (TODO, 3.x stretch).
+- **Boots into service (hands-off):** autostart hotspot + receiver on boot + auto-login (TODO); auto-respawn on process death (TODO).
+- **Self-healing (the folded-in 2.7):** **audio-flow watchdog** — recover from a silent stall (sleep/USB-suspend/RF) (TODO, Edit A — hold exact shape until the overnight failure is reproduced in the sibling); **keep-awake assertion** (`SetThreadExecutionState`, never idle-sleep) (TODO, Edit B); heartbeat + forensics (TODO).
+- **OS/power hardened:** never sleep/blank, no hibernate, USB selective suspend off, Fast Startup off (TODO — `powercfg` recipe in `docs/Running It as an Appliance.pdf`); Windows Update **frozen** (TODO); survives power-pull → cold-boots to working (acceptance test); **local admin account** (no Microsoft-account/PIN — today's SMB+UAC gremlin designed out).
+- **Stripped posture:** single-purpose box, nothing else installed, radios off (deployment choice, documented); optional kiosk — boot full-screen into the map, desktop locked (TODO).
+- **Field hardware:** single-USB mobile wiring (UFO202 + Garmin + 12V industrial hub → one cable); RF/ground hardening (Jim's domain, documented).
+- **Ships with:** the two `docs/` PDFs (✅ in place).
+
+**Next:** Jim's call which feature to build first. Leading candidate = finish the Wi-Fi layer into one self-standing "bring up the box's AP" script (auto-off disabled + firewall + SSID/password), since the bring-up is already proven. Then autostart-on-boot. Keep-awake (Edit B) is a one-shot win and low-risk. The audio-flow watchdog (Edit A) waits on reproducing the overnight silent-decode failure (see sibling CLAUDE.md).
+
+---
+
+## Landmines
+
+- **Never edit the decode engine to add appliance behavior.** Engine = sealed `receiver/System Files/*.py`, synced from the sibling. Appliance behavior goes in `appliance/` + OS config.
+- **UNC path trap (bit us 3× on 11-28):** a `.bat` run from `\\server\share` fails (`cd /d` → "CMD does not support UNC paths" → defaults to C:\Windows → relative lookups miss). Copy to a LOCAL folder first, or make the `.bat` UNC-safe with `pushd`/`popd`.
+- **Windows Mobile Hotspot = ICS underneath** → the box IS the DHCP server + gateway at a **fixed `192.168.137.1`**; clients get `192.168.137.x`; map at `http://192.168.137.1:8080`. The receiver's Phone/QR works if it reports `.137.1` as the box IP.
+- **Mobile Hotspot GUI greys out with no internet** → unlock via a loopback-adapter profile + the WinRT tethering API (the PS1 already uses WinRT, so it starts even when the GUI toggle is dead — that's why it's the chosen path).
+- **Phone drops a no-internet Wi-Fi for cellular** → "Stay connected / Always" + Auto-connect (the exact Lookout/Traveler landmine). The real fix is the captive-portal auto-open layer.
+- **Tk GUI / Windows-only scripts can't be tested in this sandbox.** Logic-verify only; Jim's run on the tablet is the test. Give files to his Downloads (bridge) or `C:\Shared` (the PC↔tablet LAN share).
+- **Keep it public-safe** — zero employer/agency reference; Jim's name is fine.
+
+---
+
+## Resume procedure
+
+1. Clone; attach with push access (`add_repo`, `access: push`). Shallow clone — push with `git -c push.negotiate=true push`.
+2. Read this → `appliance/README.md` → the live code. For engine/DSP depth read the sibling **`PC-P25-Receiver-and-GPS-Map-Plotter`** CLAUDE.md, and **`P25-GPS-Decode`** for the decode internals.
+3. Appliance work lives in `appliance/` + OS config; the engine is sealed in `receiver/`. Test logic in the sandbox; hand hardware/Windows checks to Jim.
+4. Version bumps per EDIT SESSION, not per edit; hold full packaging until a build is confirmed working on the tablet.
+
+*Keep this file current and lean.*
