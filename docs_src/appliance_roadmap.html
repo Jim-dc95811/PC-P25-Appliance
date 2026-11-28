@@ -79,21 +79,21 @@ As each feature is built, fill in its <b>Details</b> line with what shipped and 
 </div>
 
 <div class="feat">
-<div class="hd"><span class="nm">Hold the hotspot up unattended</span><span class="chip c-plan">planned</span></div>
+<div class="hd"><span class="nm">Hold the hotspot up unattended</span><span class="chip c-done">done</span></div>
 <p class="ds">Disable the "turn off when no device is connected" auto‑off so the AP stays up waiting for a phone with nobody present.</p>
-<p class="det"><b>Details:</b> —</p>
+<p class="det"><b>Details:</b> <code>icssvc</code> registry value <code>PeerlessTimeoutEnabled = 0</code>, written in <code>stand_up_ap.ps1</code> STEP 1 (service stopped, value set, restarted). Applied clean on the tablet 2026‑11‑28.</p>
 </div>
 
 <div class="feat">
-<div class="hd"><span class="nm">Open the firewall for the map</span><span class="chip c-plan">planned</span></div>
+<div class="hd"><span class="nm">Open the firewall for the map</span><span class="chip c-done">done</span></div>
 <p class="ds">Add an inbound rule for TCP <code>:8080</code> on the hotspot (Public) profile so the phone can actually reach the map server. Windows Firewall blocks it by default on that profile.</p>
-<p class="det"><b>Details:</b> —</p>
+<p class="det"><b>Details:</b> <code>stand_up_ap.ps1</code> STEP 4 adds inbound <code>New-NetFirewallRule</code> for TCP <code>:8080</code> (map) and <code>:8081</code> (voice), profile Any, idempotent. Proven: phone reached the map over the hotspot 2026‑11‑28.</p>
 </div>
 
 <div class="feat">
-<div class="hd"><span class="nm">Recognizable SSID + crew password</span><span class="chip c-plan">planned</span></div>
+<div class="hd"><span class="nm">Recognizable SSID + crew password</span><span class="chip c-done">done</span></div>
 <p class="ds">Set a clear network name and a short, typable password instead of the ugly auto‑generated pair — so a crew knows which network is the box and can join it by hand if a QR isn't handy.</p>
-<p class="det"><b>Details:</b> —</p>
+<p class="det"><b>Details:</b> <code>stand_up_ap.ps1</code> STEP 2 sets them via <code>ConfigureAccessPointAsync</code> (editable at the top of the script; default <code>P25‑MAP</code> / <code>lookout2026</code>). Proven: phone joined <code>P25‑MAP</code> 2026‑11‑28.</p>
 </div>
 
 <div class="feat">
