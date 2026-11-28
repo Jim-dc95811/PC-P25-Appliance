@@ -1,8 +1,8 @@
-# Stand up the box's access point — field-ready, one shot.
+# Stand up the box's access point -- field-ready, one shot.
 # Does four things, logging each so a failure names itself:
 #   1. Disable the hotspot's auto-off  (icssvc PeerlessTimeoutEnabled = 0) so it holds with no phone joined
 #   2. Set a recognizable SSID + crew password
-#   3. Start the hotspot (WinRT tethering API — works even when the GUI toggle is greyed out)
+#   3. Start the hotspot (WinRT tethering API -- works even when the GUI toggle is greyed out)
 #   4. Open the firewall for the map (:8080) and audio (:8081) so the phone can reach them
 # Run as administrator.  No internet required.
 
@@ -48,7 +48,7 @@ try {
     $all = [Windows.Networking.Connectivity.NetworkInformation]::GetConnectionProfiles()
     if ($all.Count -gt 0) { $profile = $all[0] }
   }
-  if ($null -eq $profile) { throw "No network profile present — Windows needs one to host a hotspot (internet not required). If this box has no Ethernet at all, we add the loopback-adapter step." }
+  if ($null -eq $profile) { throw "No network profile present -- Windows needs one to host a hotspot (internet not required). If this box has no Ethernet at all, we add the loopback-adapter step." }
   $tm = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($profile)
   L ("        (tethering manager ready; current state = " + $tm.TetheringOperationalState + "  [0=Off 1=On 2=InTransition])")
 
@@ -63,7 +63,7 @@ try {
         AwaitOp ($tm.StopTetheringAsync()) ([Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult]) | Out-Null
         Start-Sleep -Milliseconds 500
       }
-      $cfg = New-Object Windows.Networking.NetworkOperators.NetworkOperatorTetheringAccessPointConfiguration
+      $cfg = $tm.GetCurrentAccessPointConfiguration()
       $cfg.Ssid = $Ssid
       $cfg.Passphrase = $Password
       AwaitAct ($tm.ConfigureAccessPointAsync($cfg))
