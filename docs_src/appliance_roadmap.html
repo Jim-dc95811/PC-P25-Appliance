@@ -1,0 +1,213 @@
+<!doctype html><html><head><meta charset="utf-8"><title>The Appliance Build — Concept &amp; Roadmap</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#24323f;
+ font-size:10.6pt;line-height:1.55;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1{font-size:25pt;font-weight:800;color:#16365c;margin:.1em 0 .15em;line-height:1.12}
+.sub{color:#5a6b7b;font-size:12pt;margin:0 0 .3em}
+.by{color:#8595a4;font-size:9.5pt;border-bottom:3px solid #16365c;padding-bottom:1em;margin-bottom:1.4em}
+h2{position:relative;font-size:15pt;font-weight:700;color:#16365c;border-top:1px solid #e1e6ea;
+ padding:.95em 0 0 15px;margin:1.9em 0 .7em}
+h2::before{content:"";position:absolute;left:0;top:1.08em;width:6px;height:1.05em;background:#16365c}
+h3{font-size:11.6pt;font-weight:700;color:#1b4a74;margin:1.25em 0 .35em}
+p,li{margin:.5em 0}
+strong{color:#16365c;font-weight:700}
+em{color:#33475b}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef1f4;color:#294058;
+ padding:.08em .34em;border-radius:3px;font-size:.84em}
+ul,ol{padding-left:1.45em;margin:.4em 0}
+li{margin:.3em 0}
+hr{border:0;border-top:1px solid #e1e6ea;margin:1.6em 0}
+.lede{font-size:11pt;color:#33475b}
+.thesis{border-left:4px solid #16365c;background:#f3f6f9;padding:.7em 1em;margin:1.1em 0;border-radius:0 4px 4px 0;font-size:10.8pt}
+.callout{border-left:4px solid #1b7a46;background:#f0f8f3;padding:.6em .9em;margin:1em 0;border-radius:0 4px 4px 0}
+.grp{display:inline-block;background:#16365c;color:#fff;font-size:8pt;font-weight:700;letter-spacing:.05em;
+ padding:.12em .55em;border-radius:3px;vertical-align:middle;margin-right:.5em}
+.feat{border:1px solid #e1e6ea;border-radius:6px;padding:.55em .85em .65em;margin:.6em 0;break-inside:avoid}
+.feat .hd{display:flex;align-items:baseline;gap:.6em;margin-bottom:.15em}
+.feat .nm{font-weight:700;color:#16365c;font-size:10.9pt}
+.chip{font-size:7.6pt;font-weight:800;letter-spacing:.04em;padding:.1em .5em;border-radius:10px;
+ white-space:nowrap;text-transform:uppercase}
+.c-done{background:#e4f4ea;color:#1b7a46;border:1px solid #bfe3cc}
+.c-wip{background:#e9f0fb;color:#1b4a74;border:1px solid #c6d8f0}
+.c-plan{background:#eef1f4;color:#5a6b7b;border:1px solid #d7dde3}
+.c-stretch{background:#fbf3e4;color:#9a6b1a;border:1px solid #ecd9b0}
+.feat .ds{margin:.1em 0 0;font-size:10pt}
+.feat .det{margin:.35em 0 0;font-size:9.3pt;color:#5a6b7b}
+.feat .det b{color:#1b4a74}
+.legend{font-size:9pt;color:#5a6b7b;margin:.4em 0 0}
+.legend .chip{margin-right:.35em}
+</style></head><body>
+
+<h1>The Appliance Build</h1>
+<p class="sub">Concept &amp; feature roadmap — the hardened, boots‑into‑service version</p>
+<p class="by">PC‑P25‑Appliance &nbsp;·&nbsp; Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; 2026‑11‑28 &nbsp;·&nbsp; living document</p>
+
+<p class="lede">This is the plan for the <strong>appliance line</strong>: the same proven receiver, built to run as a dedicated, unattended box instead of an app you babysit. It lays out the concept, the one rule that governs the whole build, and every feature we intend to pursue — each with a status we update as it lands. Treat it as the running checklist for the project.</p>
+
+<h2>Two builds, one engine</h2>
+<p>The receiver exists in two forms that share an identical decode engine and differ only in <em>how they are run</em>:</p>
+<ul>
+<li><strong>The lite install (v2.6)</strong> — software you <em>launch and operate</em> on any PC. Install the libraries, double‑click, open the map. It works on almost anything, to varying degrees. This stays the pristine, public flagship.</li>
+<li><strong>The appliance (this repo, 3.0)</strong> — a box that <em>boots into service and serves itself.</em> Power it on and it is simply <em>on</em>: hosting its own Wi‑Fi, decoding the air, serving the map to any phone — no router, no sign‑in, no clicks, no one watching.</li>
+</ul>
+<div class="thesis"><strong>The difference is deployment, not decoding.</strong> The appliance is the lite receiver with an <em>appliance layer</em> wrapped around it. We do not rewrite the receiver to make it an appliance — we surround it.</div>
+
+<h2>The architecture rule</h2>
+<p>One rule governs every change in this repo, because breaking it is how a good product rots:</p>
+<p><strong>The decode engine stays shared and sealed.</strong> The appliance = the <em>exact</em> proven receiver (sitting untouched in <code>receiver/</code>) plus an appliance layer in <code>appliance/</code> and in OS configuration. No appliance feature is ever added by editing a decode file. When the engine improves in the lite build, that improvement is copied here verbatim — never re‑implemented. This keeps one validated kernel behind both builds and spares us a fork that silently drifts.</p>
+
+<h2>The governing principle: shrink the state space</h2>
+<p>An appliance is reliable because it can be in only a few states. A general‑purpose PC is full of <em>wildcards</em> — other apps reaching for the sound card, power events, updates that reboot at the wrong hour, a port quietly powered down to save energy. You can't control those, so on a shared machine reliability is luck: it runs great until the one moment it doesn't, and you can't say why.</p>
+<p>Every feature below removes or pins one variable. We are not so much adding protection as <strong>subtracting possibility</strong>: a box that can do only one thing, sit in only one state, and start only one way <em>cannot surprise you.</em> The full operator‑facing version of this doctrine, with the exact Windows steps, is the companion document <em>Running It as an Appliance</em>.</p>
+
+<h2>The feature roadmap</h2>
+<p class="legend">Status key:
+<span class="chip c-done">done</span> proven &nbsp;
+<span class="chip c-wip">in progress</span> &nbsp;
+<span class="chip c-plan">planned</span> &nbsp;
+<span class="chip c-stretch">stretch</span> later / nice‑to‑have.
+As each feature is built, fill in its <b>Details</b> line with what shipped and how.</p>
+
+<h2><span class="grp">A</span>Serves its own Wi‑Fi — no router, no internet</h2>
+<p>The box hosts its own hotspot; a phone joins it and opens the map. This is what lets a crew use it with nothing but a phone, anywhere.</p>
+
+<div class="feat">
+<div class="hd"><span class="nm">Auto‑bring‑up of the hotspot</span><span class="chip c-done">done</span></div>
+<p class="ds">Start the box's access point in software on launch, via the Windows Runtime tethering API — which works even when the Mobile Hotspot GUI toggle is greyed out for lack of internet.</p>
+<p class="det"><b>Details:</b> <code>appliance/wifi/bringup_wifi.ps1</code>. Proven on the tablet 2026‑11‑28: Off → <code>StartTetheringAsync</code> Success → On, hands‑off; a phone joined (<code>192.168.137.140</code>, gateway <code>192.168.137.1</code>). ICS underneath: the box is the DHCP server + gateway at <code>192.168.137.1</code>, map at <code>http://192.168.137.1:8080</code>.</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Hold the hotspot up unattended</span><span class="chip c-plan">planned</span></div>
+<p class="ds">Disable the "turn off when no device is connected" auto‑off so the AP stays up waiting for a phone with nobody present.</p>
+<p class="det"><b>Details:</b> —</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Open the firewall for the map</span><span class="chip c-plan">planned</span></div>
+<p class="ds">Add an inbound rule for TCP <code>:8080</code> on the hotspot (Public) profile so the phone can actually reach the map server. Windows Firewall blocks it by default on that profile.</p>
+<p class="det"><b>Details:</b> —</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Recognizable SSID + crew password</span><span class="chip c-plan">planned</span></div>
+<p class="ds">Set a clear network name and a short, typable password instead of the ugly auto‑generated pair — so a crew knows which network is the box and can join it by hand if a QR isn't handy.</p>
+<p class="det"><b>Details:</b> —</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Start with no uplink at all</span><span class="chip c-plan">planned</span></div>
+<p class="ds">A loopback‑adapter network profile so the hotspot starts cleanly even when there is no Ethernet and no internet whatsoever — the true field condition.</p>
+<p class="det"><b>Details:</b> —</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Captive‑portal auto‑open</span><span class="chip c-stretch">stretch</span></div>
+<p class="ds">Answer the phone's connectivity‑check so the map <em>pops open on its own</em> the instant it joins, and the phone stops nagging "no internet" and dropping to cellular. The polished endgame; harder on Windows because ICS owns DNS on the hotspot. On a dedicated access point it's straightforward and is also a worthwhile add to the box products.</p>
+<p class="det"><b>Details:</b> —</p>
+</div>
+
+<h2><span class="grp">B</span>Boots straight into service — hands‑off</h2>
+
+<div class="feat">
+<div class="hd"><span class="nm">Autostart on boot + auto‑login</span><span class="chip c-plan">planned</span></div>
+<p class="ds">Power‑on lands directly in the running system — hotspot up, receiver decoding, map served — with zero clicks and no sign‑in.</p>
+<p class="det"><b>Details:</b> — (Startup‑folder shortcut + auto‑login is the simple form; Task Scheduler "At startup" is the resilient form.)</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Auto‑respawn</span><span class="chip c-plan">planned</span></div>
+<p class="ds">If the receiver process ever dies, it relaunches itself with no one present.</p>
+<p class="det"><b>Details:</b> — (Task Scheduler restart‑on‑failure, or a service wrapper such as NSSM for the headless parts.)</p>
+</div>
+
+<h2><span class="grp">C</span>Self‑healing — no one is watching</h2>
+
+<div class="feat">
+<div class="hd"><span class="nm">Keep‑awake assertion</span><span class="chip c-plan">planned</span></div>
+<p class="ds">While the receiver runs, it tells Windows it is "presenting" (the same signal a slideshow gives) so the machine never idle‑sleeps or blanks — a software belt that holds even if a power setting is missed. Releases automatically when the receiver stops. One‑shot, low‑risk.</p>
+<p class="det"><b>Details:</b> — (<code>SetThreadExecutionState</code>, asserted at startup inside the long‑running decoder process, not the launcher.)</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Audio‑flow watchdog</span><span class="chip c-wip">in progress</span></div>
+<p class="ds">The program watches its own audio stream; if it ever goes silent, it closes and reopens the capture on its own — so a device hiccup, a power/USB‑suspend event, or RF ingress that wedges the stream <em>repairs itself</em> instead of waiting for a human restart.</p>
+<p class="det"><b>Details:</b> Design known (reopen on no‑audio‑for‑~10s, re‑resolve the device). Exact shape held until the overnight silent‑decode failure is reproduced live on the bench, so we fix the real fault, not a guessed one.</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Heartbeat + forensics</span><span class="chip c-plan">planned</span></div>
+<p class="ds">A visible "alive" status on the map and a heartbeat in the log, plus a black‑box tool that captures the exact state of a failure <em>before</em> a restart — so a rare fault is diagnosed once and engineered out, not guessed at forever.</p>
+<p class="det"><b>Details:</b> — (a capture tool already exists in the lite build's Troubleshooting; fold/upgrade it here.)</p>
+</div>
+
+<h2><span class="grp">D</span>OS &amp; power hardened for unattended use</h2>
+
+<div class="feat">
+<div class="hd"><span class="nm">Pin the power state</span><span class="chip c-plan">planned</span></div>
+<p class="ds">Never sleep, never blank, no hibernate, USB selective suspend off, Fast Startup off — so powered means running, with no power‑state transitions to lose the sound card or GPS to.</p>
+<p class="det"><b>Details:</b> — (<code>powercfg</code> recipe + per‑device USB power‑management, documented in <em>Running It as an Appliance</em>; make it a one‑click apply script.)</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Freeze Windows Update &amp; drivers</span><span class="chip c-plan">planned</span></div>
+<p class="ds">No surprise reboots, no silently swapped audio driver underneath a working box. Update deliberately, re‑verify, re‑freeze.</p>
+<p class="det"><b>Details:</b> —</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Survive a power‑pull → cold‑boot to working</span><span class="chip c-plan">planned</span></div>
+<p class="ds">Field power is yanked, not shut down. With Fast Startup off and autostart on, a cold power‑up brings the whole chain back on its own. The acceptance test: plug in, come up hands‑off, pull power, repeat — if it returns to working every time, it's an appliance.</p>
+<p class="det"><b>Details:</b> —</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Local admin account</span><span class="chip c-plan">planned</span></div>
+<p class="ds">Run the box on a plain local account, not a Microsoft account with a Hello PIN — which removes the sign‑in/credential dependency that blocked the LAN share and the UAC prompt during setup.</p>
+<p class="det"><b>Details:</b> — (deployment step; document in the setup guide.)</p>
+</div>
+
+<h2><span class="grp">E</span>Stripped, dedicated posture</h2>
+
+<div class="feat">
+<div class="hd"><span class="nm">Single‑purpose box</span><span class="chip c-plan">planned</span></div>
+<p class="ds">Nothing else installed, nonessential radios off (no LTE), vendor bloat removed. If it isn't required to decode the radio and draw the map, it isn't running. This is the deployment doctrine, documented rather than coded.</p>
+<p class="det"><b>Details:</b> — (target hardware: a dedicated rugged Windows tablet, isolated.)</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Optional kiosk mode</span><span class="chip c-stretch">stretch</span></div>
+<p class="ds">Boot full‑screen straight into the map with the desktop locked — so the box shows the map and only the map, and a bystander can't wander into Windows.</p>
+<p class="det"><b>Details:</b> —</p>
+</div>
+
+<h2><span class="grp">F</span>Field hardware integration</h2>
+
+<div class="feat">
+<div class="hd"><span class="nm">Single‑USB mobile wiring</span><span class="chip c-plan">planned</span></div>
+<p class="ds">The audio interface, the GPS, and a 12 V‑hardwired industrial USB hub tucked away in the install, presenting a single USB cable to the box. One connection to make, one to strain‑relieve.</p>
+<p class="det"><b>Details:</b> — (flat line‑level USB audio interface + USB GPS + wide‑input industrial hub.)</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">RF &amp; power hardening</span><span class="chip c-plan">planned</span></div>
+<p class="ds">Cabling kept out of the antenna's near field; radio, hub, and audio shield grounded at a single point; clean regulated vehicle power. RF ingress wedges a USB stream as surely as any software fault and won't announce itself — so it's designed out, not debugged in the field.</p>
+<p class="det"><b>Details:</b> — (operator‑domain; documented in the hardware guide.)</p>
+</div>
+
+<h2><span class="grp">G</span>Ships with the appliance story</h2>
+
+<div class="feat">
+<div class="hd"><span class="nm">Appliance documentation set</span><span class="chip c-done">done</span></div>
+<p class="ds">The package carries the doctrine and an honest security review, so a crew — and an IT/security team — can see exactly what it is and how to run it seriously.</p>
+<p class="det"><b>Details:</b> <code>docs/Running It as an Appliance.pdf</code> (the hardening doctrine) and <code>docs/Software &amp; Security Assessment.pdf</code> (component listing, ports, honest ranked risks) are in place. This roadmap is the third.</p>
+</div>
+
+<h2>How we work the list</h2>
+<p>We build one feature at a time. When each lands: flip its chip to <span class="chip c-done">done</span>, write what shipped and how into its <strong>Details</strong> line, and mirror the same status into <code>CLAUDE.md</code>. That keeps this page the single honest picture of where the appliance stands. The decode engine is never touched to do any of it.</p>
+
+<hr>
+<p style="color:#8595a4;font-size:9pt">PC‑P25‑Appliance — receive‑only, offline, open source. A living roadmap; it changes as the build does.</p>
+
+</body></html>
