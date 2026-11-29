@@ -4,6 +4,15 @@ Everything in this folder wraps the **sealed** receiver in `../receiver/` to tur
 
 The guiding principle (full doctrine in `../docs/Running It as an Appliance.pdf`): **shrink the state space.** A shared PC has endless wildcards — other apps grabbing the sound card, power events, updates. A dedicated box removes them so the one job always runs.
 
+## One-time per box (manual — do these once)
+
+These are deliberately **not** scripted, each a one-time setup step like a firmware update; `Set up this box.bat` handles everything else automatically.
+
+1. **Install the Microsoft KM-TEST Loopback Adapter.** Device Manager → Action → *Add legacy hardware* → Next → *Install the hardware that I manually select* → **Network adapters** → **Microsoft** → **Microsoft KM-TEST Loopback Adapter** → Finish. This is what lets the hotspot start with **no internet at all** — Windows tethering needs *a* connection profile to host from, and the loopback adapter always provides one. `stand_up_ap.ps1` finds it by driver description, so its name doesn't matter.
+2. **Set auto-login** so power-on reaches the desktop by itself: Settings → Accounts → Sign-in options → turn OFF "require Windows Hello sign-in for Microsoft accounts", then run `netplwiz` → uncheck "Users must enter a user name and password". `provision.ps1` warns loudly if this is missing. (The durable version — a dedicated local admin account — is T1-A.)
+3. **Disable any built-in GPS sensor** (e.g. a u-blox "GPS/GNSS Location Sensor") in Device Manager — otherwise it hijacks the receiver's serial-GPS auto-probe and the real Garmin never gets read, so MY POSITION goes blank. (See the CLAUDE.md landmine.)
+4. **Stage `P25Display.exe`** (built once with `display/Build P25Display.bat` on a PC with the .NET 8 SDK) into the setup folder's `System Files\` before running `Set up this box.bat` — the setup refuses to run without it.
+
 ## Build order
 
 1. **Wi-Fi** (`wifi/`) — the box hosts its own hotspot so a phone can join with no router.
