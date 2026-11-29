@@ -61,6 +61,19 @@ Copy-Item $orchSrc (Join-Path $dest "appliance_display.pyw") -Force
 $orch = Join-Path $dest "appliance_display.pyw"
 Say ("Installed to : " + $orch)
 
+# ---- copy our WebView2 display host (P25Display.exe) beside the orchestrator ----
+$exeSrc = Find-File "P25Display.exe" @("P25Display.exe", "..\display\out\P25Display.exe", "..\display\P25Display.exe")
+if ($exeSrc) {
+  Copy-Item $exeSrc (Join-Path $dest "P25Display.exe") -Force
+  Say ("Display host  : " + (Join-Path $dest "P25Display.exe"))
+} else {
+  Say ""
+  Say "  WARNING: P25Display.exe not found (looked next to me and in ..\display\out)."
+  Say "  The box will show NO map until you place P25Display.exe in:"
+  Say ("    " + $dest)
+  Say ""
+}
+
 # ---- resolve pythonw (windowless) for the display task ----
 $pythonw = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source
 if (-not $pythonw) { $pythonw = "pythonw.exe" }   # fall back to PATH at run time
@@ -95,7 +108,7 @@ Say "      and show the map FULL-SCREEN -- no control window, no tab."
 Say ""
 Say " TEST IT: reboot (or log off and back on) and watch it"
 Say "          come up to the full-screen map on its own."
-Say " Exit the full-screen map with Alt+F4; REMOVE with 'Remove autostart.bat'."
+Say " Exit the full-screen map with Esc or Alt+F4; REMOVE with 'Remove autostart.bat'."
 Say ""
 Say " Auto-login (netplwiz) makes login itself hands-off too."
 Say "=================================================="

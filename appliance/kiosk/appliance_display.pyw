@@ -4,15 +4,17 @@ Appliance display orchestrator.
 Starts the SEALED receiver's two services -- the map server (units_kml.py)
 and the OTA decoder (traveler_pc.py) -- exactly the way the receiver's own
 launcher does (same args, same env, windowless), but with NO control window
-and NO browser tab. Then it shows the live map as ONE full-screen kiosk
-window (the Edge engine already on the box, in its own isolated profile).
-It also keeps watch: if a service dies it is relaunched (auto-respawn).
+and NO browser tab. Then it shows the live map full-screen through our own
+lean WebView2 host (P25Display.exe) -- no browser application, no chrome,
+no tabs, and deliberately NO browser fallback: it is our host or nothing, so
+a broken display fails loud instead of silently reverting to a browser. It
+also keeps watch: if a service dies it is relaunched (auto-respawn).
 
 The engine files are only INVOKED here, never modified.
 
 Usage:  pythonw appliance_display.pyw "<path to receiver's System Files>"
 The map server binds the network (0.0.0.0:8080) exactly as before, so the
-phone keeps working; the kiosk is just a local client of it.
+phone keeps working; the display is just a local client of it.
 """
 import os
 import sys
@@ -71,26 +73,29 @@ def server_up():
         return False
 
 
-def edge_path():
-    for p in (os.path.expandvars(r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"),
-              os.path.expandvars(r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe")):
+def display_exe():
+    """Our lean WebView2 host, looked for next to this script first."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.path.join(here, "P25Display.exe"),
+              os.path.join(os.path.expandvars(r"%LOCALAPPDATA%"),
+                           "P25Appliance", "P25Display.exe")):
         if os.path.isfile(p):
             return p
     return None
 
 
-def launch_kiosk():
-    edge = edge_path()
-    if not edge:
-        log("Microsoft Edge not found - cannot open the display.")
+def launch_display():
+    """Our host, or nothing. No browser fallback -- fail loud, by design."""
+    exe = display_exe()
+    if not exe:
+        log("P25Display.exe not found - NO display will be shown (by design).")
+        log("Put P25Display.exe next to this script or in %LOCALAPPDATA%\\P25Appliance.")
         return None
-    udd = os.path.join(os.path.expandvars(r"%LOCALAPPDATA%"), "P25Kiosk")
     try:
-        return subprocess.Popen([edge, "--kiosk", URL,
-                                 "--edge-kiosk-type=fullscreen", "--no-first-run",
-                                 "--no-default-browser-check", "--user-data-dir=" + udd])
+        log("Opening the full-screen map (P25Display).")
+        return subprocess.Popen([exe, URL])
     except Exception as e:
-        log("could not open the kiosk: %s" % e)
+        log("could not start P25Display: %s - NO display (by design)." % e)
         return None
 
 
@@ -137,11 +142,10 @@ def main():
         if server_up():
             break
         time.sleep(0.5)
-    log("Opening the full-screen map.")
-    launch_kiosk()
+    launch_display()
 
     # Watch the services; relaunch either if it dies (auto-respawn). We do NOT
-    # relaunch the kiosk, so Alt+F4 lets you out during testing.
+    # relaunch the display, so Alt+F4 / Esc lets you out during testing.
     while True:
         time.sleep(5)
         try:
