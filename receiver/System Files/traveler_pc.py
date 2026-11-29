@@ -53,7 +53,7 @@ from combo_core import ComboDecoder      # GPS + CURRENT SPEAKER + voice, one st
 import imbe_decode                       # pure-Python IMBE voice -> PCM (no binary)
 from voice_ws import VoiceWS             # stream decoded PCM to the map's Listen button
 
-VERSION = "2.6"                   # McNally receiver -- GPS + voice, now reads serial GPS too
+VERSION = "3.1"                   # McNally receiver -- GPS + voice, now reads serial GPS too
 RATE = 48000                      # ask the card for 48 kHz mono (integer 10 sps)
 BLOCK = 2048                      # callback block size
 DEV_HINTS = ("blaster", "sb play", "usb audio", "usb-audio", "usb pnp", "line (")
@@ -61,6 +61,7 @@ SERVE_PORT = 10110                # standard NMEA-0183-over-TCP port (same as bk
 LINK_EVERY_S = 5.0                # $PLKT,LINK,UP heartbeat cadence (matches bk_bridge)
 SELF_ID = "LOOKOUT"               # map.html centers/colors this id as "MY POSITION"
 SELF_EVERY_S = 1.5                # throttle self-position broadcasts
+GPS_STALL_S = 15.0                # no self-GPS fix this long -> MY POSITION GPS is lost (alarm)
 VOICE_MAX_BAD_FRAC = 0.55         # Rule #1: mute a key-up if more than this fraction of its
                                   # voice frames decoded bad (too weak to hear cleanly). Tunable.
 QUEUE_BACKLOG_S = 60.0            # cap the capture queue at this many seconds of audio backlog
@@ -82,6 +83,9 @@ class NmeaServer:
         self.clients = set()
         self.lock = threading.Lock()
         self.stop = threading.Event()
+        self.audio_ok = None          # True/False once the capture loop reports; None = not yet (startup grace)
+        self.gps_active = False       # True once a self-GPS reader is running (--self-gps)
+        self.gps_last_fix = 0.0       # monotonic time of the last good self-GPS fix
 
     def start(self):
         srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -124,6 +128,15 @@ class NmeaServer:
     def _heartbeat(self):
         while not self.stop.is_set():
             self.broadcast(_nmea_mk("PLKT,LINK,UP"))
+            # Sound-card health: UP while audio flows, DOWN when the card is lost. None
+            # until the first capture, so the map arms that alarm only after it has seen UP.
+            if self.audio_ok is not None:
+                self.broadcast(_nmea_mk("PLKT,AUDIO,%s" % ("UP" if self.audio_ok else "DOWN")))
+            # Self-GPS health: only once a reader is running AND it has produced a fix, so a
+            # box with no GPS (or one still cold-starting) never false-alarms.
+            if self.gps_active and self.gps_last_fix > 0.0:
+                gps_up = (time.monotonic() - self.gps_last_fix) <= GPS_STALL_S
+                self.broadcast(_nmea_mk("PLKT,GPS,%s" % ("UP" if gps_up else "DOWN")))
             self.stop.wait(LINK_EVERY_S)
 
 
@@ -200,6 +213,7 @@ def _self_gps_loop(server, serial_hint=None):
 
     def broadcast_fix(lat, lon):
         now = time.time()
+        server.gps_last_fix = time.monotonic()   # every good fix -> GPS alive (even if the broadcast is throttled)
         if now - last[0] >= SELF_EVERY_S:
             server.broadcast(_self_gga(lat, lon))
             server.broadcast(pp)
@@ -216,6 +230,7 @@ def _self_gps_loop(server, serial_hint=None):
     if garmin_usb is None and nmea_gps is None:
         print("   .. MY POSITION unavailable (no GPS reader modules)")
         return
+    server.gps_active = True          # a reader is present (--self-gps) -> the GPS-lost alarm is armed
 
     waiting = False
     while True:
@@ -442,7 +457,10 @@ def run_live(server, vws=None):
                     print("   .. audio capture: %s mode" % capmode)
                     while not stop.is_set():
                         time.sleep(0.25)
-                        if time.time() - last_audio["t"] > AUDIO_STALL_S:
+                        silent = time.time() - last_audio["t"] > AUDIO_STALL_S
+                        if server is not None:
+                            server.audio_ok = not silent     # feeds the SOUND CARD LOST alarm
+                        if silent:
                             print("   .. audio stream went silent (%ds); reopening ..." % int(AUDIO_STALL_S))
                             rescan = True
                             break
@@ -450,6 +468,8 @@ def run_live(server, vws=None):
                 raise
             except Exception as e:
                 print("   .. sound card lost or unreadable (%s); re-scanning in 3s ..." % e)
+                if server is not None:
+                    server.audio_ok = False                  # SOUND CARD LOST
                 rescan = True
                 time.sleep(3.0)
     except KeyboardInterrupt:

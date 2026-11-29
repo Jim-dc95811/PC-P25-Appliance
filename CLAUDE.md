@@ -24,7 +24,7 @@ fine).
 - **Every version folder carries an `Appliance Autostart` subfolder** (`Install autostart.bat` + `install_autostart.ps1` + `stand_up_ap.ps1` + `appliance_display.pyw`) so the box can be re-pointed to that version without hunting for the installer. Carry it into every new `vX.Y`.
 - The visible/running version is the tell for which build is live; it must **always equal the folder name**. This rule exists because the box kept saying one version on the outside and another the moment it ran.
 
-Current live version: **v3.0** — `C:\Current Master Folder\Claude McNally P25 Receiver v3.0`.
+Current live version: **v3.1** — `C:\Current Master Folder\Claude McNally P25 Receiver v3.1`.
 
 ---
 
@@ -107,13 +107,14 @@ JOURNAL.md           dated build history (reference)
 
 ## Current state — the NOW  *(keep this short; move dated detail to JOURNAL.md)*
 
-**Proven / shipped:** the one-click appliance boots hands-off end to end — power on → auto-login → own Wi-Fi hotspot → receiver (decode + GPS + voice) → full-screen map via our own WebView2 host (P25Display, no Edge) → a phone on the hotspot gets the same map. Survives a hard power-pull. **Cold-boot no-uplink hotspot + map come up hands-off, proven on the tablet** (T2-D/E/F). **Current receiver: v3.0**, in `C:\Current Master Folder` (the sanctified folder — see the top rule; GitHub is RAM).
+**Proven / shipped:** the one-click appliance boots hands-off end to end — power on → auto-login → own Wi-Fi hotspot → receiver (decode + GPS + voice) → full-screen map via our own WebView2 host (P25Display, no Edge) → a phone on the hotspot gets the same map. Survives a hard power-pull. **Cold-boot no-uplink hotspot + map come up hands-off, proven on the tablet** (T2-D/E/F). **Current receiver: v3.1**, in `C:\Current Master Folder` (the sanctified folder — see the top rule; GitHub is RAM).
 
 **Receiver version progress (detail in `C:\Current Master Folder\Version Revision Notes.txt`, the single ruling file):**
 - **v2.7** — Phone-button QR made a FIXED static PNG of `http://192.168.137.1:8080/`; never figures the LAN IP, so it can't show a 169.254.x.x off-grid. **Proven on the tablet + phone.**
 - **v2.8** — appliance hardening: (1) the borderless full-screen window now minimizes to a real **taskbar button** and restores on click (`Program.cs` WS_EX_APPWINDOW + WS_MINIMIZEBOX + ShowInTaskbar → rebuilt `P25Display.exe`); (2) the display **auto-respawns ONLY on a crash** — a clean close (Alt+F4, exit 0) stands it down, a crash respawns with a 3-in-60s backoff cap, and the orchestrator is single-instanced (localhost:8099). Pattern confirmed against systemd `Restart=on-failure`+`StartLimitBurst`, supervisord `autorestart=unexpected`, k8s CrashLoopBackOff.
 - **v2.9** — appliance hardening (T3-K): the orchestrator no longer pins the decoder to a once-computed sound-card index. When an input matches the decoder's name-hints (the normal field case — UFO202 / Sound Blaster both match), it passes **no `--device`**, so `traveler_pc` re-resolves the card **by name** every start → a decoder respawn after a USB re-enumeration can't reopen a stale index. A computed index is pinned only on a no-hint box (so it never hits the decoder's interactive prompt). Orchestrator-only; **no P25Display.exe rebuild**. **Proven on the tablet 2026-11-29** — survives sound-card disconnect/reconnect, phone good.
 - **v3.0** — appliance hardening (T3-M): new `Appliance Autostart\harden_power.ps1` (idempotent, non-interactive re-assert of the power/USB hardening — never sleep/blank, **USB selective suspend OFF**, hibernate off, buttons = Do nothing, Fast Startup off, `chkntfs /d` for boot-time NTFS autocheck; logs to `%LOCALAPPDATA%\P25Appliance\harden_log.txt`). `install_autostart.ps1` registers a **3rd logon task "P25 Appliance - Harden"** (elevated, hidden) that runs it every boot, so a later update can't quietly re-enable USB selective suspend (the overnight-silent-decode trigger). Setup + boot-script only; **no P25Display.exe rebuild**. **PROVEN on the tablet 2026-11-29** — after reboot the `P25 Appliance - Harden` task was registered and ran at logon (`harden_log.txt` stamped `14:49:36 power/USB hardening re-asserted`), map + phone good.
+- **v3.1** — two "device lost" alarms on the map (T3-L, trimmed to what MY POSITION can't already show: it's the box's own GPS + the serving chain, but it can't reveal a dead *radio audio* path or a lost *GPS*). The decoder (`traveler_pc.py`) now broadcasts its own health on the `:10110` feed like the `$PLKT,LINK` heartbeat: `$PLKT,AUDIO,UP/DOWN` (DOWN = sound card silent past the 12 s stall = lost) and `$PLKT,GPS,UP/DOWN` (DOWN = no self-GPS fix for 15 s; only when `--self-gps` is on AND a fix has been seen, so a no-GPS box never false-alarms). `units_kml.py` composes the alarm and `map.html` drops the existing red banner with the reason — **"⚠ SOUND CARD LOST" / "⚠ GPS LOST"** (combined if both). Each arms only after its first UP and clears on return. Receiver-engine change, **edited here directly** (standalone). Sandbox-tested (arming + composition, 8 cases). **Built 2026-11-29; pending the tablet deploy + live card-pull / GPS-unplug test.**
 
 **Hardening status:**
 1. **T2-D / T2-E / T2-F** — **DONE** (cold-boot no-uplink hotspot proven; unique SSID + shared password `thisistheway`; setup folder disposable).
@@ -122,8 +123,8 @@ JOURNAL.md           dated build history (reference)
 4. **T3-H / T3-I / T3-J** (display respawn + guard + single-instance + backoff) — **DONE** (v2.8).
 5. **T3-K** (drop stale `--device`; decoder re-resolves the card by name each start) — **DONE** (v2.9, proven).
 6. **T3-M** (re-assert power/USB hardening every logon — the overnight-silent-decode trigger) — **DONE** (v3.0, proven — Harden task runs at logon, harden_log stamped).
-7. **T3-L** (on-box status badge + crew break-glass card) — **OPEN**, next T3 item.
-8. **Tier-4 polish** — alias XSS [SEALED], BitLocker, posture items. Low impact on an airgapped box; last / open.
+7. **T3-L** — the part that matters most (device-lost visibility) is **BUILT (v3.1), pending tablet test**: red banner alarms for **SOUND CARD LOST** and **GPS LOST**, since MY POSITION already shows the serving chain alive but can't reveal a dead radio-audio path or lost GPS. The fuller "hotspot/clients badge + crew break-glass card" is still open/optional.
+8. **Tier-4 polish** — alias XSS (receiver), BitLocker, posture items. Low impact on an airgapped box; last / open.
 
 **Live engine backlog (sibling, then re-sync `receiver/`):** CURRENT SPEAKER can miss the very first call on a viewer (`SPEAKER_HOLD_S=8.0` s + the 3s units poll race) — intermittent, self-corrects, low priority.
 

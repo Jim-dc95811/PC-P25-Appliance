@@ -400,6 +400,12 @@ _last_gps_date = None
 _link_state = "unknown"       # "up" / "down" / "unknown"
 _link_seen  = 0.0             # monotonic time of the last LINK status heard
 
+# Sound-card + self-GPS health, learned from the decoder's $PLKT,AUDIO,* and
+# $PLKT,GPS,* heartbeats. Each alarm arms only after its first UP, so a box with
+# no GPS puck (or one still cold-starting) never false-alarms.
+_audio_state = "unknown"; _audio_seen = 0.0; _audio_ever = False
+_gps_state   = "unknown"; _gps_seen   = 0.0; _gps_ever   = False
+
 # CURRENT SPEAKER, learned from $PLKT,SPEAKER,<id> (and ,-  to clear) -- the
 # combo platter's join: the talking unit's own id, so the map rings that dot.
 _speaker = {"id": None, "tgid": None, "t": 0.0}
@@ -419,6 +425,7 @@ class StreamParser:
         self._pending = None
     def feed(self, data: bytes):
         global _last_gps_date, _link_state, _link_seen
+        global _audio_state, _audio_seen, _audio_ever, _gps_state, _gps_seen, _gps_ever
         out = []
         self._buf.extend(data)
         text = self._buf.decode("latin-1")
@@ -447,6 +454,14 @@ class StreamParser:
             elif tag == "PLKT" and len(f) >= 3 and f[1] == "LINK":
                 _link_state = "up" if f[2].split("*")[0] == "UP" else "down"
                 _link_seen = time.monotonic()
+            elif tag == "PLKT" and len(f) >= 3 and f[1] == "AUDIO":
+                _audio_state = "up" if f[2].split("*")[0] == "UP" else "down"
+                _audio_seen = time.monotonic()
+                if _audio_state == "up": _audio_ever = True
+            elif tag == "PLKT" and len(f) >= 3 and f[1] == "GPS":
+                _gps_state = "up" if f[2].split("*")[0] == "UP" else "down"
+                _gps_seen = time.monotonic()
+                if _gps_state == "up": _gps_ever = True
             elif tag == "PLKT" and len(f) >= 3 and f[1] == "SPEAKER":
                 sid = f[2].split("*")[0]
                 tg = f[3].split("*")[0] if len(f) >= 4 else ""
@@ -537,16 +552,25 @@ def _esc(t):
     return str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 def _alarm_state(now):
-    """Return (down, why). Only the bridge can tell 'radio unplugged' from 'nobody talking'."""
+    """Return (down, why), composing every active alarm reason. The bridge/feed tells
+    'radio unplugged' from 'nobody talking'; the decoder reports sound-card + self-GPS health."""
+    reasons = []
     if _bridge_connected:
         if _link_state == "down":
-            return True, "radio link down"
-        if _link_seen and (now - _link_seen) > ALARM_AFTER_S:
-            return True, "no status from bridge"
-        return False, ""
-    if _ever_connected:
-        return True, "feed lost (bridge unreachable)"
-    return False, ""                            # cold start, never connected - behave like before
+            reasons.append("radio link down")
+        elif _link_seen and (now - _link_seen) > ALARM_AFTER_S:
+            reasons.append("no status from bridge")
+    elif _ever_connected:
+        reasons.append("feed lost (bridge unreachable)")
+    # sound card: armed after the first AUDIO,UP heard from the decoder
+    if _audio_ever and _audio_state == "down":
+        reasons.append("SOUND CARD LOST")
+    # self-GPS: armed after the first GPS,UP (a no-GPS box never fires)
+    if _gps_ever and _gps_state == "down":
+        reasons.append("GPS LOST")
+    if reasons:
+        return True, "; ".join(reasons)
+    return False, ""                            # cold start / all healthy - behave like before
 
 def build_kml():
     al = _aliases(); now = time.monotonic()
@@ -579,10 +603,10 @@ def build_kml():
     anchor = (sum(lats) / len(lats), sum(lons) / len(lons)) if lats else ALARM_ANCHOR
     banner = ""
     if anchor:
-        banner = (f'<Placemark><name>⚠ RADIO LINK DOWN — {why}</name><styleUrl>#alarm</styleUrl>'
+        banner = (f'<Placemark><name>⚠ {why}</name><styleUrl>#alarm</styleUrl>'
                   f'<Point><coordinates>{anchor[1]:.6f},{anchor[0]:.6f},0</coordinates></Point></Placemark>')
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>⚠ RADIO LINK DOWN</name>'
+            '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>⚠ ALARM</name>'
             + style + banner + "".join(marks) + '</Document></kml>').encode("utf-8")
 
 def _units_payload():
