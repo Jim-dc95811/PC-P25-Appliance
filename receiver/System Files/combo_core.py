@@ -36,6 +36,7 @@ DEKEY_HOPS = 10            # ... for this many consecutive hops (~0.1 s)
 PREROLL_S = 0.35
 MAXTX_S = 40.0            # safety cap on one captured transmission
 MINTX_S = 0.3
+CHUNK_S = 3.0           # emit voice this often DURING a long key-up (streaming)
 NOISE_EWMA = 0.02
 
 
@@ -63,6 +64,8 @@ class ComboDecoder:
         self.last_spk = None
         self.reports = 0
         self.tx = 0
+        self.proc_abs = None     # abs sample processed up to, within the current key-up
+        self.vmode = False       # this key-up decoded as voice -> dedicate (skip GPS)
 
     def _ratio(self, win):
         P = np.abs(np.fft.rfft(win * self.wnd)) ** 2
@@ -94,59 +97,74 @@ class ComboDecoder:
             self.trig = max(RATIO_ABS_MIN, RATIO_K * self.noise)
             if r > self.trig:
                 self.state = 'KEYED'; self.onset_abs = pos_abs - WIN; self.dekey = 0
+                self.proc_abs = self.onset_abs - int(PREROLL_S * self.fr0)
+                self.vmode = False; self.tx += 1
             else:
                 self.noise = (1 - NOISE_EWMA) * self.noise + NOISE_EWMA * min(r, 5.0)
-        else:  # KEYED: accumulate until de-keyed (release) or the safety cap
-            keyed_len = pos_abs - self.onset_abs
-            rel = RELEASE_FRAC * self.trig
-            self.dekey = self.dekey + 1 if r < rel else 0
-            if self.dekey >= DEKEY_HOPS or keyed_len >= int(MAXTX_S * self.fr0):
-                end_abs = pos_abs
-                seg = self._seg(self.onset_abs - int(PREROLL_S * self.fr0), end_abs)
-                self.state = 'IDLE'; self.noise = max(self.noise, 1.0)
-                if len(seg) >= int(MINTX_S * self.fr0):
-                    self.tx += 1
-                    self._process(seg)
+            return
+        # KEYED: stream the transmission out in CHUNK_S pieces, don't wait for de-key
+        keyed_len = pos_abs - self.onset_abs
+        rel = RELEASE_FRAC * self.trig
+        self.dekey = self.dekey + 1 if r < rel else 0
+        ending = self.dekey >= DEKEY_HOPS or keyed_len >= int(MAXTX_S * self.fr0)
+        if not ending and (pos_abs - self.proc_abs) >= int(CHUNK_S * self.fr0):
+            seg = self._seg(self.proc_abs, pos_abs)
+            self.proc_abs = pos_abs
+            if len(seg) >= int(MINTX_S * self.fr0):
+                self._process_chunk(seg, False)
+        if ending:
+            seg = self._seg(self.proc_abs, pos_abs)
+            self.state = 'IDLE'; self.noise = max(self.noise, 1.0)
+            if len(seg) >= int(MINTX_S * self.fr0):
+                self._process_chunk(seg, True)
+            self.proc_abs = None; self.vmode = False
 
-    def _process(self, seg):
-        """One captured transmission -> GPS report, or voice + current speaker.
-        Fully isolated: a decode error on one malformed transmission is reported
-        and skipped, never raised -- the gate is already back to IDLE by now, so
-        the decoder keeps running on the next key-up untouched."""
+    def _process_chunk(self, seg, final):
+        """One streamed piece of a transmission -> GPS (once) or voice.
+        Isolated: a decode error on a malformed piece is reported and skipped,
+        never raised -- the gate is already past this piece."""
         try:
-            self._process_inner(seg)
+            self._process_chunk_inner(seg, final)
         except Exception as e:
             self.on_status('tx %d: decode error (%s) - skipped' % (self.tx, e))
 
-    def _process_inner(self, seg):
+    def _process_chunk_inner(self, seg, final):
         t = time.time()
-        # 1) GPS data burst? (the proven robust acquisition on the burst onset)
-        onsets = detect_in_segment(seg, self.fr0) or [PREROLL_S]
-        for ts in onsets[:3]:
-            pay = decode_at(seg, self.fr0, ts, self.taps)
-            if pay:
-                gga, pp = split_nmea(pay)
-                if gga:
-                    self.reports += 1
-                    self.on_report(gga, pp, t)
-                    return
-        # 2) else a voice transmission -> speaker (+ talkgroup, NAC) + voice frames
+        # One radio talks at a time, so the only GPS during a key-up is the
+        # speaker's own fix: try GPS until we know this key-up is voice, then
+        # dedicate every later piece to voice (no wasted GPS attempt).
+        if not self.vmode:
+            onsets = detect_in_segment(seg, self.fr0) or [PREROLL_S]
+            for ts in onsets[:3]:
+                pay = decode_at(seg, self.fr0, ts, self.taps)
+                if pay:
+                    gga, pp = split_nmea(pay)
+                    if gga:
+                        self.reports += 1
+                        self.on_report(gga, pp, t)
+                        return
         spk, tgid, nac, voice, n = decode_voice_segment(seg, self.fr0)
         if n == 0:
-            self.on_status('tx %d: no lock (weak)' % self.tx); return
+            if final and not self.vmode:
+                self.on_status('tx %d: no lock (weak)' % self.tx)
+            return
+        self.vmode = True                      # dedicate the rest of this key-up to voice
         if spk is not None:
             self.last_spk = spk
             self.on_speaker(spk, tgid, nac, t)
         self.on_voice(voice, spk, t)
-        self.on_status('tx %d: voice %d LDU, speaker %s tg %s nac %s'
-                       % (self.tx, n, spk, tgid, ('%03X' % nac) if nac is not None else '?'))
+        self.on_status('tx %d: voice %d LDU, speaker %s tg %s nac %s%s'
+                       % (self.tx, n, spk, tgid,
+                          ('%03X' % nac) if nac is not None else '?',
+                          ' [end]' if final else ''))
 
     def flush(self):
         if self.state == 'KEYED':
-            seg = self._seg(self.onset_abs - int(PREROLL_S * self.fr0), self.filled)
+            seg = self._seg(self.proc_abs, self.filled)
             self.state = 'IDLE'
             if len(seg) >= int(MINTX_S * self.fr0):
-                self.tx += 1; self._process(seg)
+                self._process_chunk(seg, True)
+            self.proc_abs = None; self.vmode = False
 
 
 # --- replay self-test: prove GPS + CURRENT SPEAKER routing on a recording ----
