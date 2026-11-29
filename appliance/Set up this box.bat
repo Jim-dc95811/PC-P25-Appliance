@@ -16,6 +16,23 @@ powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
 exit /b
 :run
 pushd "%~dp0System Files"
+if not exist "P25Display.exe" (
+  echo.
+  echo  ============================================================
+  echo   STOP -- P25Display.exe is NOT in the System Files folder.
+  echo.
+  echo   Copy P25Display.exe into:
+  echo       %~dp0System Files
+  echo   then run this again.
+  echo.
+  echo   ^(The box shows our own display or nothing -- there is no
+  echo    browser fallback, so setup will not proceed without it.^)
+  echo  ============================================================
+  echo.
+  popd
+  pause
+  exit /b 1
+)
 powershell -NoProfile -ExecutionPolicy Bypass -File "provision.ps1"
 popd
 echo.
