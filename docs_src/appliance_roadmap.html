@@ -37,13 +37,20 @@ hr{border:0;border-top:1px solid #e1e6ea;margin:1.6em 0}
 .feat .det b{color:#1b4a74}
 .legend{font-size:9pt;color:#5a6b7b;margin:.4em 0 0}
 .legend .chip{margin-right:.35em}
+.nextup{border:1px solid #c6d8f0;background:#f6f9fd;border-radius:6px;padding:.7em 1em .8em;margin:1em 0}
+.nextup ol{margin:.3em 0 0}
+.nextup li{margin:.42em 0}
+.tag{font-size:8pt;font-weight:800;color:#1b4a74;background:#e9f0fb;border:1px solid #c6d8f0;
+ border-radius:4px;padding:.03em .4em;margin-right:.35em;letter-spacing:.03em}
 </style></head><body>
 
 <h1>The Appliance Build</h1>
 <p class="sub">Concept &amp; feature roadmap — the hardened, boots‑into‑service version</p>
-<p class="by">PC‑P25‑Appliance &nbsp;·&nbsp; Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; 2026‑11‑28 &nbsp;·&nbsp; living document</p>
+<p class="by">PC‑P25‑Appliance &nbsp;·&nbsp; Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; updated 2026‑11‑28 (night) &nbsp;·&nbsp; living document</p>
 
 <p class="lede">This is the plan for the <strong>appliance line</strong>: the same proven receiver, built to run as a dedicated, unattended box instead of an app you babysit. It lays out the concept, the one rule that governs the whole build, and every feature we intend to pursue — each with a status we update as it lands. Treat it as the running checklist for the project.</p>
+
+<div class="callout"><strong>Where it stands — 2026‑11‑28 night.</strong> The appliance is real and proven end to end: a stripped Windows tablet that, from one <em>Set up this box</em> click, <strong>boots straight into service</strong> — hosts its own Wi‑Fi, decodes the air, and serves the live map full‑screen through <strong>our own browser</strong> (a lean WebView2 host, no Edge), while a phone on the hotspot gets the same map, no router, no internet, no clicks. Tonight the <strong>last field blocker fell</strong>: the hotspot now comes up with <em>zero</em> uplink, on a loopback adapter, and verifies it actually started. The box has survived a hard power‑pull and cold‑booted back to working hands‑off. On top of that, a three‑reviewer <strong>hardening audit</strong> produced a ranked plan (<code>docs/HARDENING_PLAN.md</code>); its silent‑death tier is largely closed and the remaining work is listed, in order, at the end of this document.</p></div>
 
 <h2>Two builds, one engine</h2>
 <p>The receiver exists in two forms that share an identical decode engine and differ only in <em>how they are run</em>:</p>
@@ -67,45 +74,45 @@ hr{border:0;border-top:1px solid #e1e6ea;margin:1.6em 0}
 <span class="chip c-wip">in progress</span> &nbsp;
 <span class="chip c-plan">planned</span> &nbsp;
 <span class="chip c-stretch">stretch</span> later / nice‑to‑have.
-As each feature is built, fill in its <b>Details</b> line with what shipped and how.</p>
+Each feature's <b>Details</b> line says what shipped and how.</p>
 
 <h2><span class="grp">A</span>Serves its own Wi‑Fi — no router, no internet</h2>
-<p>The box hosts its own hotspot; a phone joins it and opens the map. This is what lets a crew use it with nothing but a phone, anywhere.</p>
+<p>The box hosts its own hotspot; a phone joins it and opens the map. This is what lets a crew use it with nothing but a phone, anywhere. One field‑ready script, <code>appliance/wifi/stand_up_ap.ps1</code>, does the whole job in four logged steps.</p>
 
 <div class="feat">
-<div class="hd"><span class="nm">Auto‑bring‑up of the hotspot</span><span class="chip c-done">done</span></div>
-<p class="ds">Start the box's access point in software on launch, via the Windows Runtime tethering API — which works even when the Mobile Hotspot GUI toggle is greyed out for lack of internet.</p>
-<p class="det"><b>Details:</b> <code>appliance/wifi/bringup_wifi.ps1</code>. Proven on the tablet 2026‑11‑28: Off → <code>StartTetheringAsync</code> Success → On, hands‑off; a phone joined (<code>192.168.137.140</code>, gateway <code>192.168.137.1</code>). ICS underneath: the box is the DHCP server + gateway at <code>192.168.137.1</code>, map at <code>http://192.168.137.1:8080</code>.</p>
+<div class="hd"><span class="nm">Start with no uplink at all</span><span class="chip c-done">done</span></div>
+<p class="ds">Bring the hotspot up cleanly even when there is no Ethernet and no internet whatsoever — the true field condition. This was the last blocker for an off‑grid box.</p>
+<p class="det"><b>Details:</b> <b>PROVEN on the tablet 2026‑11‑28 with Ethernet unplugged.</b> Windows Mobile Hotspot (ICS underneath) needs <em>a</em> connection profile to host from; with no uplink <code>GetInternetConnectionProfile()</code> is null and the old script threw. Fix = the <b>Microsoft KM‑TEST Loopback Adapter</b> — a dummy network card (installed once per box) that always presents a profile. <code>stand_up_ap.ps1</code> now <b>prefers the loopback profile</b>, found by its driver description and matched to its Windows‑Runtime profile by hardware GUID (so the adapter's <em>name</em> doesn't matter), falling back to a real uplink. Result off‑grid: <code>using loopback adapter → StartTethering Success → State On</code>, phone joined and got <code>192.168.137.136</code>, box at <code>192.168.137.1</code>. <em>New per‑box prerequisite:</em> install the loopback adapter once (Device Manager → Add legacy hardware).</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Start &amp; verify the hotspot (retry until On)</span><span class="chip c-done">done</span></div>
+<p class="ds">Don't just call "start" and hope — confirm the hotspot actually reached the On state, and retry if it didn't, so a slow or flaky bring‑up self‑heals instead of being reported started while it's really off.</p>
+<p class="det"><b>Details:</b> <b>PROVEN (v6).</b> STEP 3 waits out the transient <code>InTransition</code> state (ICS is still coming up right after the service restart in STEP 1), then calls start whenever the state is not <code>On</code>, up to 5 times, and ends with an honest <code>OK hotspot is ON (verified)</code> or a named failure. Landmine recorded: never gate the start call on state==<code>Off</code> — the manager reports <code>InTransition</code> briefly, so an Off‑only gate skips start forever.</p>
 </div>
 
 <div class="feat">
 <div class="hd"><span class="nm">Hold the hotspot up unattended</span><span class="chip c-done">done</span></div>
 <p class="ds">Disable the "turn off when no device is connected" auto‑off so the AP stays up waiting for a phone with nobody present.</p>
-<p class="det"><b>Details:</b> <code>icssvc</code> registry value <code>PeerlessTimeoutEnabled = 0</code>, written in <code>stand_up_ap.ps1</code> STEP 1 (service stopped, value set, restarted). Applied clean on the tablet 2026‑11‑28.</p>
+<p class="det"><b>Details:</b> <code>icssvc</code> registry value <code>PeerlessTimeoutEnabled = 0</code>, written in <code>stand_up_ap.ps1</code> STEP 1 (service stopped, value set, restarted). Applied clean on the tablet.</p>
 </div>
 
 <div class="feat">
 <div class="hd"><span class="nm">Open the firewall for the map</span><span class="chip c-done">done</span></div>
-<p class="ds">Add an inbound rule for TCP <code>:8080</code> on the hotspot (Public) profile so the phone can actually reach the map server. Windows Firewall blocks it by default on that profile.</p>
-<p class="det"><b>Details:</b> <code>stand_up_ap.ps1</code> STEP 4 adds inbound <code>New-NetFirewallRule</code> for TCP <code>:8080</code> (map) and <code>:8081</code> (voice), profile Any, idempotent. Proven: phone reached the map over the hotspot 2026‑11‑28.</p>
+<p class="ds">Add an inbound rule for the map port on the hotspot profile so the phone can actually reach the map server. Windows Firewall blocks it by default there.</p>
+<p class="det"><b>Details:</b> <code>stand_up_ap.ps1</code> STEP 4 adds inbound rules for TCP <code>:8080</code> (map) and <code>:8081</code> (voice), idempotent. Proven: phone reached the map over the hotspot.</p>
 </div>
 
 <div class="feat">
-<div class="hd"><span class="nm">Recognizable SSID + crew password</span><span class="chip c-done">done</span></div>
-<p class="ds">Set a clear network name and a short, typable password instead of the ugly auto‑generated pair — so a crew knows which network is the box and can join it by hand if a QR isn't handy.</p>
-<p class="det"><b>Details:</b> <code>stand_up_ap.ps1</code> STEP 2 sets them via <code>ConfigureAccessPointAsync</code> (editable at the top of the script; default <code>P25‑MAP</code> / <code>lookout2026</code>). Proven: phone joined <code>P25‑MAP</code> 2026‑11‑28.</p>
-</div>
-
-<div class="feat">
-<div class="hd"><span class="nm">Start with no uplink at all</span><span class="chip c-plan">planned</span></div>
-<p class="ds">A loopback‑adapter network profile so the hotspot starts cleanly even when there is no Ethernet and no internet whatsoever — the true field condition.</p>
-<p class="det"><b>Details:</b> —</p>
+<div class="hd"><span class="nm">Recognizable SSID + crew password</span><span class="chip c-wip">hardening</span></div>
+<p class="ds">A clear network name and a short, typable password instead of the ugly auto‑generated pair — so a crew knows which network is the box and can join by hand if a QR isn't handy.</p>
+<p class="det"><b>Details:</b> Works today (<code>stand_up_ap.ps1</code> STEP 2 sets them via <code>ConfigureAccessPointAsync</code>; default <code>P25‑MAP</code> / <code>lookout2026</code>). <b>But the key is the whole perimeter and is currently hardcoded in a public repo, identical on every box</b> — the security audit's top item (T2‑E). The fix, planned next: generate a <b>unique random passphrase per box</b> at provision, show it in the setup output and on the QR, and never commit a real key.</p>
 </div>
 
 <div class="feat">
 <div class="hd"><span class="nm">Captive‑portal auto‑open</span><span class="chip c-stretch">stretch</span></div>
-<p class="ds">Answer the phone's connectivity‑check so the map <em>pops open on its own</em> the instant it joins, and the phone stops nagging "no internet" and dropping to cellular. The polished endgame; harder on Windows because ICS owns DNS on the hotspot. On a dedicated access point it's straightforward and is also a worthwhile add to the box products.</p>
-<p class="det"><b>Details:</b> —</p>
+<p class="ds">Answer the phone's connectivity‑check so the map <em>pops open on its own</em> the instant it joins, and the phone stops nagging "no internet" and dropping to cellular.</p>
+<p class="det"><b>Details:</b> The polished endgame; hard on Windows because ICS owns DNS on the hotspot. <b>Decision:</b> don't fight ICS for port 53 on the Windows box — a cheap static placard (see the hardening list) gets ~90% of the value. For true "phone pops the map and never nags," use a dedicated access point (a Lookout/Traveler box) as the AP and let the tablet serve the map to it.</p>
 </div>
 
 <h2><span class="grp">B</span>Boots straight into service — hands‑off</h2>
@@ -113,99 +120,138 @@ As each feature is built, fill in its <b>Details</b> line with what shipped and 
 <div class="feat">
 <div class="hd"><span class="nm">Autostart on boot + auto‑login</span><span class="chip c-done">done</span></div>
 <p class="ds">Power‑on lands directly in the running system — hotspot up, receiver decoding, map served — with zero clicks and no sign‑in.</p>
-<p class="det"><b>Details:</b> <b>PROVEN end‑to‑end 2026‑11‑28.</b> Autostart = two logon scheduled tasks from <code>install_autostart.ps1</code> ("P25 Appliance - AP", elevated + hidden, runs <code>stand_up_ap.ps1 -NoPause</code>; "P25 Appliance - Receiver", normal user, +15 s), both battery‑aware, no run‑time limit. Auto‑login = netplwiz on the existing Microsoft account (after turning off "only allow Windows Hello sign‑in"), so the same user logs in automatically and the tasks fire. Cold reboot → desktop → Wi‑Fi up → receiver + maps, no touches. Minor cosmetic: the browser shows a 2nd tab (Edge session‑restore) — resolved for good by kiosk mode.</p>
+<p class="det"><b>Details:</b> <b>PROVEN end‑to‑end.</b> Autostart = two logon scheduled tasks from <code>install_autostart.ps1</code> ("P25 Appliance - AP", elevated + hidden, runs <code>stand_up_ap.ps1 -NoPause</code>; "P25 Appliance - Receiver", +15 s so the AP is up first), both battery‑aware, no run‑time limit. Auto‑login set via netplwiz. Cold reboot → desktop → Wi‑Fi up → receiver + map, no touches. <em>Hardening still owed (T1‑A):</em> move to a dedicated <b>local admin account</b> with a durable LSA auto‑login so it survives a Microsoft‑account re‑auth or an update — today's netplwiz path is fragile, and a box stuck at a lock screen is total silent death.</p>
 </div>
 
 <div class="feat">
-<div class="hd"><span class="nm">Auto‑respawn</span><span class="chip c-plan">planned</span></div>
-<p class="ds">If the receiver process ever dies, it relaunches itself with no one present.</p>
-<p class="det"><b>Details:</b> — (Task Scheduler restart‑on‑failure, or a service wrapper such as NSSM for the headless parts.)</p>
+<div class="hd"><span class="nm">Auto‑respawn</span><span class="chip c-done">done</span></div>
+<p class="ds">If a service dies, it relaunches itself with no one present.</p>
+<p class="det"><b>Details:</b> The orchestrator (<code>appliance/kiosk/appliance_display.pyw</code>) watches the map server and decoder every 5 s and relaunches either if it exits. <em>Hardening owed (T3‑J):</em> add exponential backoff + a cap so a persistently failing service doesn't churn a 5‑second loop forever, and retry even if the very first launch returned nothing.</p>
 </div>
 
-<h2><span class="grp">C</span>Self‑healing — no one is watching</h2>
+<h2><span class="grp">C</span>The box's own display — our browser, no Edge</h2>
+<p>A full web browser just to show one local map page is absurd overhead and drags in a whole application layer we don't want (tabs, history, session‑restore, its own update cycle). So the box runs <em>our</em> display instead.</p>
 
 <div class="feat">
-<div class="hd"><span class="nm">Keep‑awake assertion</span><span class="chip c-plan">planned</span></div>
-<p class="ds">While the receiver runs, it tells Windows it is "presenting" (the same signal a slideshow gives) so the machine never idle‑sleeps or blanks — a software belt that holds even if a power setting is missed. Releases automatically when the receiver stops. One‑shot, low‑risk.</p>
-<p class="det"><b>Details:</b> — (<code>SetThreadExecutionState</code>, asserted at startup inside the long‑running decoder process, not the launcher.)</p>
+<div class="hd"><span class="nm">P25Display — a lean WebView2 host</span><span class="chip c-done">done</span></div>
+<p class="ds">Show only the local map, full‑screen, with none of a browser's application layer — the Chromium rendering engine inside a window we fully control.</p>
+<p class="det"><b>Details:</b> <b>PROVEN on the tablet.</b> A ~100‑line WinForms host (<code>appliance/display/Program.cs</code>) wrapping WebView2 (the Chromium engine already on Windows 11). It <b>probes the map port first and only loads the map once the server answers</b>, so a browser error page never shows — a clean black "waiting for the map" screen until then; it reloads itself if the render engine crashes; borderless and maximized; <b>Esc minimizes</b> it to the taskbar (tap to bring it back), <b>Alt+F4</b> closes it. Built once on a PC with the .NET 8 SDK into a self‑contained single‑file <code>.exe</code> (~70 MB; the tablet needs only the WebView2 Runtime). On screen: the live map edge to edge — MY POSITION, fleet units, current speaker — no address bar, no tabs.</p>
 </div>
+
+<div class="feat">
+<div class="hd"><span class="nm">No Edge anywhere — ours or nothing</span><span class="chip c-done">done</span></div>
+<p class="ds">The display is our host or it is nothing. There is deliberately no browser fallback.</p>
+<p class="det"><b>Details:</b> The orchestrator launches <code>P25Display.exe</code> or logs loudly and shows no display — by design. A browser fallback would both re‑admit the dependency the host exists to remove <em>and</em> silently mask a broken display, so it fails loud instead. This also killed the old Edge "continue where you left off" quirk that stacked a new tab every boot — there's no browser application left to restore.</p>
+</div>
+
+<h2><span class="grp">D</span>Self‑healing — no one is watching</h2>
 
 <div class="feat">
 <div class="hd"><span class="nm">Audio‑flow watchdog</span><span class="chip c-done">done</span></div>
 <p class="ds">The program watches its own audio stream; if it ever goes silent, it closes and reopens the capture on its own — so a device hiccup, a power/USB‑suspend event, or RF ingress that wedges the stream <em>repairs itself</em> instead of waiting for a human restart.</p>
-<p class="det"><b>Details:</b> <b>PROVEN on the bench 2026‑11‑28.</b> Root cause of the field drop: a USB sound card re‑enumerates, but PortAudio caches its device list at init, so the old index goes invalid (<code>−9996</code>) and the old retry loop reopened against the stale list forever. Fix in <code>traveler_pc.py</code>: on a stream error, <code>sd._terminate()+_initialize()</code> forces a fresh bus scan, then re‑find the card by name and reopen; plus a silent‑stream watchdog (no callback for 12 s → reopen). Bench test: pulled the UFO202 mid‑decode → <code>audio stream went silent (12s); reopening</code> → <code>re‑scanned</code> → <code>EXCLUSIVE</code> → decoding resumed on its own, no restart. (Engine fix, done in the receiver engine and synced into <code>receiver/</code>.)</p>
+<p class="det"><b>Details:</b> <b>PROVEN on the bench.</b> Root cause of the field drop: a USB sound card re‑enumerates, but PortAudio caches its device list at init, so the old index goes invalid and the old retry loop reopened against the stale list forever. Fix in the engine: on a stream error, force a fresh USB bus scan, re‑find the card by name, reopen; plus a silent‑stream watchdog (no callback for 12 s → reopen). Bench test: pulled the audio interface mid‑decode → <code>audio stream went silent; reopening → re‑scanned → decoding resumed</code>, no restart. (Done in the sealed receiver engine, synced into <code>receiver/</code>.)</p>
 </div>
 
 <div class="feat">
-<div class="hd"><span class="nm">Heartbeat + forensics</span><span class="chip c-plan">planned</span></div>
-<p class="ds">A visible "alive" status on the map and a heartbeat in the log, plus a black‑box tool that captures the exact state of a failure <em>before</em> a restart — so a rare fault is diagnosed once and engineered out, not guessed at forever.</p>
-<p class="det"><b>Details:</b> — (a capture tool already exists in the lite build's Troubleshooting; fold/upgrade it here.)</p>
+<div class="hd"><span class="nm">Durable log + heartbeat</span><span class="chip c-done">done</span></div>
+<p class="ds">A box that fails with nobody watching must leave evidence. The orchestrator keeps its own running log and a periodic "alive" line, and crash evidence survives a restart.</p>
+<p class="det"><b>Details:</b> <b>PROVEN on the tablet (T1‑B).</b> The orchestrator runs under <code>pythonw</code> (no console), so it now writes an append + rotating <code>orchestrator_log.txt</code> in <code>%LOCALAPPDATA%\P25Appliance\</code> with a ~30 s <b>heartbeat</b> (<code>map_server=up decoder=up server_up=True</code>); child logs open in append (not truncate) so a crash‑loop's evidence isn't erased; old decode logs are pruned. This log immediately earned its keep — it caught a 15‑second boot regression the moment it was added.</p>
 </div>
 
-<h2><span class="grp">D</span>OS &amp; power hardened for unattended use</h2>
+<div class="feat">
+<div class="hd"><span class="nm">On‑box status badge + forensics capture</span><span class="chip c-plan">planned</span></div>
+<p class="ds">A visible "alive / hotspot up / clients connected / last‑decode‑age" badge on the box's own screen, plus a one‑shot tool that captures the exact state of a failure before a restart.</p>
+<p class="det"><b>Details:</b> — (T3‑L. The box's display is all local, so it can show a perfect map even when the hotspot is down and no phone can connect — a half‑dead box looks fine. A badge closes that blind spot. A capture tool already exists in the lite build's Troubleshooting; fold/upgrade it here.)</p>
+</div>
+
+<div class="feat">
+<div class="hd"><span class="nm">Keep‑awake assertion</span><span class="chip c-plan">planned</span></div>
+<p class="ds">While the receiver runs, tell Windows it is "presenting" (the slideshow signal) so the machine never idle‑sleeps or blanks — a software belt that holds even if a power setting is missed. Releases automatically when the receiver stops.</p>
+<p class="det"><b>Details:</b> — (<code>SetThreadExecutionState</code>, asserted inside the long‑running decoder process. Near‑moot on the current tablet, whose firmware can't sleep at all, but cheap insurance on other hardware.)</p>
+</div>
+
+<h2><span class="grp">E</span>OS &amp; power hardened for unattended use</h2>
 
 <div class="feat">
 <div class="hd"><span class="nm">Pin the power state</span><span class="chip c-done">done</span></div>
 <p class="ds">Never sleep, never blank, no hibernate, USB selective suspend off, Fast Startup off — so powered means running, with no power‑state transitions to lose the sound card or GPS to.</p>
-<p class="det"><b>Details:</b> One‑click <code>appliance/hardening/Harden the power settings.bat</code> (pure <code>powercfg</code> + <code>reg</code>, self‑elevating, with a verify readback). <b>PROVEN 2026‑11‑28</b> on the tablet: sleep timeout AC/DC = <code>0x00000000</code>, USB selective suspend AC/DC = <code>0x00000000</code> (disabled), hibernate removed, Fast Startup off. Note: this tablet's firmware exposes no S‑sleep states at all, so it physically cannot sleep. <b>USB selective suspend off is the prime fix for the overnight silent‑decode</b> (long‑idle USB nap of the sound card).</p>
+<p class="det"><b>Details:</b> One‑click <code>appliance/hardening/Harden the power settings.bat</code> (pure <code>powercfg</code> + <code>reg</code>, self‑elevating, with a verify readback). <b>PROVEN.</b> Sleep timeout and USB selective suspend disabled (AC and DC), hibernate removed, Fast Startup off, and the power/sleep <b>buttons set to "Do nothing"</b> so a bump can't sleep the box. <b>USB selective suspend off is the prime fix for the overnight silent‑decode</b> (a long‑idle USB nap of the sound card). <em>Hardening owed (T3‑M):</em> re‑assert periodically, since a later update can quietly undo it.</p>
 </div>
 
 <div class="feat">
 <div class="hd"><span class="nm">Windows Update — the airgap is the freeze</span><span class="chip c-done">decided</span></div>
 <p class="ds">No surprise reboots, no silently swapped audio driver underneath a working box. Achieved by the deployment, not a script: a field box has no internet, so no update channel exists and no forced reboot is possible.</p>
-<p class="det"><b>Details:</b> We looked at the usual software "freeze" — the no‑auto‑reboot Group Policy / registry settings — and <b>rejected it as unreliable</b>. Microsoft's own documentation says the key policy (<code>NoAutoRebootWithLoggedOnUsers</code>) "doesn't work exactly as described," and admins on Windows 11 25H2 report force‑reboots after updates despite the policies being set correctly. A freeze that <em>looks</em> applied but can still reboot the box mid‑incident is worse than none. The reliable software alternative — disabling the Windows Update services (<code>wuauserv</code> + <code>UsoSvc</code> + neutering <code>WaaSMedicSvc</code>) — is invasive, Windows actively fights it, and <b>it isn't needed</b>. The appliance is <b>airgapped in the field</b> (it serves its own hotspot with no uplink), so Windows has no way to learn an update exists, download one, or reboot for one. The airgap <em>is</em> the freeze, enforced by physics rather than a setting Windows can override. Update happens <b>deliberately and locally</b>: Jim controls update time by controlling connection time. <b>Sealing procedure (the "time capsule"):</b> (1) connect to the internet and let all updates finish downloading; (2) do <b>one deliberate reboot</b> to install everything sitting at "Pending restart," so you land on a truly fully‑patched state; (3) reopen Windows Update, confirm it reports up to date with nothing pending, <b>then disconnect</b> — the box is now sealed in a known, fully‑patched state. To update later: reconnect, repeat the three steps, reseal. <b>No freeze script ships</b> with the appliance; this is a documented procedure in the build steps.</p>
+<p class="det"><b>Details:</b> We looked at the usual software "freeze" — the no‑auto‑reboot Group Policy / registry settings — and <b>rejected it as unreliable</b>. Microsoft's own documentation says the key policy doesn't work exactly as described, and admins on Windows 11 25H2 report force‑reboots after updates despite the policies being set. A freeze that <em>looks</em> applied but can still reboot the box mid‑incident is worse than none. Disabling the Update services outright is invasive, Windows fights it, and <b>it isn't needed</b>: the appliance is <b>airgapped in the field</b>, so Windows has no way to learn an update exists, download one, or reboot for one. The airgap <em>is</em> the freeze, enforced by physics rather than a setting Windows can override. <b>Sealing procedure (the "time capsule"):</b> (1) connect and let all updates download; (2) do one deliberate reboot to install everything at "Pending restart"; (3) reopen Windows Update, confirm up to date with nothing pending, <b>then disconnect</b>. To update later: reconnect, repeat, reseal. No freeze script ships; this is a documented build step.</p>
 </div>
 
 <div class="feat">
 <div class="hd"><span class="nm">Survive a power‑pull → cold‑boot to working</span><span class="chip c-done">done</span></div>
 <p class="ds">Field power is yanked, not shut down. With Fast Startup off and autostart on, a cold power‑up brings the whole chain back on its own. The acceptance test: plug in, come up hands‑off, pull power, repeat — if it returns to working every time, it's an appliance.</p>
-<p class="det"><b>Details:</b> <b>PASSED 2026‑11‑28.</b> Forced a hard power‑off (power‑button hold ~15–20 s = a dirty, yanked‑style kill), powered back on untouched → auto‑login → Wi‑Fi up → receiver + maps, fully hands‑off. Also hardened the power/sleep buttons to "Do nothing" so a press or bump can't sleep or power‑off the box.</p>
+<p class="det"><b>Details:</b> <b>PASSED.</b> Forced a hard power‑off (power‑button hold ~15–20 s = a dirty, yanked‑style kill), powered back on untouched → auto‑login → Wi‑Fi up → receiver + map, fully hands‑off. <em>Still to prove with the loopback change:</em> one cold boot with <b>no Ethernet at all</b>, so the autostart path brings the hotspot up off‑grid (only hand‑run so far).</p>
 </div>
 
-<div class="feat">
-<div class="hd"><span class="nm">Local admin account</span><span class="chip c-plan">planned</span></div>
-<p class="ds">Run the box on a plain local account, not a Microsoft account with a Hello PIN — which removes the sign‑in/credential dependency that blocked the LAN share and the UAC prompt during setup.</p>
-<p class="det"><b>Details:</b> — (deployment step; document in the setup guide.)</p>
-</div>
-
-<h2><span class="grp">E</span>Stripped, dedicated posture</h2>
+<h2><span class="grp">F</span>Stripped, dedicated posture</h2>
 
 <div class="feat">
 <div class="hd"><span class="nm">Single‑purpose box</span><span class="chip c-plan">planned</span></div>
-<p class="ds">Nothing else installed, nonessential radios off (no LTE), vendor bloat removed. If it isn't required to decode the radio and draw the map, it isn't running. This is the deployment doctrine, documented rather than coded.</p>
-<p class="det"><b>Details:</b> — (target hardware: a dedicated rugged Windows tablet, isolated.)</p>
+<p class="ds">Nothing else installed, nonessential radios off (no LTE), vendor bloat removed. If it isn't required to decode the radio and draw the map, it isn't running. Deployment doctrine, documented rather than coded.</p>
+<p class="det"><b>Details:</b> Target hardware chosen: a dedicated rugged Windows tablet (Intel N5100‑class), LTE radio isolated, GPS over USB. The engine is a whisper on this CPU; only the pure‑Python voice vocoder is CPU‑heavy and still clears real time. Documented in the hardware guide.</p>
 </div>
 
 <div class="feat">
-<div class="hd"><span class="nm">Optional kiosk mode</span><span class="chip c-stretch">stretch</span></div>
-<p class="ds">Boot full‑screen straight into the map with the desktop locked — so the box shows the map and only the map, and a bystander can't wander into Windows.</p>
-<p class="det"><b>Details:</b> —</p>
+<div class="hd"><span class="nm">Optional OS kiosk lockdown</span><span class="chip c-stretch">stretch</span></div>
+<p class="ds">Lock the desktop (Assigned Access) so a bystander can't wander into Windows behind the map.</p>
+<p class="det"><b>Details:</b> De‑prioritized. Our own full‑screen display already shows the map and only the map with no browser chrome; OS‑level lockdown is only about stopping tampering, which isn't the concern here — the goal is efficiency and reliability, which the lean host already serves.</p>
 </div>
 
-<h2><span class="grp">F</span>Field hardware integration</h2>
+<h2><span class="grp">G</span>Field hardware integration</h2>
 
 <div class="feat">
 <div class="hd"><span class="nm">Single‑USB mobile wiring</span><span class="chip c-plan">planned</span></div>
 <p class="ds">The audio interface, the GPS, and a 12 V‑hardwired industrial USB hub tucked away in the install, presenting a single USB cable to the box. One connection to make, one to strain‑relieve.</p>
-<p class="det"><b>Details:</b> — (flat line‑level USB audio interface + USB GPS + wide‑input industrial hub.)</p>
+<p class="det"><b>Details:</b> Flat line‑level USB audio interface (UFO202) + USB GPS + a wide‑input industrial hub (StarTech ST4200USBM, 7–24 V terminal block). Operator‑domain; documented in the hardware guide.</p>
 </div>
 
 <div class="feat">
 <div class="hd"><span class="nm">RF &amp; power hardening</span><span class="chip c-plan">planned</span></div>
 <p class="ds">Cabling kept out of the antenna's near field; radio, hub, and audio shield grounded at a single point; clean regulated vehicle power. RF ingress wedges a USB stream as surely as any software fault and won't announce itself — so it's designed out, not debugged in the field.</p>
-<p class="det"><b>Details:</b> — (operator‑domain; documented in the hardware guide.)</p>
+<p class="det"><b>Details:</b> — (operator‑domain; the audio watchdog above is the software net that catches whatever still gets through.)</p>
 </div>
 
-<h2><span class="grp">G</span>Ships with the appliance story</h2>
+<h2><span class="grp">H</span>One‑click setup &amp; the V2 package</h2>
+
+<div class="feat">
+<div class="hd"><span class="nm">"Set up this box" one‑click provisioner</span><span class="chip c-done">done</span></div>
+<p class="ds">Turn a stripped tablet into the appliance from a single click — install, autostart, harden, done.</p>
+<p class="det"><b>Details:</b> <b>PROVEN end‑to‑end on a fresh box.</b> One self‑elevating <code>Set up this box.bat</code> → <code>provision.ps1</code>: pins the power state, pip‑installs the decoder's four Python libraries, checks auto‑login is on (and warns loudly with exact steps if not), then registers the two logon tasks and copies the orchestrator + <code>P25Display.exe</code> into <code>%LOCALAPPDATA%\P25Appliance</code>. A guard refuses to run if the display <code>.exe</code> isn't staged, so the box can't come up showing nothing. Run it, reboot, and the box lands on the full‑screen map with a phone served over the hotspot.</p>
+</div>
+
+<h2><span class="grp">I</span>Ships with the appliance story</h2>
 
 <div class="feat">
 <div class="hd"><span class="nm">Appliance documentation set</span><span class="chip c-done">done</span></div>
-<p class="ds">The package carries the doctrine and an honest security review, so a crew — and an IT/security team — can see exactly what it is and how to run it seriously.</p>
-<p class="det"><b>Details:</b> <code>docs/Running It as an Appliance.pdf</code> (the hardening doctrine) and <code>docs/Software &amp; Security Assessment.pdf</code> (component listing, ports, honest ranked risks) are in place. This roadmap is the third.</p>
+<p class="ds">The package carries the doctrine, an honest security review, and this roadmap, so a crew — and an IT/security team — can see exactly what it is and how to run it seriously.</p>
+<p class="det"><b>Details:</b> <code>docs/Running It as an Appliance.pdf</code> (the hardening doctrine with the exact Windows steps), <code>docs/Software &amp; Security Assessment.pdf</code> (component listing, the three LAN ports, honest ranked risks), this roadmap, and <code>docs/HARDENING_PLAN.md</code> (the audited work list below).</p>
+</div>
+
+<h2>The hardening pass — what's proven, what's left</h2>
+<p>Once the appliance was proven end to end, three independent reviewers audited it from different angles — <strong>security</strong>, <strong>reliability / failure‑modes</strong>, and <strong>field‑readiness</strong>. They converged on one picture: <em>the sealed decode engine is the hard part; the appliance wrapper is the soft underbelly, and its failures are silent</em> — a box can look perfectly healthy on its own screen while half‑dead to the crew. The consolidated, ranked, de‑duplicated plan lives in <code>docs/HARDENING_PLAN.md</code>. The highest‑leverage tier — making failures <em>recorded and recoverable</em> instead of silent — is largely closed (the durable log + heartbeat, the dependency install‑and‑verify, the audio watchdog, auto‑login detection, and tonight's no‑uplink hotspot with verify/retry).</p>
+
+<div class="nextup">
+<p style="margin:.1em 0 .2em"><strong>Next up, in the order we'll work it</strong> (mirrors <code>CLAUDE.md</code>):</p>
+<ol>
+<li><span class="tag">T2‑E</span><strong>Unique per‑box Wi‑Fi key.</strong> The hotspot password is the whole perimeter and is currently hardcoded in a public repo, identical on every box. Generate a random key per box at provision; never commit a real one. <em>(Security #1.)</em></li>
+<li><span class="tag">T2‑G</span><strong>Static phone placard.</strong> The QR/phone URL is computed from an internet route, so with no uplink it can print a dead link — but the hotspot gateway is <em>always</em> <code>192.168.137.1</code>. Ship a static placard/QR for <code>http://192.168.137.1:8080/</code> plus the "stay connected → Always" phone note. Cheapest high‑value win in the audit.</li>
+<li><span class="tag">T2‑F</span><strong>Make the setup folder disposable.</strong> Copy <code>stand_up_ap.ps1</code> into <code>%LOCALAPPDATA%</code> and point the AP task there, so moving or deleting the setup folder doesn't silently kill the hotspot on the next boot.</li>
+<li><span class="tag">T2‑D b/c</span><strong>Off‑grid cold‑boot proof + loopback install.</strong> Prove the hotspot on a real cold autostart boot with no Ethernet, and decide whether to script the one‑time loopback‑adapter install or keep it a documented step like the firmware update.</li>
+<li><span class="tag">T1‑A</span><strong>Durable auto‑login.</strong> A dedicated local admin account with LSA auto‑login, so hands‑off boot survives a Microsoft‑account re‑auth or an update. The top silent‑death risk if the box ever lands at a lock screen.</li>
+<li><span class="tag">T3‑H/I/J</span><strong>Robustness.</strong> Respawn the display and guard a missing WebView2 Runtime; put the children in a kill‑on‑close Job Object and single‑instance the orchestrator (no duplicate‑boot port‑bind crash‑loops); add respawn backoff.</li>
+<li><span class="tag">Tier 4</span><strong>Security polish.</strong> Alias‑field escaping + localhost‑gating (in the sealed receiver), optional BitLocker if a lost box is in scope, and small posture items. Low impact on an airgapped box; last.</li>
+</ol>
 </div>
 
 <h2>How we work the list</h2>
-<p>We build one feature at a time. When each lands: flip its chip to <span class="chip c-done">done</span>, write what shipped and how into its <strong>Details</strong> line, and mirror the same status into <code>CLAUDE.md</code>. That keeps this page the single honest picture of where the appliance stands. The decode engine is never touched to do any of it.</p>
+<p>We build one feature at a time. When each lands: flip its chip to <span class="chip c-done">done</span>, write what shipped and how into its <strong>Details</strong> line, and mirror the same status into <code>CLAUDE.md</code> and <code>docs/HARDENING_PLAN.md</code>. That keeps this page the single honest picture of where the appliance stands. The decode engine is never touched to do any of it.</p>
 
 <hr>
 <p style="color:#8595a4;font-size:9pt">PC‑P25‑Appliance — receive‑only, offline, open source. A living roadmap; it changes as the build does.</p>
