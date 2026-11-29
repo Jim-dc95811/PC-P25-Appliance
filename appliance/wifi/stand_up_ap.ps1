@@ -4,7 +4,8 @@
 #   2. Set a recognizable SSID + crew password
 #   3. Start the hotspot (WinRT tethering API -- works even when the GUI toggle is greyed out)
 #   4. Open the firewall for the map (:8080) and audio (:8081) so the phone can reach them
-# Run as administrator.  No internet required.
+# Run as administrator.  NO internet required: with no uplink it hosts on the
+# Microsoft KM-TEST Loopback adapter (install once, per the error message / docs).
 # -NoPause : skip the "press Enter" at the end (used by the boot autostart task).
 param([switch]$NoPause)
 
@@ -45,13 +46,35 @@ try {
   # ---------- load tethering manager ----------
   [void][Windows.Networking.Connectivity.NetworkInformation, Windows.Networking.Connectivity, ContentType=WindowsRuntime]
   [void][Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager, Windows.Networking.NetworkOperators, ContentType=WindowsRuntime]
-  $profile = [Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile()
-  if ($null -eq $profile) {
-    $all = [Windows.Networking.Connectivity.NetworkInformation]::GetConnectionProfiles()
-    if ($all.Count -gt 0) { $profile = $all[0] }
+
+  # Prefer the Microsoft KM-TEST Loopback adapter's profile: a dummy NIC that
+  # gives tethering a connection to host from even with NO internet uplink
+  # (proven on the tablet 2026-11-28). Found by DRIVER DESCRIPTION, so it works
+  # no matter what the adapter has been named. Hosting on loopback also keeps
+  # the hotspot a self-contained local net (clients get 192.168.137.x, box .1),
+  # the same whether or not a real uplink happens to be plugged in.
+  $prof = $null
+  $lb = Get-NetAdapter | Where-Object { $_.InterfaceDescription -like '*KM-TEST Loopback*' } | Select-Object -First 1
+  if ($lb) {
+    $lbGuid = [Guid]$lb.InterfaceGuid
+    foreach ($p in [Windows.Networking.Connectivity.NetworkInformation]::GetConnectionProfiles()) {
+      $na = $p.NetworkAdapter
+      if ($na -and ([Guid]$na.NetworkAdapterId) -eq $lbGuid) { $prof = $p; break }
+    }
+    if ($prof) { L ("        using loopback adapter '" + $lb.Name + "' -- no uplink needed") }
+    else { L "        loopback adapter present but no profile yet; falling back to an uplink profile" }
+  } else {
+    L "        (no loopback adapter found; using the internet / first available profile)"
   }
-  if ($null -eq $profile) { throw "No network profile present -- Windows needs one to host a hotspot (internet not required). If this box has no Ethernet at all, we add the loopback-adapter step." }
-  $tm = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($profile)
+
+  # Fallbacks: a real uplink profile, else whatever profile Windows has.
+  if ($null -eq $prof) { $prof = [Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile() }
+  if ($null -eq $prof) {
+    $all = [Windows.Networking.Connectivity.NetworkInformation]::GetConnectionProfiles()
+    if ($all.Count -gt 0) { $prof = $all[0] }
+  }
+  if ($null -eq $prof) { throw "No network profile present. On a no-uplink box, install the Microsoft KM-TEST Loopback Adapter once: Device Manager > Action > Add legacy hardware > Network adapters > Microsoft > Microsoft KM-TEST Loopback Adapter. Then re-run." }
+  $tm = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($prof)
   L ("        (tethering manager ready; current state = " + $tm.TetheringOperationalState + "  [0=Off 1=On 2=InTransition])")
 
   # ---------- STEP 2: set SSID + password ----------
