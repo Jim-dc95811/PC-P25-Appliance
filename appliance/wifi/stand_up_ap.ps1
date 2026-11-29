@@ -9,15 +9,17 @@
 # -NoPause : skip the "press Enter" at the end (used by the boot autostart task).
 param([switch]$NoPause)
 
-# ======== Wi-Fi identity (per box) ========
-# provision.ps1 writes a UNIQUE SSID + a random key, once per box, to
-#   %LOCALAPPDATA%\P25Appliance\wifi.txt    (two lines: SSID=... and PASS=...)
-# If that file is present it OVERRIDES the fallback below -- so no real key ever
-# lives in this public script. The fallback is only a placeholder for a bare
-# hand-run before provisioning; it is deliberately NOT a usable secret.
-$Ssid     = "P25-MAP"              # fallback name (provision sets a per-box one)
-$Password = "setup-pending-00"     # fallback ONLY -- not the real key
-$WifiFrom = "built-in fallback (run provision.ps1 to set a per-box key)"
+# ======== Wi-Fi identity ========
+# The PASSWORD is the SAME on every box, on purpose: this hotspot carries no
+# internet and no secrets -- just the offline map -- so the key is a convenience
+# to join, not a perimeter to defend. The SSID is UNIQUE per box (P25-MAP-XXXX)
+# so two boxes in range don't collide and a crew can tell them apart.
+# provision.ps1 writes this box's SSID (+ the shared pass) to
+#   %LOCALAPPDATA%\P25Appliance\wifi.txt   (SSID=... / PASS=...); if present it
+# overrides the fallbacks below.
+$Password = "thisistheway"         # shared across ALL boxes by design (change here)
+$Ssid     = "P25-MAP"              # fallback; provision sets a per-box P25-MAP-XXXX
+$WifiFrom = "built-in defaults (run provision.ps1 to set this box's unique SSID)"
 $wifiFile = Join-Path $env:LOCALAPPDATA "P25Appliance\wifi.txt"
 if (Test-Path $wifiFile) {
   foreach ($line in (Get-Content $wifiFile)) {

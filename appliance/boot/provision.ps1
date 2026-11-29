@@ -53,53 +53,31 @@ if ($LASTEXITCODE -ne 0) {
   Write-Host "      The decoder needs these four packages to work."
 }
 Write-Host ""
-Write-Host "[3/4] Setting this box's Wi-Fi identity (unique SSID + random key)..."
+Write-Host "[3/4] Setting this box's Wi-Fi identity (unique SSID, shared password)..."
 $appdir = Join-Path $env:LOCALAPPDATA "P25Appliance"
 New-Item -ItemType Directory -Force -Path $appdir | Out-Null
 $wifiFile = Join-Path $appdir "wifi.txt"
-$boxSsid = $null; $boxPass = $null
+# Shared password across every box, on purpose: no internet, no secrets, just a
+# map -- the key is to join, not to defend. Change it here if you ever want to.
+$sharedPass = "thisistheway"
+$boxSsid = $null
 if (Test-Path $wifiFile) {
   foreach ($line in (Get-Content $wifiFile)) {
     if ($line -match '^\s*SSID\s*=\s*(.+?)\s*$') { $boxSsid = $Matches[1] }
-    if ($line -match '^\s*PASS\s*=\s*(.+?)\s*$') { $boxPass = $Matches[1] }
   }
 }
-if ($boxSsid -and $boxPass) {
-  Write-Host "      keeping this box's existing key (so already-paired phones still join)."
+if ($boxSsid) {
+  Write-Host ("      keeping this box's SSID: " + $boxSsid)
 } else {
   $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-  function Rand-Int($max) {
-    $b = New-Object byte[] 4
-    $rng.GetBytes($b)
-    return [int]([System.BitConverter]::ToUInt32($b,0) % [uint32]$max)
-  }
   $hex = New-Object byte[] 2
   $rng.GetBytes($hex)
   $boxSsid = "P25-MAP-{0:X2}{1:X2}" -f $hex[0], $hex[1]
-  # Readable, sayable word list (4-7 letters, no ambiguous characters).
-  $words = @(
-    'amber','ridge','cedar','maple','river','stone','birch','delta','meadow','canyon',
-    'summit','willow','cobalt','copper','bronze','silver','indigo','violet','auburn','ivory',
-    'slate','onyx','jade','pearl','topaz','maroon','azure','crimson','scarlet','harbor',
-    'falcon','forest','valley','marsh','reef','island','lagoon','pebble','grove','hollow',
-    'ember','cinder','frost','breeze','comet','meteor','nebula','cosmos','planet','aurora',
-    'zenith','otter','badger','beaver','bison','moose','heron','osprey','raven','finch',
-    'robin','eagle','lynx','cougar','marten','ferret','weasel','bobcat','coyote','gopher',
-    'marmot','pelican','puffin','walrus','dolphin','marlin','salmon','trout','perch','pike',
-    'clover','thistle','laurel','sedge','aspen','poplar','hickory','walnut','hazel','rowan',
-    'alder','juniper','cypress','redwood','dogwood','tundra','glacier','boulder','thunder','pewter',
-    'quartz','basalt','marble','crystal','granite','lantern','beacon','anchor','compass','rudder')
-  $w = @()
-  while ($w.Count -lt 3) {
-    $c = $words[(Rand-Int $words.Count)]
-    if ($w -notcontains $c) { $w += $c }
-  }
-  $num = 10 + (Rand-Int 90)
-  $boxPass = ($w -join '-') + '-' + $num
-  Set-Content -Path $wifiFile -Encoding Ascii -Value @("SSID=$boxSsid", "PASS=$boxPass")
   $rng.Dispose()
-  Write-Host "      generated a new per-box key (saved in wifi.txt)."
+  Write-Host ("      assigned a unique SSID: " + $boxSsid)
 }
+$boxPass = $sharedPass
+Set-Content -Path $wifiFile -Encoding Ascii -Value @("SSID=$boxSsid", "PASS=$boxPass")
 Write-Host ""
 Write-Host "[4/4] Installing the autostart (Wi-Fi AP + full-screen display)..."
 Write-Host ""
@@ -136,12 +114,11 @@ if ($aal -eq "1") {
 # ---- show this box's Wi-Fi (the last thing on screen, so it's easy to copy) ----
 Write-Host ""
 Write-Host "  ************************************************************"
-Write-Host "   THIS BOX'S WI-FI   (unique to this box -- write it on the box)"
+Write-Host "   THIS BOX'S WI-FI"
 Write-Host ""
-Write-Host ("     Network  :  " + $boxSsid)
-Write-Host ("     Password :  " + $boxPass)
+Write-Host ("     Network  :  " + $boxSsid + "   (unique to this box)")
+Write-Host ("     Password :  " + $boxPass + "   (same on every box)")
 Write-Host ""
 Write-Host "   A phone joins that network, then opens  http://192.168.137.1:8080"
 Write-Host ("   Also saved in:  " + $wifiFile)
-Write-Host "   (This is the real per-box key -- it is NOT in the public repo.)"
 Write-Host "  ************************************************************"
