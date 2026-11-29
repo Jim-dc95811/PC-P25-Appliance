@@ -38,12 +38,8 @@ and breaks things it never took the time to learn. **Slow is correct.**
 
 **Before you edit ANY file, do these four things, in order:**
 
-1. **Turn on the engine guard:** `git config core.hooksPath .githooks`
-   (blocks accidental commits to the sealed `receiver/` engine — see the architecture rule).
-2. **Identify the layer** your change is in:
-   - **`receiver/` = the SEALED decode engine**, copied verbatim from the sibling
-     `PC-P25-Receiver-and-GPS-Map-Plotter`. **NEVER edit it for appliance work.** The guard will stop you.
-   - **`appliance/` + OS config = where ALL appliance work goes.**
+1. **This repo is STANDALONE** — the sibling-coupling rule was **dropped (Jim, 2026-11-29)**. `receiver/` is the proven decode + map engine and you **edit it directly here** when a feature needs it. There is **no sibling repo to sync from**, and the old `.githooks` pre-commit guard that blocked `receiver/` commits is **retired** — if it ever fires, it's stale; commit with `ALLOW_RECEIVER_SYNC=1` or remove the hook.
+2. **Still treat `receiver/` with care** (not as off-limits). It holds the proven, bit-exact DSP + the map UI, so change it deliberately: read the file first, keep the validated kernel intact (Jim's anti-patchwork rule). `appliance/` + OS config holds the boot / hotspot / hardening layer.
 3. **Read the file(s) for the subsystem you're touching, in full** (map below).
 4. **Reply to Jim first** with: (a) which layer, (b) what reads/writes that file,
    (c) the one thing that breaks if you're wrong. **Then wait for his go.** Do not
@@ -56,39 +52,34 @@ and breaks things it never took the time to learn. **Slow is correct.**
 | Boot / provision / autostart | `appliance/boot/provision.ps1` + `install_autostart.ps1` |
 | The display host | `appliance/display/Program.cs` + `appliance/kiosk/appliance_display.pyw` |
 | Power / sleep / USB hardening | `appliance/hardening/Harden the power settings.bat` + the power landmines |
-| GPS / MY POSITION | `receiver/System Files/nmea_gps.py` + `garmin_usb.py` + the u-blox landmine **(SEALED — read, don't edit)** |
-| The map UI / buttons | `receiver/System Files/map.html` + `units_kml.py` routes **(SEALED)** |
-| Decode / voice / NMEA feed | `receiver/System Files/traveler_pc.py`, `voice_ws.py`, `units_kml.py` **(SEALED — read only)** |
+| GPS / MY POSITION | `receiver/System Files/nmea_gps.py` + `garmin_usb.py` + the u-blox landmine |
+| The map UI / buttons | `receiver/System Files/map.html` + `units_kml.py` routes |
+| Decode / voice / NMEA feed | `receiver/System Files/traveler_pc.py`, `voice_ws.py`, `units_kml.py` |
 
-A change to anything **[SEALED]** is an engine change: it belongs in the sibling repo,
-then re-synced here (see the architecture rule) — never hand-edited in `receiver/`.
+These `receiver/` files are the decode + map engine. Edit them here directly, carefully
+(read the whole file first; keep the proven kernel intact). No sibling repo, no re-sync.
 
 ---
 
 ## What it is (one breath)
 
 The **hardened, dedicated-appliance** build of Claude McNally's PC P25 Receiver. The
-receiver app is **sealed** (`receiver/` = the exact proven v2.6 package); this repo
-wraps it in an **appliance layer** so a stripped Windows box **boots straight into
+receiver app lives in `receiver/` (the proven decode + map engine, edited here directly);
+this repo wraps it in an **appliance layer** so a stripped Windows box **boots straight into
 service and serves itself** — brings up its own Wi-Fi, autostarts, hardens the OS so
 it never sleeps or surprise-reboots, and self-heals. A crew powers it on and scans a
 QR; a phone gets the live fleet map — no router, no internet, no clicks.
 
-- **v2.6 "lite install"** (sibling `PC-P25-Receiver-and-GPS-Map-Plotter`) = software you *launch and operate* on any PC. The pristine public flagship.
-- **This repo (3.0)** = a *box that boots into service*. Dedicated, hands-off.
+- **This repo** = a *box that boots into service*. Dedicated, hands-off. **Standalone — solely PC-P25; not coupled to any other repo** (Jim, 2026-11-29).
 
-**Architecture rule (non-negotiable):** the decode engine stays **SHARED and SEALED**.
-This repo = the **exact** v2.6 receiver + an **appliance layer wrapped around it**,
-NOT a forked decoder. Engine fixes are made in the sibling and copied here **verbatim**
-— never re-implemented. Appliance behavior lives in `appliance/` + OS config; a `.py`
-in `receiver/` is never edited to add appliance behavior. (The pre-commit guard enforces this.)
+**Architecture (updated 2026-11-29 — the old "sealed / sync-from-sibling" rule was dropped):** this repo is **self-contained**. `receiver/` is the proven decode + map engine and `appliance/` + OS config is the boot/hotspot/hardening layer, but **both are edited here directly** — there is no sibling repo, nothing is synced in or out. The one thing that carries over from the old rule is **restraint, not a ban**: `receiver/` holds the bit-exact DSP + the map UI, so change it deliberately (read it first, keep the validated kernel intact — Jim's anti-patchwork rule), rather than hacking it casually.
 
 ---
 
 ## Repo layout
 
 ```
-receiver/            the SEALED v2.6 receiver, copied verbatim (the shared engine)
+receiver/            the decode + map engine (edited here directly; standalone)
   Start Claude McNally P25 Receiver.bat
   System Files/      traveler_pc.py (decoder, serves NMEA :10110), units_kml.py (map :8080),
                      map.html + leaflet, garmin_usb.py / nmea_gps.py (self GPS),
@@ -110,7 +101,7 @@ JOURNAL.md           dated build history (reference)
 
 **Ports (the whole appliance adds exactly three):** `:8080` map server · `:8081` voice (WebSocket) · `:10110` NMEA feed. Config/state lives in `%LOCALAPPDATA%\P25Appliance\` (`wifi.txt`, `orchestrator_log.txt`, `P25Display.exe`, the orchestrator).
 
-**Sync discipline:** `receiver/` is a verbatim copy of the sibling's `Claude McNally P25 Receiver v2.6/`. When the sibling's engine advances, re-copy it here (commit with `ALLOW_RECEIVER_SYNC=1`) — do not hand-edit engine files.
+**No sync discipline anymore:** `receiver/` is maintained **here** — edit it directly. (It began as a copy of the lite receiver, but the coupling was dropped 2026-11-29; there is no sibling to re-sync from.)
 
 ---
 
@@ -142,7 +133,7 @@ JOURNAL.md           dated build history (reference)
 
 ## Landmines — read before you touch the thing they name
 
-- **Never edit the decode engine to add appliance behavior.** Engine = sealed `receiver/System Files/*.py`, synced from the sibling. Appliance behavior goes in `appliance/` + OS config. The pre-commit guard blocks `receiver/` commits unless `ALLOW_RECEIVER_SYNC=1`.
+- **`receiver/` is editable here (standalone, since 2026-11-29) — but change it deliberately.** It holds the bit-exact DSP + the map UI; read the whole file first and keep the proven kernel intact (Jim's anti-patchwork rule). There is no sibling repo and no re-sync. If the stale `.githooks` pre-commit guard blocks a `receiver/` commit, it's obsolete — use `ALLOW_RECEIVER_SYNC=1` or remove the hook.
 - **UNC path trap:** a `.bat` run from `\\server\share` fails (`cd /d` → "CMD does not support UNC paths" → defaults to C:\Windows → relative lookups miss). Copy local first, or make the `.bat` UNC-safe with `pushd`/`popd`.
 - **Windows Mobile Hotspot = ICS underneath** → the box IS the DHCP server + gateway at a fixed **`192.168.137.1`**; clients get `192.168.137.x`; map at `http://192.168.137.1:8080`.
 - **No-uplink hotspot needs the loopback adapter.** With no internet, `GetInternetConnectionProfile()` is null and the hotspot won't start — so `stand_up_ap.ps1` hosts on the Microsoft KM-TEST Loopback Adapter. **Match it by driver description (`*KM-TEST Loopback*`) → adapter GUID, never by profile name** (it surfaces as "Ethernet 3"/"Unidentified network"). And **call `StartTethering` whenever the state is not `On`** — never gate on `==Off` (ICS reports `InTransition` right after the STEP 1 service restart, so an Off-only gate skips Start forever).
