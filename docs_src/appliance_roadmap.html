@@ -151,9 +151,9 @@ As each feature is built, fill in its <b>Details</b> line with what shipped and 
 </div>
 
 <div class="feat">
-<div class="hd"><span class="nm">Freeze Windows Update &amp; drivers</span><span class="chip c-plan">planned</span></div>
-<p class="ds">No surprise reboots, no silently swapped audio driver underneath a working box. Update deliberately, re‑verify, re‑freeze.</p>
-<p class="det"><b>Details:</b> —</p>
+<div class="hd"><span class="nm">Windows Update — the airgap is the freeze</span><span class="chip c-done">decided</span></div>
+<p class="ds">No surprise reboots, no silently swapped audio driver underneath a working box. Achieved by the deployment, not a script: a field box has no internet, so no update channel exists and no forced reboot is possible.</p>
+<p class="det"><b>Details:</b> We looked at the usual software "freeze" — the no‑auto‑reboot Group Policy / registry settings — and <b>rejected it as unreliable</b>. Microsoft's own documentation says the key policy (<code>NoAutoRebootWithLoggedOnUsers</code>) "doesn't work exactly as described," and admins on Windows 11 25H2 report force‑reboots after updates despite the policies being set correctly. A freeze that <em>looks</em> applied but can still reboot the box mid‑incident is worse than none. The reliable software alternative — disabling the Windows Update services (<code>wuauserv</code> + <code>UsoSvc</code> + neutering <code>WaaSMedicSvc</code>) — is invasive, Windows actively fights it, and <b>it isn't needed</b>. The appliance is <b>airgapped in the field</b> (it serves its own hotspot with no uplink), so Windows has no way to learn an update exists, download one, or reboot for one. The airgap <em>is</em> the freeze, enforced by physics rather than a setting Windows can override. Update happens <b>deliberately and locally</b>: Jim controls update time by controlling connection time. <b>Sealing procedure (the "time capsule"):</b> (1) connect to the internet and let all updates finish downloading; (2) do <b>one deliberate reboot</b> to install everything sitting at "Pending restart," so you land on a truly fully‑patched state; (3) reopen Windows Update, confirm it reports up to date with nothing pending, <b>then disconnect</b> — the box is now sealed in a known, fully‑patched state. To update later: reconnect, repeat the three steps, reseal. <b>No freeze script ships</b> with the appliance; this is a documented procedure in the build steps.</p>
 </div>
 
 <div class="feat">
