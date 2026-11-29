@@ -53,7 +53,7 @@ from combo_core import ComboDecoder      # GPS + CURRENT SPEAKER + voice, one st
 import imbe_decode                       # pure-Python IMBE voice -> PCM (no binary)
 from voice_ws import VoiceWS             # stream decoded PCM to the map's Listen button
 
-VERSION = "3.22"                   # McNally receiver -- GPS + voice, now reads serial GPS too
+VERSION = "3.23"                   # McNally receiver -- store-and-forward voice (whole key-up, no seam drops)
 RATE = 48000                      # ask the card for 48 kHz mono (integer 10 sps)
 BLOCK = 2048                      # callback block size
 DEV_HINTS = ("blaster", "sb play", "usb audio", "usb-audio", "usb pnp", "line (")
@@ -266,54 +266,14 @@ def _make_logger():
     return lf, logpath
 
 
-class _VoiceOut:
-    """Parking buffer + steady pump for decoded voice.
-
-    A long key-up is streamed out of ComboDecoder in ~3 s pieces, and each
-    piece is a heavy pure-Python IMBE vocode that finishes in a BURST -- so if
-    the raw PCM were pushed straight to the browser, 10 s of audio could arrive
-    in 8 s of wall time and the pieces would overlap ("walk on each other").
-    This parks the PCM and a pump thread meters it to the browser at a steady
-    100 ms / 8 kHz rhythm. A small pre-fill rides out the per-piece vocode
-    jitter; the pump idles (pushes nothing) when the buffer drains between
-    transmissions, and re-fills before the next one.
-    """
-    def __init__(self, push, rate=8000, prefill_s=0.6):
-        self.push = push; self.rate = rate
-        self.buf = bytearray(); self.lk = threading.Lock()
-        self.pre = int(prefill_s * rate) * 2
-        self.on = False; self.stop = threading.Event()
-        threading.Thread(target=self._pump, daemon=True).start()
-
-    def add(self, pcm_bytes):
-        with self.lk:
-            self.buf += pcm_bytes
-
-    def _pump(self):
-        STEP = int(0.1 * self.rate) * 2          # 100 ms of 16-bit PCM
-        while not self.stop.is_set():
-            time.sleep(0.1)
-            with self.lk:
-                have = len(self.buf)
-                if not self.on:
-                    if have >= self.pre: self.on = True
-                    else: continue
-                if have == 0:
-                    self.on = False; continue
-                n = min(STEP, have); out = bytes(self.buf[:n]); del self.buf[:n]
-            try: self.push(out)
-            except Exception: pass
-
-
 # --- compiled IMBE voice decoder (mbelib) ------------------------------------
 # The pure-Python decoder (imbe_decode) runs ~0.3x realtime on a fast CPU, which
-# is ~1x on the tablet -- too slow to stream a long key-up, so audio bunched up
-# and overlapped ("walked on each other"). The compiled mbelib engine
-# (imbe_ota.exe, built once from voice_build/) does the SAME decode ~13x faster
-# (~50x realtime), so each ~3s piece vocodes in milliseconds and the parking
-# pump streams it smoothly. imbe_ota reads 184-byte (8x23) imbe_fr frames on
-# stdin, writes 16-bit/8kHz PCM on stdout, prints "QUALITY <total> <bad>" on
-# stderr (bad = the Rule #1 count, 'R'/repeat frames).
+# is ~1x on the tablet -- far too slow when a whole stored key-up has to be
+# vocoded at once. The compiled mbelib engine (imbe_ota.exe, built once from
+# voice_build/) does the SAME decode ~13x faster (~50x realtime), so a 10 s clip
+# vocodes in ~0.2 s and the finished audio is handed straight to the browser.
+# imbe_ota reads 184-byte (8x23) imbe_fr frames on stdin, writes 16-bit/8kHz PCM
+# on stdout, prints "QUALITY <total> <bad>" on stderr (bad = the Rule #1 count).
 _IMBE_OTA = None
 for _nm in ("imbe_ota.exe", "imbe_ota"):
     _cand = os.path.join(HERE, _nm)
@@ -334,7 +294,7 @@ def _frames_to_bytes(frames):
 
 
 def _vocode(frames):
-    """(pcm int16 @8kHz, bad_frac) for one piece of voice. Uses the compiled
+    """(pcm int16 @8kHz, bad_frac) for a whole stored key-up. Uses the compiled
     mbelib engine when present (real-time); falls back LOUDLY to the slow
     pure-Python decoder if imbe_ota(.exe) is missing, so voice still works
     (a long transmission will just lag until the engine is built)."""
@@ -365,8 +325,8 @@ def _make_combo(rate, server, vws, on_report, on_status):
       GPS report  -> on_report (serves :10110 / logs, caller's callback)
       speaker     -> $PLKT,SPEAKER,<id>,<tgid> (+ $PLKT,NAC,<hex>) on :10110
                      so the map rings the talker and shows talkgroup + NAC
-      voice       -> pure-Python IMBE decode -> PCM -> the browser Listen stream
-    One ImbeDecoder per transmission (a key-up is one independent talk)."""
+      voice       -> C mbelib vocode -> PCM -> the browser Listen stream
+    (a key-up is one independent talk, decoded whole by store-and-forward)."""
     def on_speaker(uid, tgid, nac, t):
         if server:
             if nac is not None:
@@ -376,41 +336,31 @@ def _make_combo(rate, server, vws, on_report, on_status):
         on_status("CURRENT SPEAKER: unit %s (tg %s, nac %s)"
                   % (uid, tgid, ('%03X' % nac) if nac is not None else '?'))
 
-    # Voice output path, OFF the capture worker.  on_voice must return instantly
-    # (it runs on the thread that drains the audio queue -- a vocode there stalls
-    # capture).  So it only ENQUEUES frames; a voice worker vocodes + quality-gates
-    # (Rule #1) + parks the PCM, and _VoiceOut's pump meters it to the browser.
-    vout = _VoiceOut(vws.push) if vws is not None else None
-    vframes = queue.Queue()
-
-    def _voice_worker():
-        while True:
-            item = vframes.get()
-            if item is None:
-                break
-            frames, spk = item
-            dur = len(frames) * 0.02
-            try:
-                pcm, bad_frac = _vocode(frames)
-            except Exception as e:
-                on_status("voice decode error: %s" % e); continue
-            if bad_frac > VOICE_MAX_BAD_FRAC:
-                # Rule #1: too poor to be worth hearing -- stay silent, don't park warble.
-                on_status("voice too weak -- muted (%.0f%% bad frames, %.1fs)" % (bad_frac * 100, dur))
-                continue
-            if vout is not None:
-                vout.add(pcm.astype("<i2").tobytes())
-                on_status("voice: %d frames (%.1fs, %.0f%% clean) -> parked/stream"
-                          % (len(frames), dur, (1 - bad_frac) * 100))
-    threading.Thread(target=_voice_worker, daemon=True).start()
-
+    # Voice output.  on_voice fires on combo_core's DECODE thread (Room 2), which
+    # has already handed capture (Room 1) back to listening -- so it is safe to do
+    # the work right here: vocode the WHOLE stored key-up (the fast C engine,
+    # ~0.2 s for a 10 s clip), quality-gate it (Rule #1), and push it to the
+    # browser as ONE contiguous PCM blob. The browser's Web Audio playhead plays
+    # it out gaplessly over its real duration -- there is only one clip, so there
+    # is nothing to meter (the old parking pump is gone).
     def on_voice(frames, spk, t):
         if not frames:
             return
-        vframes.put((frames, spk))          # hand off and return -- never block capture
+        dur = len(frames) * 0.02
+        try:
+            pcm, bad_frac = _vocode(frames)
+        except Exception as e:
+            on_status("voice decode error: %s" % e); return
+        if bad_frac > VOICE_MAX_BAD_FRAC:
+            # Rule #1: too poor to be worth hearing -- stay silent, don't play warble.
+            on_status("voice too weak -- muted (%.0f%% bad frames, %.1fs)" % (bad_frac * 100, dur))
+            return
+        if vws is not None:
+            vws.push(pcm.astype("<i2").tobytes())      # one clip; the browser schedules it
+            on_status("voice: %d frames (%.1fs, %.0f%% clean) -> played"
+                      % (len(frames), dur, (1 - bad_frac) * 100))
         if server:
-            # fade the talker ring a little after this piece's audio would finish
-            dur = len(frames) * 0.02
+            # fade the talker ring a little after this clip's audio finishes
             def _clear():
                 server.broadcast(_nmea_mk("PLKT,SPEAKER,-"))
             threading.Timer(dur + 0.4, _clear).start()

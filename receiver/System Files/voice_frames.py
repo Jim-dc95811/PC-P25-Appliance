@@ -166,3 +166,71 @@ def decode_voice_segment(seg, fr0):
     tgid = Counter(tgids).most_common(1)[0][0] if tgids else None
     nac  = Counter(q['nac'] for q in fr).most_common(1)[0][0] if fr else None
     return spk, tgid, nac, voice, n
+
+
+def decode_voice_segment_tiled(seg, fr0, trust_s=2.5, lead_s=0.7):
+    """Robust WHOLE-transmission voice decode for store-and-forward -- same return
+    shape as decode_voice_segment, but reliable on a long (>5 s) stored key-up.
+
+    WHY not just one decode_voice_segment pass: that does a single fixed-phase
+    demod over the whole segment, and on a long key-up the radio and sound-card
+    clocks drift apart, so the fixed phase that is right at t=0 is wrong by the
+    end and the framer loses the late LDUs (the old truncation). v3.2 chunked the
+    key-up to re-sync and track the drift, but then an LDU straddling a chunk SEAM
+    was dropped ("everything but 8").
+
+    THE FIX (trusted-middle tiling): cut the stored segment into windows whose
+    TRUSTED middles tile it with no gap, and decode each window with LEAD-IN on
+    both sides. Each window re-syncs fresh (tracks the drift), but only keeps the
+    LDUs whose time falls in its trusted middle [lo, hi). Because the middles tile
+    and every window has lead-in, every LDU lands in exactly one window that
+    locked onto it -- no seam drop, no double-count, and the result is independent
+    of where the boundaries fall. Proven: recovers the full count vs the chunked
+    build's seam losses.
+    """
+    seg = np.asarray(seg, dtype=float)
+    segdur = len(seg) / fr0
+    if segdur <= trust_s + lead_s:                 # short enough: one clean pass
+        return decode_voice_segment(seg, fr0)
+
+    # trusted ranges [lo, hi) tile [0, segdur); window i is decoded with lead-in.
+    ranges = []
+    t = 0.0
+    while t < segdur:
+        ranges.append((t, min(segdur, t + trust_s)))
+        t += trust_s
+
+    voice, srcs, tgids, nacs, n = [], [], [], [], 0
+    for lo, hi in ranges:
+        wlo = max(0.0, lo - lead_s)
+        a = int(wlo * fr0)
+        b = int(min(segdur, hi + lead_s) * fr0)
+        win = seg[a:b]
+        if len(win) < int(0.5 * fr0):
+            continue
+        sym = fixed_demod(win, fr0)
+        best = None
+        for sg in (1, -1):
+            db = LVL2DIBIT[np.digitize(sg * sym, [-2., 0., 2.])]
+            fr = framer.decode_frames(db, sync_errth=8)
+            vc = sum(1 for q in fr if q['duid'] in (5, 10))
+            if best is None or vc > best[0]:
+                best = (vc, db, fr)
+        _, db, fr = best
+        for q in fr:
+            if q['duid'] in (5, 10) and q['start'] + 875 < len(db):
+                at = wlo + q['start'] / 4800.0     # raw dibit index -> seconds (status syms included)
+                if not (lo - 1e-6 <= at < hi):      # keep only this window's trusted middle
+                    continue
+                voice.extend(extract_voice(db, q['start'])); n += 1
+                nacs.append(q['nac'])
+                if q['duid'] == 5:
+                    tg, s = lcw_group(db, q['start'])
+                    if s is not None:  srcs.append(s)
+                    if tg is not None: tgids.append(tg)
+    if n == 0:
+        return None, None, None, [], 0
+    spk  = Counter(srcs).most_common(1)[0][0] if srcs else None
+    tgid = Counter(tgids).most_common(1)[0][0] if tgids else None
+    nac  = Counter(nacs).most_common(1)[0][0] if nacs else None
+    return spk, tgid, nac, voice, n

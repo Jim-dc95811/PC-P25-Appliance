@@ -1,30 +1,38 @@
 """
 combo_core.py  -  THE COMBO PLATTER engine: one keyed stream, two layers.
 
-Feed it audio blocks (ComboDecoder.feed); it watches the same band-ratio gate as
-the GPS decoder, but captures a WHOLE keyed transmission (onset -> de-key) and
-routes it:
+STORE-AND-FORWARD (v3.23). Two rooms, so the ear never goes deaf:
 
-  * a short GPS data burst  -> on_report(gga, pp25, t)          [position layer]
-  * a voice transmission    -> on_speaker(unit_id, tgid, nac, t) [CURRENT SPEAKER]
-                            -> on_voice(imbe_frames, spk, t)    [the heard voice]
+  ROOM 1 (capture)  -  feed() runs the band-ratio gate on the live audio. It
+      captures a WHOLE keyed transmission (onset -> de-key) and, the instant the
+      radio un-keys, hands the stored clip to Room 2 and is immediately free for
+      the next call. It never does the heavy decode itself.
+  ROOM 2 (decode)   -  a separate thread pulls each stored clip and routes it:
+        * a short GPS data burst -> on_report(gga, pp25, t)        [position]
+        * a voice transmission   -> on_speaker(unit_id, tgid, nac) [CURRENT SPEAKER]
+                                 -> on_voice(imbe_frames, spk, t)  [the heard voice]
+
+Because a P25 channel is half-duplex (one radio keys at a time), a key-up is
+EITHER a data burst OR voice, never both -- so a clip is simply GPS-or-voice.
+Voice is decoded WHOLE with the tiling decoder (tracks clock drift across a long
+key-up with no seam drops), so audio replays a beat after de-key but complete.
 
 The two layers are fused by the unit ID: the voice Link Control source is the
 same ID the GPS plots, so the talking unit lights up on the map where it is.
 
 Sealed engines bolted in, clean plumbing:
   - GPS decode  = live_core.decode_at (the proven robust acquisition), unchanged.
-  - Voice + speaker = voice_frames.decode_voice_segment (the proven kernel).
+  - Voice + speaker = voice_frames.decode_voice_segment_tiled (whole-key-up).
 Nothing here knows about sound cards, audio output, or the GUI -- the same
 engine runs live and in a replay self-test, validated before any hardware.
 """
-import time, os, sys
+import time, os, sys, threading, queue
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from frontend import c4fm_rx_taps
 from live_core import decode_at, detect_in_segment, split_nmea
-from voice_frames import decode_voice_segment
+from voice_frames import decode_voice_segment_tiled
 
 # gate tuning (aligned with live_core; a transmission is captured onset->de-key)
 WIN = 1024
@@ -36,7 +44,6 @@ DEKEY_HOPS = 10            # ... for this many consecutive hops (~0.1 s)
 PREROLL_S = 0.35
 MAXTX_S = 40.0            # safety cap on one captured transmission
 MINTX_S = 0.3
-CHUNK_S = 3.0           # emit voice this often DURING a long key-up (streaming)
 NOISE_EWMA = 0.02
 
 
@@ -64,8 +71,13 @@ class ComboDecoder:
         self.last_spk = None
         self.reports = 0
         self.tx = 0
-        self.proc_abs = None     # abs sample processed up to, within the current key-up
-        self.vmode = False       # this key-up decoded as voice -> dedicate (skip GPS)
+        # Room 2: a decode thread drains stored clips so Room 1 (the gate, run by
+        # feed()) never blocks on the heavy whole-key-up decode. feed() just
+        # enqueues the clip the instant the radio un-keys and returns.
+        self.segq = queue.Queue()
+        self._dead = threading.Event()
+        self._decoder = threading.Thread(target=self._decode_loop, daemon=True)
+        self._decoder.start()
 
     def _ratio(self, win):
         P = np.abs(np.fft.rfft(win * self.wnd)) ** 2
@@ -97,74 +109,71 @@ class ComboDecoder:
             self.trig = max(RATIO_ABS_MIN, RATIO_K * self.noise)
             if r > self.trig:
                 self.state = 'KEYED'; self.onset_abs = pos_abs - WIN; self.dekey = 0
-                self.proc_abs = self.onset_abs - int(PREROLL_S * self.fr0)
-                self.vmode = False; self.tx += 1
+                self.tx += 1
             else:
                 self.noise = (1 - NOISE_EWMA) * self.noise + NOISE_EWMA * min(r, 5.0)
             return
-        # KEYED: stream the transmission out in CHUNK_S pieces, don't wait for de-key
+        # KEYED: hold the whole key-up; on de-key, hand the stored clip to Room 2.
         keyed_len = pos_abs - self.onset_abs
         rel = RELEASE_FRAC * self.trig
         self.dekey = self.dekey + 1 if r < rel else 0
         ending = self.dekey >= DEKEY_HOPS or keyed_len >= int(MAXTX_S * self.fr0)
-        if not ending and (pos_abs - self.proc_abs) >= int(CHUNK_S * self.fr0):
-            seg = self._seg(self.proc_abs, pos_abs)
-            self.proc_abs = pos_abs
-            if len(seg) >= int(MINTX_S * self.fr0):
-                self._process_chunk(seg, False)
         if ending:
-            seg = self._seg(self.proc_abs, pos_abs)
+            seg = self._seg(self.onset_abs - int(PREROLL_S * self.fr0), pos_abs)
             self.state = 'IDLE'; self.noise = max(self.noise, 1.0)
             if len(seg) >= int(MINTX_S * self.fr0):
-                self._process_chunk(seg, True)
-            self.proc_abs = None; self.vmode = False
+                self.segq.put((self.tx, seg))      # hand off -- Room 1 is free again
 
-    def _process_chunk(self, seg, final):
-        """One streamed piece of a transmission -> GPS (once) or voice.
-        Isolated: a decode error on a malformed piece is reported and skipped,
-        never raised -- the gate is already past this piece."""
-        try:
-            self._process_chunk_inner(seg, final)
-        except Exception as e:
-            self.on_status('tx %d: decode error (%s) - skipped' % (self.tx, e))
+    def _decode_loop(self):
+        """Room 2: drain stored clips and route each. Isolated -- a decode error
+        on a malformed clip is logged and skipped, never raised, so one bad clip
+        can't take the decoder down."""
+        while not self._dead.is_set():
+            item = self.segq.get()
+            if item is None:
+                self.segq.task_done(); break
+            txn, seg = item
+            try:
+                self._process_segment(txn, seg)
+            except Exception as e:
+                self.on_status('tx %d: decode error (%s) - skipped' % (txn, e))
+            self.segq.task_done()
 
-    def _process_chunk_inner(self, seg, final):
+    def _process_segment(self, txn, seg):
+        """One whole stored key-up -> GPS (a data burst) or voice (whole-key-up
+        tiling decode). Half-duplex: a key-up is EITHER a data burst OR voice."""
         t = time.time()
-        # One radio talks at a time, so the only GPS during a key-up is the
-        # speaker's own fix: try GPS until we know this key-up is voice, then
-        # dedicate every later piece to voice (no wasted GPS attempt).
-        if not self.vmode:
-            onsets = detect_in_segment(seg, self.fr0) or [PREROLL_S]
-            for ts in onsets[:3]:
-                pay = decode_at(seg, self.fr0, ts, self.taps)
-                if pay:
-                    gga, pp = split_nmea(pay)
-                    if gga:
-                        self.reports += 1
-                        self.on_report(gga, pp, t)
-                        return
-        spk, tgid, nac, voice, n = decode_voice_segment(seg, self.fr0)
+        onsets = detect_in_segment(seg, self.fr0) or [PREROLL_S]
+        for ts in onsets[:3]:
+            pay = decode_at(seg, self.fr0, ts, self.taps)
+            if pay:
+                gga, pp = split_nmea(pay)
+                if gga:
+                    self.reports += 1
+                    self.on_report(gga, pp, t)
+                    return
+        # not a GPS burst -> voice; decode the WHOLE key-up (no seam drops)
+        spk, tgid, nac, voice, n = decode_voice_segment_tiled(seg, self.fr0)
         if n == 0:
-            if final and not self.vmode:
-                self.on_status('tx %d: no lock (weak)' % self.tx)
+            self.on_status('tx %d: no lock (weak)' % txn)
             return
-        self.vmode = True                      # dedicate the rest of this key-up to voice
         if spk is not None:
             self.last_spk = spk
             self.on_speaker(spk, tgid, nac, t)
         self.on_voice(voice, spk, t)
-        self.on_status('tx %d: voice %d LDU, speaker %s tg %s nac %s%s'
-                       % (self.tx, n, spk, tgid,
-                          ('%03X' % nac) if nac is not None else '?',
-                          ' [end]' if final else ''))
+        self.on_status('tx %d: voice %d LDU, speaker %s tg %s nac %s'
+                       % (txn, n, spk, tgid,
+                          ('%03X' % nac) if nac is not None else '?'))
 
     def flush(self):
+        """Replay/self-test: push any in-progress key-up, then wait for Room 2 to
+        finish everything (live mode never calls this -- the decoder runs on)."""
         if self.state == 'KEYED':
-            seg = self._seg(self.proc_abs, self.filled)
+            seg = self._seg(self.onset_abs - int(PREROLL_S * self.fr0), self.filled)
             self.state = 'IDLE'
             if len(seg) >= int(MINTX_S * self.fr0):
-                self._process_chunk(seg, True)
-            self.proc_abs = None; self.vmode = False
+                self.segq.put((self.tx, seg))
+        self.segq.join()
 
 
 # --- replay self-test: prove GPS + CURRENT SPEAKER routing on a recording ----
