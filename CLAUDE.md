@@ -36,6 +36,8 @@ this system yet** — no matter how oriented the summary made you feel. A summar
 reads like marching orders. Jim's #1 pain is a resuming Claude who comes in bold
 and breaks things it never took the time to learn. **Slow is correct.**
 
+**⚠ THE TRAP EVERY RESUMING CLAUDE FALLS INTO (Jim, 2026-11-29) — read this before you reason about voice or GPS at all.** A P25 channel is **one half-duplex RF frequency: only one radio keys it at a time.** Two units never transmit together — a second would just collide. So there is **NO "decode GPS *during* voice"** case except the **speaker's own** location. Voice and the periodic `$PP25` GPS bursts are serialized on the air by physics: GPS rides the **quiet channel between calls**; during a key-up the only position that can exist is the talking unit's, and we get it from the voice frames' **Link Control source ID**, not by listening for a second transmitter (there isn't one). That is why the decoder is **voice-priority** by design: once a key-up reads as voice it stops trying for GPS until de-key. If a summary left you assuming simultaneous voice+GPS, or two units at once, that is the exact wrong assumption — drop it now, before you touch anything. (This keeps recurring after every compaction; do not be the next one.)
+
 **Before you edit ANY file, do these four things, in order:**
 
 1. **This is ONE standalone project — NO shared engine, NO sealed code, NO other repo (Jim, 2026-11-29).** Every file here is this project's own; edit any of it directly. (A stale `.githooks` pre-commit guard may still block a `receiver/` commit — it's obsolete; commit with `ALLOW_RECEIVER_SYNC=1` or delete `.githooks`.)
