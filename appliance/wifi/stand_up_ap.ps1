@@ -9,10 +9,24 @@
 # -NoPause : skip the "press Enter" at the end (used by the boot autostart task).
 param([switch]$NoPause)
 
-# ======== EDIT THESE TWO IF YOU WANT ========
-$Ssid     = "P25-MAP"          # the network name a crew sees and joins
-$Password = "lookout2026"      # 8-63 chars; what they type to join
-# ============================================
+# ======== Wi-Fi identity (per box) ========
+# provision.ps1 writes a UNIQUE SSID + a random key, once per box, to
+#   %LOCALAPPDATA%\P25Appliance\wifi.txt    (two lines: SSID=... and PASS=...)
+# If that file is present it OVERRIDES the fallback below -- so no real key ever
+# lives in this public script. The fallback is only a placeholder for a bare
+# hand-run before provisioning; it is deliberately NOT a usable secret.
+$Ssid     = "P25-MAP"              # fallback name (provision sets a per-box one)
+$Password = "setup-pending-00"     # fallback ONLY -- not the real key
+$WifiFrom = "built-in fallback (run provision.ps1 to set a per-box key)"
+$wifiFile = Join-Path $env:LOCALAPPDATA "P25Appliance\wifi.txt"
+if (Test-Path $wifiFile) {
+  foreach ($line in (Get-Content $wifiFile)) {
+    if ($line -match '^\s*SSID\s*=\s*(.+?)\s*$') { $Ssid = $Matches[1] }
+    if ($line -match '^\s*PASS\s*=\s*(.+?)\s*$') { $Password = $Matches[1] }
+  }
+  $WifiFrom = $wifiFile
+}
+# ==========================================
 
 $LogDir = $PSScriptRoot; if (-not $LogDir) { $LogDir = (Get-Location).Path }
 $Log = Join-Path $LogDir "stand_up_ap_log.txt"
@@ -151,6 +165,7 @@ try {
   L "==================  BOX HOTSPOT  =================="
   L ("  Network name : " + $cfg.Ssid)
   L ("  Password     : " + $cfg.Passphrase)
+  L ("  Identity src : " + $WifiFrom)
   L ("  Box address  : http://192.168.137.1:8080   (the map)")
   L ("  State        : " + $tm.TetheringOperationalState + "  (1 = On)")
   L "=================================================="
