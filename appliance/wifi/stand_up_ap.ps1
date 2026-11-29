@@ -105,26 +105,28 @@ try {
   # actually Off. The final line says VERIFIED on or FAILED, from the live state.
   L ""
   L "STEP 3  Starting the hotspot (verify + retry)..."
-  $tries = 4
+  $tries = 5
   for ($i = 1; $i -le $tries; $i++) {
-    $st = $tm.TetheringOperationalState
-    if ($st -eq 1) { break }
-    if ($st -eq 0) {
-      try {
-        $res = AwaitOp ($tm.StartTetheringAsync()) ([Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult])
-        L ("        attempt " + $i + ": StartTethering Status = " + $res.Status + "  (Success=0)")
-        if ($res.AdditionalErrorMessage) { L ("        note: " + $res.AdditionalErrorMessage) }
-      } catch { L ("        attempt " + $i + " FAILED: " + $_.Exception.Message) }
-    } else {
-      L ("        attempt " + $i + ": state is InTransition; waiting for it to settle...")
-    }
-    # wait up to 6s for it to reach On
+    # ICS may still report InTransition right after the STEP 1 restart -- let it
+    # settle to a stable state (up to ~6s) before deciding whether to call Start.
     for ($w = 0; $w -lt 12; $w++) {
+      if ($tm.TetheringOperationalState -ne 2) { break }
+      Start-Sleep -Milliseconds 500
+    }
+    if ($tm.TetheringOperationalState -eq 1) { break }   # already On -> done
+    # Not On -> start it (call Start whenever it is not On, the proven behavior).
+    try {
+      $res = AwaitOp ($tm.StartTetheringAsync()) ([Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult])
+      L ("        attempt " + $i + ": StartTethering Status = " + $res.Status + "  (Success=0)")
+      if ($res.AdditionalErrorMessage) { L ("        note: " + $res.AdditionalErrorMessage) }
+    } catch { L ("        attempt " + $i + " FAILED to call Start: " + $_.Exception.Message) }
+    # wait up to 8s for it to reach On
+    for ($w = 0; $w -lt 16; $w++) {
       Start-Sleep -Milliseconds 500
       if ($tm.TetheringOperationalState -eq 1) { break }
     }
     if ($tm.TetheringOperationalState -eq 1) { break }
-    if ($i -lt $tries) { L ("        still " + $tm.TetheringOperationalState + "; retrying..."); Start-Sleep -Milliseconds 800 }
+    if ($i -lt $tries) { L ("        not On yet (state " + $tm.TetheringOperationalState + "); retrying..."); Start-Sleep -Milliseconds 1000 }
   }
   if ($tm.TetheringOperationalState -eq 1) { L "        OK  hotspot is ON (verified)." }
   else { L ("        FAILED: hotspot did not reach On after " + $tries + " attempts (state = " + $tm.TetheringOperationalState + ").") }
