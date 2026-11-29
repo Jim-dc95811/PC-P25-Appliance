@@ -293,7 +293,7 @@ def _maps_list():
     out.sort(key=lambda e: e["name"].lower())   # name-ordered; prefix a file 1_/a_ to sort it first
     return out
 
-_CTYPE = {".js": "application/javascript", ".css": "text/css", ".html": "text/html; charset=utf-8"}
+_CTYPE = {".js": "application/javascript", ".css": "text/css", ".html": "text/html; charset=utf-8", ".png": "image/png"}
 def _serve_asset(h, name):
     # Defense in depth: callers only ever pass fixed basenames (map.html / leaflet.*),
     # but never let a name escape the asset dir -- no separators, no "..", and the
@@ -637,7 +637,7 @@ class _H(BaseHTTPRequestHandler):
             return
         if path in ("", "/map", "/index.html"):
             return _serve_asset(self, "map.html")
-        if path in ("/leaflet.js", "/leaflet.css"):
+        if path in ("/leaflet.js", "/leaflet.css", "/phone_qr.png"):
             return _serve_asset(self, path.lstrip("/"))
         if path == "/phone":
             return self._json(200, {"url": _phone_url()})

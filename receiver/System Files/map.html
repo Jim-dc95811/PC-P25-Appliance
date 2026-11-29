@@ -377,13 +377,9 @@ document.getElementById("phone").onclick=function(e){
   var p=document.getElementById("phonebox");
   if(p.style.display==="block"){ p.style.display="none"; return; }
   p.innerHTML='<h4>Open on your phone</h4>'+
-    '<div class="qrwrap"><img id="qrimg" alt="QR to open this map"></div>'+
-    '<div class="purl" id="purl">&hellip;</div>'+
+    '<div class="qrwrap"><img id="qrimg" src="/phone_qr.png" alt="QR to open this map"></div>'+
+    '<div class="purl" id="purl">http://192.168.137.1:8080/</div>'+
     '<div class="phint">Scan with your phone&rsquo;s camera. Same Wi-Fi, no app, no typing.</div>';
-  document.getElementById("qrimg").src="/qr.svg?t="+Date.now();   // server fills in its own LAN IP each time
-  fetch("/phone",{cache:"no-store"}).then(function(r){return r.json();})
-    .then(function(d){ var u=document.getElementById("purl"); if(u&&d&&d.url) u.textContent=d.url; })
-    .catch(function(){});
   p.style.display="block";
 };
 document.getElementById("phonebox").addEventListener("click",function(e){ e.stopPropagation(); });

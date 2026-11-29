@@ -38,13 +38,28 @@ set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto fail
 if not exist "out\P25Display.exe" goto fail
 
-echo   DONE.
-echo   Your program is:
-echo       %~dp0out\P25Display.exe
+rem --- place the fresh exe where it is needed, AUTOMATICALLY (no hand-copying):
+rem     into every current version folders "Appliance Autostart" under BOTH the
+rem     sanctified Master folder and the Share pickup, so it rides along when that
+rem     version folder is copied to the tablet. Archive is not touched. ---
+set "EXE=%~dp0out\P25Display.exe"
+set "PLACED="
+for %%R in ("C:\Current Master Folder" "C:\Shared") do (
+  for /d %%D in ("%%~R\Claude McNally P25 Receiver v*") do (
+    if exist "%%~D\Appliance Autostart\" (
+      copy /y "!EXE!" "%%~D\Appliance Autostart\P25Display.exe" >nul
+      echo   placed -^> %%~D\Appliance Autostart\P25Display.exe
+      set "PLACED=1"
+    )
+  )
+)
+if not defined PLACED echo   ^(no version folders found to place into - that is OK^)
 echo.
-echo   Copy the whole  out  folder to the tablet, then run P25Display.exe
-echo   (the receiver / map server must be running, or the display will just
-echo    wait on a black screen and come up by itself the moment it is).
+
+echo   DONE.
+echo   Built:  %~dp0out\P25Display.exe
+echo   It was auto-placed into the version folders listed above - no manual copy.
+echo   Now copy that version folder to the tablet and run Install autostart.
 echo.
 popd
 pause

@@ -63,6 +63,7 @@ namespace P25Display
             catch { _host = "127.0.0.1"; _port = 8080; }
 
             Text = "P25 Map";
+            ShowInTaskbar = true;   // ensure a real taskbar button (see CreateParams below)
             FormBorderStyle = FormBorderStyle.None;
             WindowState = FormWindowState.Maximized;
             BackColor = Color.Black;
@@ -75,6 +76,22 @@ namespace P25Display
             _probe.Tick += OnProbeTick;
 
             Load += OnLoad;
+        }
+
+        // A borderless (FormBorderStyle.None) window gets no proper taskbar button
+        // by default, so minimizing it "dives" behind the taskbar with nothing to
+        // click. Force a real taskbar button (WS_EX_APPWINDOW) plus a minimize box
+        // (WS_MINIMIZEBOX) so Esc-minimize parks it on the taskbar and a click
+        // restores it.
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.Style   |= 0x00020000;   // WS_MINIMIZEBOX
+                cp.ExStyle |= 0x00040000;   // WS_EX_APPWINDOW
+                return cp;
+            }
         }
 
         private async void OnLoad(object sender, EventArgs e)

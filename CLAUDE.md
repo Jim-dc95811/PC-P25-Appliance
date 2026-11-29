@@ -8,6 +8,26 @@ fine).
 
 ---
 
+## 📁 FIRST, ALWAYS — the sanctified master folder + the version rule
+
+**This is the primary rule of the project. It outranks everything below it.**
+
+- **The sanctified folder is `C:\Current Master Folder`** on Jim's PC (reached via the bridge). The live, authoritative copy of the project lives there. **GitHub is RAM** — scratch space for testing only. The folder wins over GitHub, always.
+- **The single ruling file is `C:\Current Master Folder\Version Revision Notes.txt`.** Read it first. It carries the standing rule and the full version history for the whole project.
+- **The current version lives ONLY in the master-folder root; Archive holds ONLY superseded versions; the same version name is NEVER in both at once.** (Today: root = current **v2.8**; Archive = v2.0–v2.6, with v2.7 moving to Archive once v2.8 tests good.)
+- **The standing rule, no exceptions:** nothing on any file changes in any way without —
+  1. **FREEZE** — copy the current (soon-to-be-old) version folder intact into `C:\Current Master Folder\Archive\` (one frozen copy per version, never overwritten).
+  2. **BUMP** — rename the root folder to the new version **and** update every in-app version string together (`traveler_pc.py` `VERSION`, `traveler_launch.pyw` window title, `map.html` `<title>` and the on-screen bar). After this the old version is only in Archive and the new one only in the root.
+  3. **NOTE** — add a dated entry to Version Revision Notes saying exactly what changed.
+  4. **EDIT** — only now make the change.
+- **Division of labor** (Claude works over the bridge — it can *write* files and whole folders to the PC and into Archive, but **cannot move, rename, or delete** there): **Claude** builds the new `vX.Y` folder in the root (old files + the changed file + all version strings bumped) and updates Version Revision Notes — the change lands *only* in the new folder, never edited in place; **Jim** moves the old version folder into `Archive\` when done (an intact Explorer move, no duplicate, no collision).
+- **Every version folder carries an `Appliance Autostart` subfolder** (`Install autostart.bat` + `install_autostart.ps1` + `stand_up_ap.ps1` + `appliance_display.pyw`) so the box can be re-pointed to that version without hunting for the installer. Carry it into every new `vX.Y`.
+- The visible/running version is the tell for which build is live; it must **always equal the folder name**. This rule exists because the box kept saying one version on the outside and another the moment it ran.
+
+Current live version: **v2.8** — `C:\Current Master Folder\Claude McNally P25 Receiver v2.8`.
+
+---
+
 ## ⛔ RESUMING? READ THIS BEFORE YOU TOUCH ANYTHING.
 
 If you are picking this up from a summary or a compaction, **you do not understand
@@ -96,17 +116,20 @@ JOURNAL.md           dated build history (reference)
 
 ## Current state — the NOW  *(keep this short; move dated detail to JOURNAL.md)*
 
-**Proven / shipped:** the V2 one-click appliance boots hands-off end to end — power on → auto-login → own Wi-Fi hotspot → receiver (decode + GPS + voice) → full-screen map via our own WebView2 host (P25Display, no Edge) → a phone on the hotspot gets the same map. Survives a hard power-pull. Tier-1 silent-death fixes landed (durable log + heartbeat, dep install/verify, auto-login check). **T2-D** no-uplink hotspot (loopback adapter + verify/retry) and **T2-E** Wi-Fi identity (unique SSID + shared password) are proven on the tablet.
+**Proven / shipped:** the one-click appliance boots hands-off end to end — power on → auto-login → own Wi-Fi hotspot → receiver (decode + GPS + voice) → full-screen map via our own WebView2 host (P25Display, no Edge) → a phone on the hotspot gets the same map. Survives a hard power-pull. **Cold-boot no-uplink hotspot + map come up hands-off, proven on the tablet** (T2-D/E/F). **Current receiver: v2.8**, in `C:\Current Master Folder` (the sanctified folder — see the top rule; GitHub is RAM).
 
-**Remaining hardening, in order (full detail + rationale in `docs/HARDENING_PLAN.md`):**
-1. **T2-D (b)/(c)** — prove the hotspot on a real cold autostart boot with no Ethernet; decide whether to script the one-time loopback-adapter install. ⚠ **The no-uplink path depends on the Microsoft KM-TEST Loopback Adapter being installed once per box** (Device Manager → Add legacy hardware → Network adapters → Microsoft → Microsoft KM-TEST Loopback Adapter) — a current manual prerequisite. **This same test verifies T2-F:** run the one-click, delete the setup folder, unplug Ethernet, cold-boot → hotspot + map come up hands-off.
-2. **T1-A durable** — dedicated LOCAL admin account + LSA auto-login so hands-off boot survives an MSA re-auth/update (today set by hand via netplwiz, fragile). The #1 silent-death risk if the box ever lands at a lock screen.
-3. **T3-H / T3-I / T3-J** — respawn the display + guard a missing WebView2 Runtime; Job Object (kill-on-close) + single-instance the orchestrator; respawn backoff.
-4. **Tier-4 polish** — alias XSS [SEALED], BitLocker, posture items. Low impact on an airgapped box; last.
+**Receiver version progress (detail in `C:\Current Master Folder\Version Revision Notes.txt`, the single ruling file):**
+- **v2.7** — Phone-button QR made a FIXED static PNG of `http://192.168.137.1:8080/`; never figures the LAN IP, so it can't show a 169.254.x.x off-grid. **Proven on the tablet + phone.**
+- **v2.8** — appliance hardening: (1) the borderless full-screen window now minimizes to a real **taskbar button** and restores on click (`Program.cs` WS_EX_APPWINDOW + WS_MINIMIZEBOX + ShowInTaskbar → rebuilt `P25Display.exe`); (2) the display **auto-respawns ONLY on a crash** — a clean close (Alt+F4, exit 0) stands it down, a crash respawns with a 3-in-60s backoff cap, and the orchestrator is single-instanced (localhost:8099). Pattern confirmed against systemd `Restart=on-failure`+`StartLimitBurst`, supervisord `autorestart=unexpected`, k8s CrashLoopBackOff.
 
-**Done this pass:** **T2-E** (unique SSID + shared password `thisistheway`, proven) · **T2-F** (`install_autostart.ps1` copies `stand_up_ap.ps1` into `%LOCALAPPDATA%` and points the AP task there — setup folder now disposable; pending the cold-boot test above) · **T2-G** (the receiver's **Phone** button already serves a QR to the map server — researched end to end, no change; a sealed `lan_ip()` tweak only if it ever proves wrong off-grid).
+**Hardening status:**
+1. **T2-D / T2-E / T2-F** — **DONE** (cold-boot no-uplink hotspot proven; unique SSID + shared password `thisistheway`; setup folder disposable).
+2. **T2-G** (Phone QR) — **DONE** (v2.7 static PNG).
+3. **T1-A** (local admin / auto-login) — **SKIPPED** by Jim ("I own the box", not worried).
+4. **T3-H / T3-I / T3-J** (display respawn + guard + single-instance + backoff) — **DONE** (v2.8).
+5. **Tier-4 polish** — alias XSS [SEALED], BitLocker, posture items. Low impact on an airgapped box; last / open.
 
-**Live engine backlog (fix in the sibling, then re-sync `receiver/`):** CURRENT SPEAKER can miss the very first call on a viewer (`SPEAKER_HOLD_S=8.0` s + the 3s units poll race) — intermittent, self-corrects, low priority.
+**Live engine backlog (sibling, then re-sync `receiver/`):** CURRENT SPEAKER can miss the very first call on a viewer (`SPEAKER_HOLD_S=8.0` s + the 3s units poll race) — intermittent, self-corrects, low priority.
 
 **How to test with Jim:** deliver each build as a whole folder to `C:\Shared` with one obvious self-elevating `.bat`; he copies it LOCAL on the tablet (never run from the `\\…\Shared` UNC path), and double-clicks. Bump the delivery-folder name on each changed redelivery (his rule: new distinct name for changed content).
 
@@ -125,6 +148,7 @@ JOURNAL.md           dated build history (reference)
 - **The .NET/WebView2 exe is built on JIM'S PC, not here** (proxy blocks .NET SDK / nuget / Ubuntu archives). Validate offline (XML parse, brace/paren balance, ASCII, member names vs docs); his build is the first real compile. `winget install Microsoft.DotNet.SDK.8` once, then `Build P25Display.bat`. **The built exe lives on Jim's main PC at `C:\Shared\P25 Display Build\out\P25Display.exe` (~72 MB, self-contained).** When you need to assemble a COMPLETE appliance package, `device_stage_files` that path into your workspace and bundle it — don't make Jim shuffle files or ship a half-package. (Pushing it back via the bridge needs the large-file path: `SendUserFile` to get a `fileUuid`, then `device_commit_files` with that `fileUuid` — a >25 MB `stagedPath` is rejected.)
 - **WebView2 in WinForms has NO control-level `AcceleratorKeyPressed`** (WPF only). For keyboard, inject JS via `AddScriptToExecuteOnDocumentCreatedAsync` + handle `WebMessageReceived`. High-DPI via `Application.SetHighDpiMode`, not `app.manifest` (WFAC010). XML comments can't contain `--` (MSB4025).
 - **The file-bridge re-sends the FIRST snapshot of a reused stagedPath** (cost 3 stale builds once): commit each changed file from a FRESH `/mnt/user-data/outputs/<unique>/` path and verify the on-disk size with `device_list_dir` before telling Jim to re-run. "written, no rejections" does NOT mean the new bytes landed.
+- **Autostart re-point gotcha:** `Install autostart.bat`'s file picker defaults to the *last* folder used — easy to re-pick the OLD version's Start `.bat` by mistake. Navigate out to the new `vX.Y` folder and pick ITS Start `.bat`.
 - **The display is OUR host or nothing — no Edge fallback, ever (Jim's rule).** A fallback re-admits the dependency the WebView2 host exists to remove AND hides a broken display. `launch_display()` fails loud by design.
 - **Keep it public-safe** — zero employer/agency reference; Jim's name is fine.
 

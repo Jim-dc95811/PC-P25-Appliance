@@ -41,6 +41,11 @@ APPDIR = os.path.dirname(os.path.abspath(__file__))
 ORCH_LOG = os.path.join(APPDIR, "orchestrator_log.txt")
 LOG_CAP = 2 * 1024 * 1024   # rotate a log once it passes ~2 MB
 DECODER_DEPS = ("numpy", "scipy", "sounddevice", "serial")  # serial = pyserial
+RESTART_PAUSE = 3.0      # pause before a crash respawn (systemd RestartSec-style)
+CRASH_CAP = 3            # give up relaunching the display after this many crashes...
+CRASH_WINDOW = 60.0      # ...within this many seconds (systemd StartLimit-style guard)
+SINGLE_INST_PORT = 8099  # localhost single-instance lock (NOT a served port)
+_LOCK_SOCK = None        # held for process life so a 2nd orchestrator can't start
 
 
 def _rotate(path):
@@ -174,7 +179,24 @@ def launch_display():
         return None
 
 
+def single_instance():
+    """Hold a localhost socket so a second orchestrator can't start and fight the
+    first (e.g. the logon task firing twice). Released automatically on exit."""
+    global _LOCK_SOCK
+    try:
+        import socket
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.bind(("127.0.0.1", SINGLE_INST_PORT))   # no SO_REUSEADDR: a 2nd bind fails
+        _LOCK_SOCK = s
+        return True
+    except OSError:
+        return False
+
+
 def main():
+    if not single_instance():
+        log("another orchestrator is already running - exiting (single-instance).")
+        return
     if len(sys.argv) < 2:
         log("Usage: appliance_display.pyw \"<path to receiver's System Files>\"")
         return
@@ -228,11 +250,17 @@ def main():
             break
         time.sleep(0.5)
     log("map server %s." % ("up" if up else "did NOT come up in 60s"))
-    launch_display()
+    disp = launch_display()
 
-    # Watch the services; relaunch either if it dies (auto-respawn). We do NOT
-    # relaunch the display, so Alt+F4 / Esc lets you out during testing.
+    # Watch the services; relaunch either if it dies (auto-respawn).
+    # The DISPLAY is relaunched ONLY on a crash. A clean exit (code 0 = operator
+    # closed it with Alt+F4) stands it down and we do NOT relaunch -- so it never
+    # fights a deliberate close. Esc just minimizes (process stays alive -> nothing
+    # to do). A crash loop (e.g. a missing WebView2 runtime) is capped: after
+    # CRASH_CAP crashes within CRASH_WINDOW we give up and log it loud.
     # A heartbeat line is written every ~30 s so a field death is diagnosable.
+    disp_down = False       # True once stood down (clean close) or given up (crash cap)
+    crashes = []
     last_hb = 0.0
     while True:
         time.sleep(5)
@@ -243,6 +271,25 @@ def main():
             if dec is not None and dec.poll() is not None:
                 log("decoder stopped - relaunching")
                 dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", *dec_args)
+            if disp is not None and not disp_down and disp.poll() is not None:
+                rc = disp.returncode
+                if rc == 0:
+                    log("display closed by operator (exit 0) - standing down, will not relaunch.")
+                    disp_down = True
+                else:
+                    tnow = time.time()
+                    crashes.append(tnow)
+                    crashes[:] = [t for t in crashes if tnow - t <= CRASH_WINDOW]
+                    if len(crashes) > CRASH_CAP:
+                        log("display crash-looping (rc=%s, %d in %ds) - GIVING UP, not relaunching; "
+                            "check the WebView2 runtime / P25Display.exe."
+                            % (rc, len(crashes), int(CRASH_WINDOW)))
+                        disp_down = True
+                    else:
+                        log("display crashed (rc=%s) - relaunching in %ds (%d/%d)."
+                            % (rc, int(RESTART_PAUSE), len(crashes), CRASH_CAP))
+                        time.sleep(RESTART_PAUSE)
+                        disp = launch_display()
         except Exception:
             pass
         now = time.time()
@@ -251,9 +298,15 @@ def main():
             try:
                 s_ok = (srv is not None and srv.poll() is None)
                 d_ok = (dec is not None and dec.poll() is None)
-                log("HEARTBEAT  map_server=%s  decoder=%s  server_up=%s"
+                if disp_down:
+                    d_state = "stood down"
+                elif disp is not None and disp.poll() is None:
+                    d_state = "up"
+                else:
+                    d_state = "DOWN"
+                log("HEARTBEAT  map_server=%s  decoder=%s  display=%s  server_up=%s"
                     % ("up" if s_ok else "DOWN", "up" if d_ok else "DOWN",
-                       server_up()))
+                       d_state, server_up()))
             except Exception:
                 pass
 
