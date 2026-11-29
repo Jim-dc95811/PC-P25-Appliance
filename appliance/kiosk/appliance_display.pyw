@@ -77,17 +77,37 @@ def log(msg):
         pass
 
 
+# The decoder's own name-hints (traveler_pc.DEV_HINTS). Kept in sync so our
+# "can the decoder auto-pick the card?" test matches what it actually does.
+DEV_HINTS = ("blaster", "sb play", "usb audio", "usb-audio", "usb pnp", "line (")
+
+
+def hinted_input_exists():
+    """True if an input matches the decoder's name-hints. When it does, the
+    decoder resolves the radio card BY NAME on every start, so we must NOT pin a
+    device index -- a baked-in index goes stale after a USB re-enumeration and a
+    respawn would reopen the wrong card (hardening T3-K)."""
+    try:
+        import sounddevice as sd
+        names = [d["name"].lower() for d in sd.query_devices()
+                 if d.get("max_input_channels", 0) > 0]
+    except Exception:
+        return False
+    return any(any(h in n for h in DEV_HINTS) for n in names)
+
+
 def pick_device():
-    """Same choice the receiver's launcher makes: prefer a USB sound card."""
+    """Fallback index only -- used when NO card matches a name-hint, so the
+    decoder can't auto-pick and would otherwise prompt (which a windowless
+    process can't answer). Prefer a USB sound card, else the first input."""
     try:
         import sounddevice as sd
         ins = [(i, d["name"]) for i, d in enumerate(sd.query_devices())
                if d.get("max_input_channels", 0) > 0]
     except Exception:
         return None
-    hints = ("blaster", "sb play", "usb audio", "usb-audio", "usb pnp")
     for i, name in ins:
-        if any(h in name.lower() for h in hints):
+        if any(h in name.lower() for h in DEV_HINTS):
             return i
     return ins[0][0] if ins else None
 
@@ -229,14 +249,24 @@ def main():
         if os.path.isfile(cand):
             pyexe = cand
 
-    dev = pick_device()
+    # T3-K: if the decoder can find the radio card by name (a hint match),
+    # do NOT pass a device index -- let it re-resolve the card by name on EVERY
+    # start, so a respawn after a USB re-enumeration never reopens a stale index.
+    # Only pin an index when no name matches (the decoder would otherwise prompt,
+    # which this windowless process can't answer).
     dec_args = ["--serve", "--self-gps"]
-    if dev is not None:
-        dec_args.append("--device=%d" % dev)
+    dec_dev_note = "auto (by name)"
+    if not hinted_input_exists():
+        dev = pick_device()
+        if dev is not None:
+            dec_args.append("--device=%d" % dev)
+            dec_dev_note = "pinned device %d (no name-hint match)" % dev
+        else:
+            dec_dev_note = "no input device found"
 
     log("Starting map server ...")
     srv = spawn(pyexe, units, sysfiles, env, "map_server_log.txt")
-    log("Starting decoder%s ..." % (" (device %d)" % dev if dev is not None else ""))
+    log("Starting decoder [%s] ..." % dec_dev_note)
     dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", *dec_args)
 
     # Diagnostic only -- OFF the boot path (importing scipy is slow).
