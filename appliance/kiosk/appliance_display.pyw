@@ -15,10 +15,20 @@ The engine files are only INVOKED here, never modified.
 Usage:  pythonw appliance_display.pyw "<path to receiver's System Files>"
 The map server binds the network (0.0.0.0:8080) exactly as before, so the
 phone keeps working; the display is just a local client of it.
+
+Reliability (hardening T1-B/T1-C):
+  * Durable append log + heartbeat in this script's own folder
+    (orchestrator_log.txt), because under pythonw there is no console, so a
+    field failure would otherwise be invisible and undiagnosable.
+  * Child logs are APPENDED (not truncated), so crash evidence survives a
+    respawn; they are rotated when large.
+  * The decoder's Python deps are verified once at startup; if any are
+    missing the decoder can only crash-loop, so we log that LOUD.
 """
 import os
 import sys
 import time
+import glob
 import subprocess
 import urllib.request
 
@@ -26,10 +36,37 @@ URL = "http://127.0.0.1:8080/"
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0   # CREATE_NO_WINDOW
 _opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
+APPDIR = os.path.dirname(os.path.abspath(__file__))
+ORCH_LOG = os.path.join(APPDIR, "orchestrator_log.txt")
+LOG_CAP = 2 * 1024 * 1024   # rotate a log once it passes ~2 MB
+DECODER_DEPS = ("numpy", "scipy", "sounddevice", "serial")  # serial = pyserial
+
+
+def _rotate(path):
+    """Keep one previous copy so a log can't grow without bound."""
+    try:
+        if os.path.isfile(path) and os.path.getsize(path) > LOG_CAP:
+            bak = path + ".1"
+            try:
+                if os.path.exists(bak):
+                    os.remove(bak)
+            except OSError:
+                pass
+            os.replace(path, bak)
+    except OSError:
+        pass
+
 
 def log(msg):
+    line = time.strftime("%Y-%m-%d %H:%M:%S  ") + str(msg)
     try:
-        print(msg, flush=True)
+        print(line, flush=True)
+    except Exception:
+        pass
+    try:
+        _rotate(ORCH_LOG)
+        with open(ORCH_LOG, "a", encoding="utf-8", errors="replace") as f:
+            f.write(line + "\n")
     except Exception:
         pass
 
@@ -49,10 +86,24 @@ def pick_device():
     return ins[0][0] if ins else None
 
 
-def spawn(pyexe, script, cwd, env, logname, *args):
+def check_deps(pyexe):
+    """Verify the decoder's imports once; a miss means it can only crash-loop."""
     try:
-        f = open(os.path.join(cwd, logname), "w", buffering=1,
-                 encoding="utf-8", errors="replace")
+        r = subprocess.run([pyexe, "-c", "import numpy, scipy, sounddevice, serial"],
+                           creationflags=NO_WINDOW,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=60)
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def spawn(pyexe, script, cwd, env, logname, *args):
+    path = os.path.join(cwd, logname)
+    _rotate(path)
+    try:
+        f = open(path, "a", buffering=1, encoding="utf-8", errors="replace")
+        f.write(time.strftime("\n==== started %Y-%m-%d %H:%M:%S ====\n"))
     except OSError:
         f = None
     try:
@@ -73,10 +124,23 @@ def server_up():
         return False
 
 
+def clean_old_nmea(sysfiles):
+    """The engine writes a new live_nmea_*.log every run; drop ones > 2 days old."""
+    cutoff = time.time() - 2 * 86400
+    try:
+        for p in glob.glob(os.path.join(sysfiles, "live_nmea_*.log")):
+            try:
+                if os.path.getmtime(p) < cutoff:
+                    os.remove(p)
+            except OSError:
+                pass
+    except Exception:
+        pass
+
+
 def display_exe():
     """Our lean WebView2 host, looked for next to this script first."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    for p in (os.path.join(here, "P25Display.exe"),
+    for p in (os.path.join(APPDIR, "P25Display.exe"),
               os.path.join(os.path.expandvars(r"%LOCALAPPDATA%"),
                            "P25Appliance", "P25Display.exe")):
         if os.path.isfile(p):
@@ -111,6 +175,9 @@ def main():
         log("(need units_kml.py and traveler_pc.py there)")
         return
 
+    log("==== orchestrator starting ====")
+    log("receiver System Files: %s" % sysfiles)
+
     pkg = os.path.dirname(sysfiles)
     maps = os.path.join(pkg, "Maps")
     try:
@@ -120,12 +187,20 @@ def main():
     env = dict(os.environ)
     env.setdefault("LOOKOUT_MAP_ROOTS", maps)
 
+    clean_old_nmea(sysfiles)
+
     # Windowless children: pythonw if we can find it, else whatever launched us.
     pyexe = sys.executable
     if os.name == "nt":
         cand = os.path.join(os.path.dirname(pyexe), "pythonw.exe")
         if os.path.isfile(cand):
             pyexe = cand
+
+    if not check_deps(pyexe):
+        log("*** WARNING: a decoder dependency (%s) is MISSING ***"
+            % ", ".join(DECODER_DEPS))
+        log("*** the map will show but NOTHING will decode (no units/position/audio).")
+        log("*** run 'py -3 -m pip install numpy scipy sounddevice pyserial' on this box.")
 
     dev = pick_device()
     dec_args = ["--serve", "--self-gps"]
@@ -138,14 +213,19 @@ def main():
     dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", *dec_args)
 
     log("Waiting for the map server ...")
+    up = False
     for _ in range(120):
         if server_up():
+            up = True
             break
         time.sleep(0.5)
+    log("map server %s." % ("up" if up else "did NOT come up in 60s"))
     launch_display()
 
     # Watch the services; relaunch either if it dies (auto-respawn). We do NOT
     # relaunch the display, so Alt+F4 / Esc lets you out during testing.
+    # A heartbeat line is written every ~30 s so a field death is diagnosable.
+    last_hb = 0.0
     while True:
         time.sleep(5)
         try:
@@ -157,6 +237,17 @@ def main():
                 dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", *dec_args)
         except Exception:
             pass
+        now = time.time()
+        if now - last_hb >= 30:
+            last_hb = now
+            try:
+                s_ok = (srv is not None and srv.poll() is None)
+                d_ok = (dec is not None and dec.poll() is None)
+                log("HEARTBEAT  map_server=%s  decoder=%s  server_up=%s"
+                    % ("up" if s_ok else "DOWN", "up" if d_ok else "DOWN",
+                       server_up()))
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":

@@ -1,7 +1,10 @@
 # Provision this box as a P25 appliance, in one pass:
 #   [1] pin the power state (never sleep/blank, buttons do nothing, no USB nap,
 #       no hibernate, no fast-startup) -- same settings proven on the tablet.
-#   [2] install the autostart (Wi-Fi AP + full-screen display via our own host).
+#   [2] install the decoder's Python packages (so it can actually decode).
+#   [3] install the autostart (Wi-Fi AP + full-screen display via our own host).
+#   then verify auto-login -- without it the box boots to a lock screen and
+#   nothing starts, so we check and warn LOUD rather than silently omit it.
 # Run elevated -- "Set up this box.bat" handles the admin prompt.
 $ErrorActionPreference = "Continue"
 $here = $PSScriptRoot; if (-not $here) { $here = (Get-Location).Path }
@@ -10,7 +13,7 @@ Write-Host "=================================================="
 Write-Host "  P25 Appliance -- provisioning this box"
 Write-Host "=================================================="
 Write-Host ""
-Write-Host "[1/2] Pinning the power state..."
+Write-Host "[1/3] Pinning the power state..."
 
 $PB   = "4f971e89-eebd-4455-a8de-9e59040e7347"   # buttons subgroup
 $PBTN = "7648efa3-dd9c-4e3e-b566-50f929386280"   # power button
@@ -34,9 +37,50 @@ reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power" /v Hiberbo
 
 Write-Host "      power pinned (a reboot makes the USB change fully take hold)."
 Write-Host ""
-Write-Host "[2/2] Installing the autostart (Wi-Fi AP + full-screen display)..."
+Write-Host "[2/3] Installing the decoder's Python packages (needs internet, one time)..."
+Write-Host "      numpy, scipy, sounddevice, pyserial"
+if (Get-Command py -ErrorAction SilentlyContinue) {
+  & py -3 -m pip install --upgrade numpy scipy sounddevice pyserial
+} elseif (Get-Command python -ErrorAction SilentlyContinue) {
+  & python -m pip install --upgrade numpy scipy sounddevice pyserial
+} else {
+  Write-Host "      WARNING: Python not found on PATH. Install Python 3 and re-run --"
+  Write-Host "      without numpy/scipy/sounddevice/pyserial the box shows a map but"
+  Write-Host "      decodes NOTHING."
+}
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "      NOTE: pip reported a problem (check the internet connection)."
+  Write-Host "      The decoder needs these four packages to work."
+}
+Write-Host ""
+Write-Host "[3/3] Installing the autostart (Wi-Fi AP + full-screen display)..."
 Write-Host ""
 
 $installer = Join-Path $here "install_autostart.ps1"
 if (-not (Test-Path $installer)) { throw "install_autostart.ps1 not found next to provision.ps1" }
 & $installer
+
+# ---- verify auto-login (the whole hands-off premise depends on it) ----
+Write-Host ""
+Write-Host "Checking auto-login..."
+$wl = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"
+$aal = (Get-ItemProperty -Path $wl -Name AutoAdminLogon -ErrorAction SilentlyContinue).AutoAdminLogon
+if ($aal -eq "1") {
+  Write-Host "  Auto-login is ON -- power-on will reach the desktop by itself. Good."
+} else {
+  Write-Host ""
+  Write-Host "  ============================================================"
+  Write-Host "   WARNING: AUTO-LOGIN IS NOT SET on this box."
+  Write-Host ""
+  Write-Host "   Without it, this box boots to the Windows LOCK SCREEN and"
+  Write-Host "   NOTHING starts -- no hotspot, no map -- and no one in the"
+  Write-Host "   field can type a password. It is NOT hands-off until you"
+  Write-Host "   set this ONE time:"
+  Write-Host ""
+  Write-Host "     1. Settings > Accounts > Sign-in options > turn OFF"
+  Write-Host "        'require Windows Hello sign-in for Microsoft accounts'."
+  Write-Host "     2. Win+R, run  netplwiz , uncheck 'Users must enter a user"
+  Write-Host "        name and password', enter this account's password."
+  Write-Host "     3. Reboot and confirm it reaches the desktop on its own."
+  Write-Host "  ============================================================"
+}
