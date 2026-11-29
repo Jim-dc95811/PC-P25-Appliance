@@ -6,13 +6,16 @@
 // (WebView2, already present on Windows 11) inside a window we fully control.
 //
 // Reliability (the whole point):
-//   * waits for the map server -- if :8080 isn't up yet, it retries every 2s
-//     until the page loads, so launch order never matters.
-//   * if the rendering engine ever crashes, it reloads itself.
+//   * Probes the map server's port first and only loads the map once it answers,
+//     so the browser's built-in "can't reach this page" error NEVER shows --
+//     until the server is up, a clean black "waiting" screen is displayed.
+//     Launch order never matters; if the server later drops, it falls back to
+//     the waiting screen and reconnects on its own.
+//   * If the rendering engine ever crashes, it reloads itself.
 //   * borderless, maximized, black background, no browser accelerator keys.
 //
-// Esc closes it (handy while testing; the box isn't locked down by request).
-// Optional first argument overrides the URL (default http://127.0.0.1:8080/).
+// Esc closes it (handled at the WebView2 level, since the engine takes keyboard
+// focus). Alt+F4 also closes it. Optional first argument overrides the URL.
 
 using System;
 using System.Drawing;
@@ -36,34 +39,42 @@ namespace P25Display
 
     public class DisplayForm : Form
     {
+        private const int VK_ESCAPE = 27;
+
+        private static readonly string WAITING_HTML =
+            "<html><head><meta name='color-scheme' content='dark'></head>" +
+            "<body style='margin:0;height:100vh;background:#000;color:#3a3a3a;" +
+            "font-family:Segoe UI,Arial,sans-serif;display:flex;align-items:center;" +
+            "justify-content:center'><div style='font-size:20px'>" +
+            "P25 &nbsp;&middot;&nbsp; waiting for the map&hellip;</div></body></html>";
+
         private readonly WebView2 _web = new WebView2();
         private readonly string _url;
-        private readonly Timer _retry = new Timer();
-        private bool _loaded = false;
+        private string _host = "127.0.0.1";
+        private int _port = 8080;
+        private readonly Timer _probe = new Timer();
+        private bool _probing = false;
+        private bool _showingMap = false;
 
         public DisplayForm(string url)
         {
             _url = url;
+            try { var u = new Uri(_url); _host = u.Host; _port = (u.Port > 0 ? u.Port : 8080); }
+            catch { _host = "127.0.0.1"; _port = 8080; }
+
             Text = "P25 Map";
             FormBorderStyle = FormBorderStyle.None;
             WindowState = FormWindowState.Maximized;
             BackColor = Color.Black;
-            KeyPreview = true;
-            KeyDown += OnKeyDown;
 
             _web.Dock = DockStyle.Fill;
             _web.DefaultBackgroundColor = Color.Black;
             Controls.Add(_web);
 
-            _retry.Interval = 2000;
-            _retry.Tick += (s, e) => { if (!_loaded) TryNavigate(); };
+            _probe.Interval = 1500;
+            _probe.Tick += OnProbeTick;
 
             Load += OnLoad;
-        }
-
-        private void OnKeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.KeyCode == Keys.Escape) Close();
         }
 
         private async void OnLoad(object sender, EventArgs e)
@@ -84,29 +95,69 @@ namespace P25Display
             s.IsPasswordAutosaveEnabled = false;
             s.IsGeneralAutofillEnabled = false;
 
-            c.NavigationCompleted += (o, ev) =>
+            // Esc closes -- caught here because the WebView2 engine owns the keyboard.
+            c.AcceleratorKeyPressed += (o, ev) =>
             {
-                if (ev.IsSuccess) { _loaded = true; _retry.Stop(); }
-                else { _loaded = false; _retry.Start(); }   // server not up yet -> keep trying
-            };
-            c.ProcessFailed += (o, ev) =>
-            {
-                _loaded = false;     // engine/renderer crashed -> reload
-                TryNavigate();
-                _retry.Start();
+                if (ev.VirtualKey == VK_ESCAPE)
+                {
+                    try { BeginInvoke(new Action(Close)); } catch { }
+                }
             };
 
-            TryNavigate();
-            _retry.Start();
+            c.ProcessFailed += (o, ev) =>
+            {
+                _showingMap = false;    // engine/renderer crashed -> back to waiting + reconnect
+                ShowWaiting();
+            };
+
+            ShowWaiting();
+            _probe.Start();
+        }
+
+        // Every 1.5s, check (on a background thread) whether the map server's port
+        // is accepting connections. Only then do we load the real map, so the
+        // browser error page never appears.
+        private void OnProbeTick(object sender, EventArgs e)
+        {
+            if (_probing) return;
+            _probing = true;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                bool up = false;
+                try
+                {
+                    using (var client = new System.Net.Sockets.TcpClient())
+                    {
+                        var ar = client.BeginConnect(_host, _port, null, null);
+                        up = ar.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(800));
+                        if (up && client.Connected) { client.EndConnect(ar); }
+                        else { up = false; }
+                    }
+                }
+                catch { up = false; }
+
+                try { if (IsHandleCreated) BeginInvoke(new Action(delegate { OnProbeResult(up); })); }
+                catch { }
+                _probing = false;
+            });
+        }
+
+        private void OnProbeResult(bool up)
+        {
+            if (up && !_showingMap) { _showingMap = true; TryNavigate(); }
+            else if (!up && _showingMap) { _showingMap = false; ShowWaiting(); }
+        }
+
+        private void ShowWaiting()
+        {
+            try { if (_web.CoreWebView2 != null) _web.CoreWebView2.NavigateToString(WAITING_HTML); }
+            catch { }
         }
 
         private void TryNavigate()
         {
-            try
-            {
-                if (_web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url);
-            }
-            catch { /* ignore; the retry timer will try again */ }
+            try { if (_web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); }
+            catch { }
         }
     }
 }
