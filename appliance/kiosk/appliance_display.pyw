@@ -29,6 +29,7 @@ import os
 import sys
 import time
 import glob
+import threading
 import subprocess
 import urllib.request
 
@@ -96,6 +97,16 @@ def check_deps(pyexe):
         return r.returncode == 0
     except Exception:
         return False
+
+
+def dep_warn_bg(pyexe):
+    """Run the dep check OFF the boot path (importing scipy is slow) and warn
+    loud only if something is missing -- the services don't wait on this."""
+    if not check_deps(pyexe):
+        log("*** WARNING: a decoder dependency (%s) is MISSING ***"
+            % ", ".join(DECODER_DEPS))
+        log("*** the map will show but NOTHING will decode (no units/position/audio).")
+        log("*** run 'py -3 -m pip install numpy scipy sounddevice pyserial' on this box.")
 
 
 def spawn(pyexe, script, cwd, env, logname, *args):
@@ -196,12 +207,6 @@ def main():
         if os.path.isfile(cand):
             pyexe = cand
 
-    if not check_deps(pyexe):
-        log("*** WARNING: a decoder dependency (%s) is MISSING ***"
-            % ", ".join(DECODER_DEPS))
-        log("*** the map will show but NOTHING will decode (no units/position/audio).")
-        log("*** run 'py -3 -m pip install numpy scipy sounddevice pyserial' on this box.")
-
     dev = pick_device()
     dec_args = ["--serve", "--self-gps"]
     if dev is not None:
@@ -211,6 +216,9 @@ def main():
     srv = spawn(pyexe, units, sysfiles, env, "map_server_log.txt")
     log("Starting decoder%s ..." % (" (device %d)" % dev if dev is not None else ""))
     dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", *dec_args)
+
+    # Diagnostic only -- OFF the boot path (importing scipy is slow).
+    threading.Thread(target=dep_warn_bg, args=(pyexe,), daemon=True).start()
 
     log("Waiting for the map server ...")
     up = False
