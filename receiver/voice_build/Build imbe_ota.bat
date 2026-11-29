@@ -20,7 +20,7 @@ if errorlevel 1 (
 echo Using: 
 where gcc
 echo.
-gcc -O2 -static -I mbelib mbelib\*.c imbe_ota.c -lm -o imbe_ota.exe
+gcc -O2 -static -static-libgcc -I mbelib mbelib\*.c imbe_ota.c -lm -o imbe_ota.exe
 if errorlevel 1 (
   echo.
   echo *** BUILD FAILED ***  (send me the red text above)
@@ -28,6 +28,9 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+echo.
+echo === DLL dependencies (must be ONLY KERNEL32 + api-ms-win-crt; NO libgcc) ===
+objdump -p imbe_ota.exe | findstr /i "DLL Name"
 echo.
 echo Built: imbe_ota.exe
 echo.
