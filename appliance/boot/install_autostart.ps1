@@ -61,6 +61,14 @@ Copy-Item $orchSrc (Join-Path $dest "appliance_display.pyw") -Force
 $orch = Join-Path $dest "appliance_display.pyw"
 Say ("Installed to : " + $orch)
 
+# ---- copy the AP script to that same stable location and point the task THERE,
+#      so moving or deleting the setup folder doesn't silently kill the hotspot on
+#      the next boot (T2-F). After this the setup folder is disposable. ----
+$apDest = Join-Path $dest "stand_up_ap.ps1"
+if ((Resolve-Path $apScript).Path -ne $apDest) { Copy-Item $apScript $apDest -Force }
+$apScript = $apDest
+Say ("AP script    : " + $apScript + "  (stable copy)")
+
 # ---- copy our WebView2 display host (P25Display.exe) beside the orchestrator ----
 $exeSrc = Find-File "P25Display.exe" @("P25Display.exe", "..\display\out\P25Display.exe", "..\display\P25Display.exe")
 if ($exeSrc) {
