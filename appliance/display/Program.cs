@@ -30,6 +30,7 @@ namespace P25Display
         [STAThread]
         static void Main(string[] args)
         {
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); // crisp on hi-DPI tablet
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             string url = (args.Length > 0 && args[0].Length > 0) ? args[0] : "http://127.0.0.1:8080/";
@@ -39,8 +40,6 @@ namespace P25Display
 
     public class DisplayForm : Form
     {
-        private const int VK_ESCAPE = 27;
-
         private static readonly string WAITING_HTML =
             "<html><head><meta name='color-scheme' content='dark'></head>" +
             "<body style='margin:0;height:100vh;background:#000;color:#3a3a3a;" +
@@ -95,13 +94,20 @@ namespace P25Display
             s.IsPasswordAutosaveEnabled = false;
             s.IsGeneralAutofillEnabled = false;
 
-            // Esc closes -- caught here because the WebView2 engine owns the keyboard.
-            c.AcceleratorKeyPressed += (o, ev) =>
+            // Esc closes -- injected into every page so it works even though the
+            // WebView2 engine owns keyboard focus. The page posts "close" to the host.
+            try
             {
-                if (ev.VirtualKey == VK_ESCAPE)
-                {
-                    try { BeginInvoke(new Action(Close)); } catch { }
-                }
+                await c.AddScriptToExecuteOnDocumentCreatedAsync(
+                    "document.addEventListener('keydown',function(e){if(e.key==='Escape'){" +
+                    "window.chrome.webview.postMessage('close');}});");
+            }
+            catch { }
+            c.WebMessageReceived += (o, ev) =>
+            {
+                string msg = "";
+                try { msg = ev.TryGetWebMessageAsString(); } catch { }
+                if (msg == "close") { try { BeginInvoke(new Action(Close)); } catch { } }
             };
 
             c.ProcessFailed += (o, ev) =>

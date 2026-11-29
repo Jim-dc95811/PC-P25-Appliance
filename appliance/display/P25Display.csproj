@@ -7,7 +7,8 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>P25Display</AssemblyName>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- High-DPI is set in code via Application.SetHighDpiMode (see Program.cs),
+         not an app.manifest -- avoids compiler warning WFAC010. -->
 
     <!-- One standalone .exe for the tablet: bundles the .NET runtime so the
          appliance needs nothing installed but the WebView2 Runtime (already
