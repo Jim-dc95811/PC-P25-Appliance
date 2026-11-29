@@ -14,8 +14,9 @@
 //   * If the rendering engine ever crashes, it reloads itself.
 //   * borderless, maximized, black background, no browser accelerator keys.
 //
-// Esc closes it (handled at the WebView2 level, since the engine takes keyboard
-// focus). Alt+F4 also closes it. Optional first argument overrides the URL.
+// Esc MINIMIZES it to the taskbar (tap the taskbar icon to bring the map back);
+// Alt+F4 closes it outright. Handled at the WebView2 level, since the engine
+// takes keyboard focus. Optional first argument overrides the URL.
 
 using System;
 using System.Drawing;
@@ -94,20 +95,26 @@ namespace P25Display
             s.IsPasswordAutosaveEnabled = false;
             s.IsGeneralAutofillEnabled = false;
 
-            // Esc closes -- injected into every page so it works even though the
-            // WebView2 engine owns keyboard focus. The page posts "close" to the host.
+            // Esc MINIMIZES (drops the map to the taskbar -- tap it to restore),
+            // rather than killing the display. Injected into every page because the
+            // WebView2 engine owns keyboard focus; the page posts "minimize" to the
+            // host. Alt+F4 still closes the window outright (the real exit).
             try
             {
                 await c.AddScriptToExecuteOnDocumentCreatedAsync(
                     "document.addEventListener('keydown',function(e){if(e.key==='Escape'){" +
-                    "window.chrome.webview.postMessage('close');}});");
+                    "window.chrome.webview.postMessage('minimize');}});");
             }
             catch { }
             c.WebMessageReceived += (o, ev) =>
             {
                 string msg = "";
                 try { msg = ev.TryGetWebMessageAsString(); } catch { }
-                if (msg == "close") { try { BeginInvoke(new Action(Close)); } catch { } }
+                if (msg == "minimize")
+                {
+                    try { BeginInvoke(new Action(delegate { WindowState = FormWindowState.Minimized; })); }
+                    catch { }
+                }
             };
 
             c.ProcessFailed += (o, ev) =>
