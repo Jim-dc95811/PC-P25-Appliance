@@ -2,7 +2,7 @@
 
 **The hardened, dedicated-appliance build of the PC P25 Receiver & GPS Map Plotter.**
 
-The receiver reads P25 Tier-1 GPS and voice straight off the air (an analog radio's detector audio → a USB sound card → software), plots every unit on an offline map by its ID, shows your own position from a USB GPS, and serves it all to any phone in a browser — no cloud, no internet.
+The receiver reads P25 Tier-1 GPS straight off the air (an analog radio's detector audio → a USB sound card → software) and plots every unit on an offline map by its ID, with your own position from a USB GPS — served to any phone in a browser. The fleet's **voice** plays on the box itself through a companion decoder (dsd-fme) off the same audio feed. No cloud, no internet.
 
 This repo is the **appliance** version of that receiver: the same proven receiver, wrapped so a dedicated box **boots straight into service and serves itself**. Power it on, scan a QR, and a phone gets the live map — no router, no sign-in, no clicks.
 
