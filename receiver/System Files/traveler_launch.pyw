@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Claude McNally's P25 Receiver - single-window launcher (v3.25, voice-free).
+Claude McNally's P25 Receiver - single-window launcher (v3.26, voice-free).
 
 Starts the GPS decoder and the map server as WINDOWLESS background processes
 (no black command windows) and shows one small control window. The decoder reads
@@ -35,7 +35,7 @@ class App:
         self.srv = None
         os.environ.setdefault("LOOKOUT_MAP_ROOTS", default_maps())
 
-        root.title("Claude McNally's P25 Receiver  v3.25")
+        root.title("Claude McNally's P25 Receiver  v3.26")
         root.configure(bg="#0d141c")
         root.geometry("470x250")
         try:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Claude McNally's PC P25 Receiver and GPS Map Plotter ("the McNally") -- v3.25.
+Claude McNally's PC P25 Receiver and GPS Map Plotter ("the McNally") -- v3.26.
 VOICE-FREE build: decode P25 Tier-1 GPS location LIVE off the air, on a PC, and
 plot the fleet on your own offline maps in a browser tab. Voice is dsd-fme's job.
 
@@ -40,7 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from combo_core import ComboDecoder      # GPS-only decode engine (voice removed)
 
-VERSION = "3.25"                  # McNally PC P25 -- voice-free; reads the splitter's audio socket
+VERSION = "3.26"                  # McNally PC P25 -- voice-free; reads the splitter's audio socket
 RATE = 48000                      # the splitter serves 48 kHz mono; decode at 48 kHz
 BLOCK = 2048                      # replay block size
 SERVE_PORT = 10110                # standard NMEA-0183-over-TCP port (same as bk_bridge)

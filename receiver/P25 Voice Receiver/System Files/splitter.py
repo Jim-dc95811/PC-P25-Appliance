@@ -24,6 +24,15 @@ Our decoder reads the same socket and has zero sound-card code.
 Read-only throughout -- the radio is only ever received. Needs: numpy,
 sounddevice (the .bat installs them). 48 kHz capture; Windows audio
 'enhancements' OFF on the input.
+
+SELF-HEALING (v3.26): the sound card can re-enumerate on its own (a USB nap, a
+sleep/wake, RF) -- PortAudio caches the device list at init and the old index
+goes invalid (-9996), so a plain reopen reconnects to a dead handle. This
+splitter watches the audio FLOW: if no audio arrives for STALL_S seconds (a
+healthy capture always delivers open-squelch hiss), it closes the stream,
+forces a fresh PortAudio bus scan, re-finds the card BY NAME, and reopens -- no
+restart, and both voice and the map come back on their own. Same watchdog that
+was proven in the receiver before the audio moved here.
 """
 import sys, os, time, socket, threading, queue
 import numpy as np
@@ -38,6 +47,7 @@ RATE = 48000                 # dsd-neo default -s is 48000; our decode wants 48k
 PORT = 7355                  # dsd-neo's default tcp input port
 HOST = "127.0.0.1"           # local only (voice + decoder run on this box)
 DEV_HINTS = ("blaster", "sb play", "usb audio", "usb-audio", "usb pnp", "ufo", "codec", "line (")
+STALL_S = 12                 # healthy capture always delivers hiss; silence this long = dead stream
 
 
 class PcmServer:
@@ -112,10 +122,31 @@ def pick_input(forced=None):
         print("  not a listed number; try again.")
 
 
+def _resolve_by_name(name, forced):
+    """After a bus re-scan the card may have a NEW index -- re-find it BY NAME
+    (WASAPI first), never by the old index (the -9996 trap). Non-interactive:
+    falls back to the forced index, then a DEV_HINTS match, then best-effort."""
+    apis = sd.query_hostapis(); devs = sd.query_devices()
+    wa = next((i for i, a in enumerate(apis) if "wasapi" in a["name"].lower()), None)
+    ins = [(i, d) for i, d in enumerate(devs) if d.get("max_input_channels", 0) > 0]
+    for want_wa in (True, False):                         # exact name, WASAPI copy first
+        for i, d in ins:
+            if d["name"] == name and (not want_wa or d.get("hostapi") == wa):
+                return i, d["name"]
+    if forced is not None:
+        try: return forced, devs[forced]["name"]
+        except Exception: pass
+    for i, d in ins:
+        if any(h in d["name"].lower() for h in DEV_HINTS):
+            return i, d["name"]
+    return (ins[0][0], ins[0][1]["name"]) if ins else (None, name)
+
+
 def main():
     print("=" * 62)
     print("  P25 AUDIO SPLITTER  -  one sound card, identical PCM to all")
     print("=" * 62)
+    print("  audio self-healing: on  (re-scans + reopens on a silent card)")
     forced = None
     for a in sys.argv[1:]:
         if a.startswith("--device="):
@@ -125,10 +156,12 @@ def main():
     srv = PcmServer(); srv.start()
 
     q = queue.Queue(maxsize=4000); drops = {"n": 0}
+    last_audio = [time.time()]            # stamped every callback; the watchdog watches this
 
     def cb(indata, frames, tinfo, status):
         # realtime callback: never block. Exclusive mode delivers native int16;
         # if we ever fall back to float, convert to s16le. Then queue the bytes.
+        last_audio[0] = time.time()       # audio is flowing
         m = indata[:, 0]
         if m.dtype != np.int16:
             m = np.clip(m * 32768.0, -32768, 32767).astype(np.int16)
@@ -155,18 +188,18 @@ def main():
 
     threading.Thread(target=pump, daemon=True).start()
 
-    def open_capture():
+    def open_capture(device):
         # EXCLUSIVE: this is the only app on the real card now, so take it clean.
         for ch in (1, 2):
             try:
                 es = sd.WasapiSettings(exclusive=True)
-                s = sd.InputStream(device=dev, channels=ch, samplerate=RATE, blocksize=0,
+                s = sd.InputStream(device=device, channels=ch, samplerate=RATE, blocksize=0,
                                    dtype="int16", callback=cb, extra_settings=es)
                 return s, "EXCLUSIVE %dch" % ch
             except Exception:
                 pass
         print("   .. exclusive unavailable; using shared mode")
-        s = sd.InputStream(device=dev, channels=1, samplerate=RATE, blocksize=2048,
+        s = sd.InputStream(device=device, channels=1, samplerate=RATE, blocksize=2048,
                            dtype="int16", callback=cb)
         return s, "shared"
 
@@ -175,16 +208,37 @@ def main():
     print("     dsd-fme -f1 -i tcp            (it connects to 127.0.0.1:%d; 48k s16le mono - matches)" % PORT)
     print("  Our P25 decoder connects to 127.0.0.1:%d for the map + who's-talking.\n" % PORT)
     print("  Ctrl+C to stop.\n")
+
+    # Self-healing supervisor: keep a live capture open; on a silent card or a
+    # capture error, re-scan the USB bus and reopen -- never exit under the box.
     try:
-        stream, mode = open_capture()
-        with stream:
-            print("   .. capture: %s mode\n" % mode)
-            while True:
-                time.sleep(0.5)
+        while not stop.is_set():
+            try:
+                stream, mode = open_capture(dev)
+            except Exception as e:
+                print("   .. could not open capture (%s); re-scanning in 3s" % e)
+                time.sleep(3.0)
+                try: sd._terminate(); sd._initialize()      # fresh PortAudio bus scan
+                except Exception: pass
+                dev, name = _resolve_by_name(name, forced)
+                continue
+            with stream:
+                print("   .. capture: %s mode\n" % mode)
+                last_audio[0] = time.time()
+                while not stop.is_set():
+                    time.sleep(0.5)
+                    if time.time() - last_audio[0] > STALL_S:
+                        print("   !! audio stream went silent (%ds); reopening" % STALL_S)
+                        break                                # leave the with-block -> closes the stream
+            # left the stream (silence or error): rescan the bus, re-find by name, loop reopens
+            try: sd._terminate(); sd._initialize()
+            except Exception: pass
+            dev, name = _resolve_by_name(name, forced)
+            print("   .. re-scanned; input: %s" % name)
     except KeyboardInterrupt:
         print("\nstopped.")
-    except Exception as e:
-        print("\n  capture error: %s" % e)
+    finally:
+        stop.set()
 
 
 if __name__ == "__main__":
