@@ -8,6 +8,16 @@ This repo is the **appliance** version of that receiver: the same proven receive
 
 > **Two builds, one engine.** The **[lite install](https://github.com/Jim-dc95811/PC-P25-Receiver-and-GPS-Map-Plotter)** is software you launch and operate on any PC. **This** is the box that boots into service. The decode engine is identical and shared — this repo only adds the appliance layer around it.
 
+## Download
+
+The ready-to-run package lives on Google Drive (the no-Defender-flag download):
+
+**⬇ [Download the receiver (Google Drive)](https://drive.google.com/drive/folders/1fVdPJrd___i4aROW7w6KSEqq2H7xG2Ni)** — one folder; extract, then double-click `Start Claude McNally P25 Receiver.bat`.
+
+Setting it up with an AI assistant? The **Build It With Your AI** guide is in that same Drive folder — hand it to your assistant and it walks you through the whole build, one step at a time.
+
+This repo is the source / project page; the Drive folder is the download.
+
 ## What the appliance adds
 
 - **Serves its own Wi-Fi** — the box hosts its own hotspot; a phone joins it and opens the map. No router, no internet.

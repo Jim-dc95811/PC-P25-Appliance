@@ -1,11 +1,20 @@
 """
-Appliance display orchestrator.
+Appliance display orchestrator.  (v3.25: de-audio, splitter-based.)
 
-Starts the SEALED receiver's two services -- the map server (units_kml.py)
-and the OTA decoder (traveler_pc.py) -- exactly the way the receiver's own
-launcher does (same args, same env, windowless), but with NO control window
-and NO browser tab. Then it shows the live map full-screen through our own
-lean WebView2 host (P25Display.exe) -- no browser application, no chrome,
+THIS is the real appliance boot path -- the "P25 Appliance - Receiver" logon
+task runs:  pythonw appliance_display.pyw "<System Files>".  (The Start .bat is
+NOT run at boot; the installer only uses it to locate this folder.)
+
+It brings the whole stack up in order:
+  1. the SPLITTER (P25 Voice Receiver\System Files\Start Splitter.bat) FIRST --
+     it owns the sound card and serves raw PCM on 127.0.0.1:7355;
+  2. the SEALED receiver's two services -- the map server (units_kml.py) and the
+     voice-free OTA GPS decoder (traveler_pc.py, which READS :7355) -- windowless,
+     no control window, no browser tab;
+  3. dsd-fme (voice) on a delay -- another reader of :7355.
+The splitter and dsd-fme are launched their PROVEN way (own minimized console);
+the receiver services are windowless and auto-respawned. Then it shows the live
+map full-screen through our own lean WebView2 host (P25Display.exe) -- no browser application, no chrome,
 no tabs, and deliberately NO browser fallback: it is our host or nothing, so
 a broken display fails loud instead of silently reverting to a browser. It
 also keeps watch: if a service dies it is relaunched (auto-respawn).
@@ -199,6 +208,34 @@ def launch_display():
         return None
 
 
+def launch_console_min(title, workdir, batname):
+    """Launch a PROVEN .bat in its OWN minimized console, exactly the way the
+    voice receiver's launcher does. The splitter and dsd-fme are launched this way
+    (dsd-fme is a Cygwin app that needs a real console; the splitter was proven
+    this way too) -- NOT windowless, so we don't change how they were tested.
+    Returns the cmd Popen (the launcher), or None if the .bat is missing."""
+    bat = os.path.join(workdir, batname)
+    if not os.path.isfile(bat):
+        log("%s not found at %s" % (title, bat))
+        return None
+    try:
+        log("Starting %s (own window, minimized) ..." % title)
+        return subprocess.Popen(["cmd", "/c", "start", title, "/MIN", "/D", workdir, batname])
+    except Exception as e:
+        log("could not start %s: %s" % (title, e))
+        return None
+
+
+def feed_up():
+    """Is the splitter's PCM feed reachable on 127.0.0.1:7355? (diagnostic only)."""
+    try:
+        import socket
+        s = socket.create_connection(("127.0.0.1", 7355), timeout=1); s.close()
+        return True
+    except Exception:
+        return False
+
+
 def single_instance():
     """Hold a localhost socket so a second orchestrator can't start and fight the
     first (e.g. the logon task firing twice). Released automatically on exit."""
@@ -249,25 +286,31 @@ def main():
         if os.path.isfile(cand):
             pyexe = cand
 
-    # T3-K: if the decoder can find the radio card by name (a hint match),
-    # do NOT pass a device index -- let it re-resolve the card by name on EVERY
-    # start, so a respawn after a USB re-enumeration never reopens a stale index.
-    # Only pin an index when no name matches (the decoder would otherwise prompt,
-    # which this windowless process can't answer).
-    dec_args = ["--serve", "--self-gps"]
-    dec_dev_note = "auto (by name)"
-    if not hinted_input_exists():
-        dev = pick_device()
-        if dev is not None:
-            dec_args.append("--device=%d" % dev)
-            dec_dev_note = "pinned device %d (no name-hint match)" % dev
-        else:
-            dec_dev_note = "no input device found"
+    # --- DE-AUDIO (v3.24+): the SPLITTER owns the sound card and serves raw PCM on
+    #     127.0.0.1:7355; the decoder AND dsd-fme are READERS of that socket. So the
+    #     boot order is SPLITTER FIRST, then the receiver, then dsd-fme. The decoder
+    #     no longer opens the card, so it gets NO --device (the card-pick belongs to
+    #     the splitter, which auto-picks the radio input by name in its own launcher). ---
+    voice_sys = os.path.join(pkg, "P25 Voice Receiver", "System Files")
+    dsd_dir   = os.path.join(pkg, "P25 Voice Receiver", "dsd-fme-portable")
 
+    # 1) splitter FIRST (its proven launcher, own minimized console) -> serves :7355
+    launch_console_min("P25 Audio Splitter", voice_sys, "Start Splitter.bat")
+    time.sleep(2)   # let it bind :7355 before the decoder dials in (the decoder also self-waits)
+
+    # 2) the receiver: map server + the voice-free GPS decoder (reads :7355)
     log("Starting map server ...")
     srv = spawn(pyexe, units, sysfiles, env, "map_server_log.txt")
-    log("Starting decoder [%s] ..." % dec_dev_note)
-    dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", *dec_args)
+    log("Starting decoder (reads the splitter feed 127.0.0.1:7355) ...")
+    dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", "--serve", "--self-gps")
+
+    # 3) dsd-fme (voice) LAST, on a delay so three programs don't slam the CPU at
+    #    boot. Its proven launcher, own minimized console. A reader of :7355 too;
+    #    not respawned (voice extra -- the map core is splitter + server + decoder).
+    def _delayed_dsd():
+        time.sleep(8)
+        launch_console_min("DSD-FME Voice", dsd_dir, "start-dsd-fme.bat")
+    threading.Thread(target=_delayed_dsd, daemon=True).start()
 
     # Diagnostic only -- OFF the boot path (importing scipy is slow).
     threading.Thread(target=dep_warn_bg, args=(pyexe,), daemon=True).start()
@@ -334,9 +377,9 @@ def main():
                     d_state = "up"
                 else:
                     d_state = "DOWN"
-                log("HEARTBEAT  map_server=%s  decoder=%s  display=%s  server_up=%s"
-                    % ("up" if s_ok else "DOWN", "up" if d_ok else "DOWN",
-                       d_state, server_up()))
+                log("HEARTBEAT  splitter_feed=%s  map_server=%s  decoder=%s  display=%s  server_up=%s"
+                    % ("up" if feed_up() else "DOWN", "up" if s_ok else "DOWN",
+                       "up" if d_ok else "DOWN", d_state, server_up()))
             except Exception:
                 pass
 

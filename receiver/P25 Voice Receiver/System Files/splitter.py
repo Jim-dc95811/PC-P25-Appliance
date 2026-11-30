@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""
+P25 Audio Splitter
+------------------
+The ONE program that touches the sound card.
+
+It captures the radio's discriminator audio once -- in WASAPI EXCLUSIVE mode, so
+nothing else fights for the card and the C4FM stays clean -- and fans IDENTICAL
+raw PCM to every TCP client that connects. So the voice decoder (dsd-neo) AND
+our P25 map/decoder both read the exact same audio, with nothing installed but
+this. (Same fan-out pattern we already use to serve NMEA on :10110, applied to
+audio instead.)
+
+  Serves: raw PCM, signed 16-bit little-endian, MONO, 48000 Hz, on tcp 127.0.0.1:7355
+  Clients (any number -- read-only fan-out, order doesn't matter):
+    - voice:   dsd-fme -f1 -i tcp     (P25 Phase 1; it connects to 127.0.0.1:7355)
+    - our map: the P25 decoder connects to 127.0.0.1:7355
+
+dsd-fme's tcp input opens the socket with libsndfile as RAW / PCM_16 / LITTLE-
+ENDIAN / 1 channel / 48000 Hz -- byte-for-byte what this serves -- so it reads
+the audio straight off the socket with NO virtual audio cable and NO driver.
+Our decoder reads the same socket and has zero sound-card code.
+
+Read-only throughout -- the radio is only ever received. Needs: numpy,
+sounddevice (the .bat installs them). 48 kHz capture; Windows audio
+'enhancements' OFF on the input.
+"""
+import sys, os, time, socket, threading, queue
+import numpy as np
+
+try:
+    import sounddevice as sd
+except Exception as e:
+    print("Could not load sounddevice (%s). Run the .bat (it installs it)." % e)
+    sys.exit(1)
+
+RATE = 48000                 # dsd-neo default -s is 48000; our decode wants 48k too
+PORT = 7355                  # dsd-neo's default tcp input port
+HOST = "127.0.0.1"           # local only (voice + decoder run on this box)
+DEV_HINTS = ("blaster", "sb play", "usb audio", "usb-audio", "usb pnp", "ufo", "codec", "line (")
+
+
+class PcmServer:
+    """One capture in, identical PCM out to every connected client."""
+    def __init__(self, host=HOST, port=PORT):
+        self.host = host; self.port = port
+        self.clients = set(); self.lock = threading.Lock(); self.stop = threading.Event()
+
+    def start(self):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind((self.host, self.port)); s.listen(8)
+        except OSError as e:
+            print("!! could not open tcp %s:%d (%s) - another splitter already running?"
+                  % (self.host, self.port, e))
+            raise SystemExit(2)
+        self.srv = s
+        threading.Thread(target=self._accept, daemon=True).start()
+        print("serving PCM  (s16le mono %d Hz)  on tcp %s:%d" % (RATE, self.host, self.port))
+
+    def _accept(self):
+        while not self.stop.is_set():
+            try:
+                c, a = self.srv.accept()
+            except OSError:
+                return
+            c.settimeout(2.0)            # a stuck reader can stall a send at most this long
+            with self.lock:
+                self.clients.add(c)
+            print("   .. client connected from %s  (%d now)" % (a[0], len(self.clients)))
+
+    def send(self, data):
+        with self.lock:
+            cs = list(self.clients)
+        for c in cs:
+            try:
+                c.sendall(data)
+            except Exception:
+                try: c.close()
+                except Exception: pass
+                with self.lock:
+                    self.clients.discard(c)
+
+    def count(self):
+        with self.lock:
+            return len(self.clients)
+
+
+def pick_input(forced=None):
+    """Pick the radio input, WASAPI first so exclusive mode can engage."""
+    apis = sd.query_hostapis(); devs = sd.query_devices()
+    wa = next((i for i, a in enumerate(apis) if "wasapi" in a["name"].lower()), None)
+    ins = [(i, d) for i, d in enumerate(devs) if d.get("max_input_channels", 0) > 0]
+    ins.sort(key=lambda t: (0 if t[1].get("hostapi") == wa else 1,
+                            0 if any(h in t[1]["name"].lower() for h in DEV_HINTS) else 1))
+    if forced is not None:
+        return forced, devs[forced]["name"]
+    for i, d in ins:
+        if d.get("hostapi") == wa and any(h in d["name"].lower() for h in DEV_HINTS):
+            return i, d["name"]
+    for i, d in ins:
+        if any(h in d["name"].lower() for h in DEV_HINTS):
+            return i, d["name"]
+    print("\nAvailable inputs:")
+    for i, d in ins:
+        print("  [%d] %s  (host=%s)" % (i, d["name"], apis[d["hostapi"]]["name"]))
+    while True:
+        s = input("Enter the input number the radio is wired to: ").strip()
+        if s.isdigit() and int(s) in [i for i, _ in ins]:
+            return int(s), devs[int(s)]["name"]
+        print("  not a listed number; try again.")
+
+
+def main():
+    print("=" * 62)
+    print("  P25 AUDIO SPLITTER  -  one sound card, identical PCM to all")
+    print("=" * 62)
+    forced = None
+    for a in sys.argv[1:]:
+        if a.startswith("--device="):
+            forced = int(a.split("=", 1)[1])
+    dev, name = pick_input(forced)
+
+    srv = PcmServer(); srv.start()
+
+    q = queue.Queue(maxsize=4000); drops = {"n": 0}
+
+    def cb(indata, frames, tinfo, status):
+        # realtime callback: never block. Exclusive mode delivers native int16;
+        # if we ever fall back to float, convert to s16le. Then queue the bytes.
+        m = indata[:, 0]
+        if m.dtype != np.int16:
+            m = np.clip(m * 32768.0, -32768, 32767).astype(np.int16)
+        try:
+            q.put_nowait(m.tobytes())
+        except queue.Full:
+            try: q.get_nowait()
+            except queue.Empty: pass
+            drops["n"] += 1
+
+    stop = threading.Event()
+
+    def pump():
+        last = time.time()
+        while not stop.is_set():
+            try: b = q.get(timeout=0.5)
+            except queue.Empty: b = None
+            if b is not None:
+                srv.send(b)
+            if time.time() - last > 15:
+                last = time.time()
+                print("   .. capturing - %d client(s)%s"
+                      % (srv.count(), ("  [%d drops under load]" % drops["n"]) if drops["n"] else ""))
+
+    threading.Thread(target=pump, daemon=True).start()
+
+    def open_capture():
+        # EXCLUSIVE: this is the only app on the real card now, so take it clean.
+        for ch in (1, 2):
+            try:
+                es = sd.WasapiSettings(exclusive=True)
+                s = sd.InputStream(device=dev, channels=ch, samplerate=RATE, blocksize=0,
+                                   dtype="int16", callback=cb, extra_settings=es)
+                return s, "EXCLUSIVE %dch" % ch
+            except Exception:
+                pass
+        print("   .. exclusive unavailable; using shared mode")
+        s = sd.InputStream(device=dev, channels=1, samplerate=RATE, blocksize=2048,
+                           dtype="int16", callback=cb)
+        return s, "shared"
+
+    print("\n  Capturing: %s" % name)
+    print("  Voice (P25 Phase 1) -- point dsd-fme at it:")
+    print("     dsd-fme -f1 -i tcp            (it connects to 127.0.0.1:%d; 48k s16le mono - matches)" % PORT)
+    print("  Our P25 decoder connects to 127.0.0.1:%d for the map + who's-talking.\n" % PORT)
+    print("  Ctrl+C to stop.\n")
+    try:
+        stream, mode = open_capture()
+        with stream:
+            print("   .. capture: %s mode\n" % mode)
+            while True:
+                time.sleep(0.5)
+    except KeyboardInterrupt:
+        print("\nstopped.")
+    except Exception as e:
+        print("\n  capture error: %s" % e)
+
+
+if __name__ == "__main__":
+    main()

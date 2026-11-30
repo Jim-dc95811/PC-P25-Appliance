@@ -1,49 +1,66 @@
 #!/usr/bin/env python3
 """
-Claude McNally's PC P25 Receiver -- Self-Check.
+Claude McNally's PC P25 Receiver -- Self-Check.  (v3.25: de-audio / splitter)
 
 Walks the whole chain and prints one line per piece: [PASS] / [WARN] / [FAIL],
 each with a one-line fix. At the end it says whether you're ready to run.
 
+ARCHITECTURE (so the checks make sense): the receiver no longer opens the sound
+card. One SPLITTER program owns the card (WASAPI exclusive) and serves its audio
+on 127.0.0.1:7355; dsd-fme reads that socket for VOICE, and the PC P25 receiver
+reads the same socket for GPS + the map. So this check looks at all three.
+
 What it inspects, in order:
   1. Python version
-  2. The package files (all of System Files, and the Start .bat)
-  3. The libraries the receiver needs (numpy, scipy, sounddevice, pyserial)
-  4. Internet -- only matters for the ONE-TIME library install; if something is
-     missing it offers to fetch it (online) or warns you can't (offline)
+  2. The package files -- the receiver (System Files) AND the bundled splitter +
+     dsd-fme (the "P25 Voice Receiver" folder)
+  3. The libraries (numpy + scipy + pyserial for the receiver/decoder; numpy +
+     sounddevice for the splitter)
+  4. Internet -- only matters for the ONE-TIME library install; offers to fetch
+     what's missing (online) or warns you can't (offline)
   5. The decode engine imports cleanly
-  6. Audio in -- takes a 1-second listen and reports the level (open-squelch
-     hiss should sit around 60% peak; silent = cable, clipping = too hot)
-  7. GPS -- serial COM ports and/or a Garmin USB puck (optional)
-  8. The three network ports the receiver uses (8080 map / 10110 feed / 8081 voice)
+  6. Audio in -- takes a 1-second listen on the card the SPLITTER will open and
+     reports the level (open-squelch hiss ~60% peak; silent = cable, clip = hot).
+     RUN THIS WITH THE RECEIVER STOPPED -- while it runs the splitter holds the
+     card exclusive, so this probe can't open it.
+  7. GPS -- serial COM ports and/or a Garmin USB puck (optional, for MY POSITION)
+  8. The three network ports (8080 map / 10110 feed / 7355 splitter audio)
 
-Pure-ish: only uses the receiver's own libraries, nothing extra to install.
+Pure-ish: only uses the package's own libraries, nothing extra to install.
 Runs on the operator's PC; the audio/GPS lines need Windows + the real gear.
 """
 
 import sys, os, socket, subprocess
 from pathlib import Path
 
-VERSION = "1.1"
+VERSION = "1.2"
 
 # ---- where things are -------------------------------------------------------
 HERE      = Path(__file__).resolve().parent          # Troubleshooting/System Files
 PKG_ROOT  = HERE.parents[1]                           # the receiver package root
 ENGINE    = PKG_ROOT / "System Files"                 # the receiver's own files
+VOICE     = PKG_ROOT / "P25 Voice Receiver"           # the bundled splitter + dsd-fme
 START_BAT = "Start Claude McNally P25 Receiver.bat"
 
+# The files the DE-AUDIO receiver actually uses (voice files are gone from the
+# decode path -- dsd-fme does voice now, so they aren't required here).
 REQUIRED_FILES = [
     "traveler_pc.py", "traveler_launch.pyw", "live_core.py", "combo_core.py",
     "frontend.py", "fsk4_demod.py", "framer.py", "pdu_blocks.py", "bch_nid.py",
-    "fsk4_taps.npy", "imbe_decode.py", "imbe_tables.py", "voice_frames.py",
-    "voice_ws.py", "garmin_usb.py", "nmea_gps.py", "units_kml.py",
+    "fsk4_taps.npy", "garmin_usb.py", "nmea_gps.py", "units_kml.py",
     "pick_maps.py", "qr_svg.py", "map.html", "leaflet.js", "leaflet.css",
 ]
-# import-name -> pip-name  (the four the receiver installs on first run)
+# the bundled voice path (splitter owns the card + serves :7355; dsd-fme = voice)
+VOICE_FILES = [
+    VOICE / "System Files" / "splitter.py",
+    VOICE / "System Files" / "Start Splitter.bat",
+    VOICE / "dsd-fme-portable" / "start-dsd-fme.bat",
+]
+# import-name -> pip-name  (the four the package installs on first run)
 LIBS = {"numpy": "numpy", "scipy": "scipy",
         "sounddevice": "sounddevice", "serial": "pyserial"}
-PORTS = [(8080, "map page"), (10110, "unit feed"), (8081, "voice")]
-DEV_HINTS = ("ufo", "blaster", "sb play", "usb audio", "usb-audio", "usb pnp", "line (")
+PORTS = [(8080, "map page"), (10110, "unit feed"), (7355, "splitter audio")]
+DEV_HINTS = ("ufo", "blaster", "sb play", "usb audio", "usb-audio", "usb pnp", "codec", "line (")
 
 # ---- reporting --------------------------------------------------------------
 _counts = {"PASS": 0, "WARN": 0, "FAIL": 0}
@@ -71,20 +88,35 @@ def check_python():
 
 # ---- 2. Package files -------------------------------------------------------
 def check_files():
+    # the receiver's own files
     if not ENGINE.is_dir():
-        say("FAIL", "Package files", "Can't find the 'System Files' folder next to this package.\n"
+        say("FAIL", "Receiver files", "Can't find the 'System Files' folder next to this package.\n"
             "Keep the Troubleshooting folder INSIDE the receiver folder.")
-        return
-    missing = [f for f in REQUIRED_FILES if not (ENGINE / f).is_file()]
-    bat_ok  = (PKG_ROOT / START_BAT).is_file()
-    if not missing and bat_ok:
-        say("PASS", "Package files (all %d present)" % (len(REQUIRED_FILES) + 1))
     else:
-        d = []
-        if missing: d.append("Missing from System Files: " + ", ".join(missing))
-        if not bat_ok: d.append("Missing: " + START_BAT)
-        d.append("Re-extract the whole zip (or re-download the folder); don't move files out.")
-        say("FAIL", "Package files", "\n".join(d))
+        missing = [f for f in REQUIRED_FILES if not (ENGINE / f).is_file()]
+        bat_ok  = (PKG_ROOT / START_BAT).is_file()
+        if not missing and bat_ok:
+            say("PASS", "Receiver files (all %d present)" % (len(REQUIRED_FILES) + 1))
+        else:
+            d = []
+            if missing: d.append("Missing from System Files: " + ", ".join(missing))
+            if not bat_ok: d.append("Missing: " + START_BAT)
+            d.append("Re-extract the whole folder; don't move files out.")
+            say("FAIL", "Receiver files", "\n".join(d))
+
+    # the bundled splitter + dsd-fme (needed for the audio feed + voice)
+    if not VOICE.is_dir():
+        say("FAIL", "Voice/splitter files",
+            "The 'P25 Voice Receiver' folder is missing from the package.\n"
+            "Without it there's no audio feed on :7355 (dead map) and no voice.")
+        return
+    vmissing = [p for p in VOICE_FILES if not p.is_file()]
+    if not vmissing:
+        say("PASS", "Splitter + dsd-fme present (P25 Voice Receiver)")
+    else:
+        say("FAIL", "Voice/splitter files",
+            "Missing:\n  " + "\n  ".join(str(p.relative_to(PKG_ROOT)) for p in vmissing)
+            + "\nRe-extract the whole folder (dsd-fme-portable is large -- make sure it copied).")
 
 # ---- 3 + 4. Libraries and internet (with offer-to-install) ------------------
 def _have(mod):
@@ -104,9 +136,10 @@ def check_libs_and_internet():
     missing = [m for m in LIBS if not _have(m)]
     online = _online()
     if not missing:
-        say("PASS", "Libraries (numpy, scipy, sounddevice, pyserial)")
+        say("PASS", "Libraries (numpy, scipy, sounddevice, pyserial)",
+            "scipy + pyserial = the receiver/decoder; sounddevice = the splitter.")
         say("INFO", "Internet: " + ("connected" if online else "offline"),
-            "Not needed -- everything's installed; the receiver runs fully offline.")
+            "Not needed -- everything's installed; the package runs fully offline.")
         return
     # something's missing -> this is the thing that bites people
     pip_names = [LIBS[m] for m in missing]
@@ -151,7 +184,7 @@ def check_engine():
         try: sys.path.remove(str(ENGINE))
         except ValueError: pass
 
-# ---- 6. Audio: one live listen ---------------------------------------------
+# ---- 6. Audio: one live listen (the card the SPLITTER opens) -----------------
 def _pick_input(sd, devs):
     """Return (dev_index, name, hostapi_name). Prefer the WASAPI copy of the
     hinted card -- WASAPI exclusive only engages on the device's WASAPI entry,
@@ -231,7 +264,9 @@ def check_audio():
         try:
             x = _shared()
         except Exception as e:
-            say("FAIL", "Audio input", "Could not open '%s' (%s)." % (name, e)); return
+            say("FAIL", "Audio input",
+                "Could not open '%s' (%s).\nIf the receiver/splitter is RUNNING it holds the\n"
+                "card exclusive -- stop it, then run this check." % (name, e)); return
 
     x = np.nan_to_num(x)
     if x.ndim > 1:                       # stereo exclusive -> fold to mono for the level
@@ -241,14 +276,15 @@ def check_audio():
     rms  = float(np.sqrt(np.mean(x * x))) * 100.0
     where = "%s  [%s]  (host: %s)" % (name, mode, api)
     lvl = "peak %.0f%% / rms %.0f%%" % (peak, rms)
+    where += "\nThis is the card the SPLITTER opens to serve :7355."
     # note explaining the mode we landed in
     if mode.startswith("EXCLUSIVE"):
         mnote = "\nExclusive mode engaged -- Windows is out of the audio path. Ideal."
     else:
         mnote = ("\nRunning in SHARED mode. Why: %s.\n"
-                 "Shared still decodes fine (level doesn't change the decode). To force\n"
-                 "exclusive, the receiver must open the card's *WASAPI* entry; tell Claude\n"
-                 "what this line reports." % (excl_err or "exclusive open was refused"))
+                 "Shared still decodes fine (level doesn't change the decode). The splitter\n"
+                 "opens the card's *WASAPI* entry for exclusive; tell Claude what this reports."
+                 % (excl_err or "exclusive open was refused"))
 
     if peak < 3:
         say("FAIL", "Audio input -- silent (%s)" % lvl,
@@ -307,11 +343,11 @@ def check_ports():
         finally:
             s.close()
     if not busy:
-        say("PASS", "Network ports 8080 / 10110 / 8081 free")
+        say("PASS", "Network ports 8080 / 10110 / 7355 free")
     else:
         say("WARN", "Network ports in use: " + ", ".join(busy),
-            "The receiver may already be running, or another app has the port.\n"
-            "Close the other copy (or reboot) before starting it.")
+            "The receiver (or the splitter on :7355) may already be running, or another\n"
+            "app has the port. Close the other copy (or reboot) before starting it.")
 
 # ---- run --------------------------------------------------------------------
 def main():

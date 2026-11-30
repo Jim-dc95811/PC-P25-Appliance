@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
-Claude McNally's P25 Receiver - single-window launcher.
+Claude McNally's P25 Receiver - single-window launcher (v3.25, voice-free).
 
-Starts the OTA decoder and the map server as WINDOWLESS background processes
-(no black command windows) and shows one small control window. Pick the radio
-input, open the map, and Stop when done. Closing this window stops everything.
+Starts the GPS decoder and the map server as WINDOWLESS background processes
+(no black command windows) and shows one small control window. The decoder reads
+the radio audio from the splitter's feed (127.0.0.1:7355) -- it does NOT open the
+sound card itself (the splitter owns the card). Open the map, Stop when done.
+Closing this window stops everything.
 
 Run by pythonw.exe (no console) from "Start Claude McNally P25 Receiver.bat".
 """
 import os, sys, time, threading, subprocess, webbrowser
 import tkinter as tk
-from tkinter import ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.dirname(HERE)
@@ -27,23 +28,6 @@ def default_maps():
     return m
 
 
-def list_inputs():
-    try:
-        import sounddevice as sd
-        return [(i, d["name"]) for i, d in enumerate(sd.query_devices())
-                if d.get("max_input_channels", 0) > 0]
-    except Exception:
-        return []
-
-
-def default_device(inputs):
-    hints = ("blaster", "sb play", "usb audio", "usb-audio", "usb pnp")
-    for i, name in inputs:
-        if any(h in name.lower() for h in hints):
-            return i
-    return inputs[0][0] if inputs else None
-
-
 class App:
     def __init__(self, root):
         self.root = root
@@ -51,9 +35,9 @@ class App:
         self.srv = None
         os.environ.setdefault("LOOKOUT_MAP_ROOTS", default_maps())
 
-        root.title("Claude McNally's P25 Receiver  v3.23")
+        root.title("Claude McNally's P25 Receiver  v3.25")
         root.configure(bg="#0d141c")
-        root.geometry("460x270")
+        root.geometry("470x250")
         try:
             root.resizable(False, False)
         except Exception:
@@ -63,21 +47,11 @@ class App:
                  font=("Segoe UI", 14, "bold")).pack(pady=(18, 2))
         tk.Label(root, text="Radio → live map  ·  built by Claude McNally",
                  fg="#c9a24b", bg="#0d141c", font=("Segoe UI", 9, "italic")).pack()
-
-        f = tk.Frame(root, bg="#0d141c")
-        f.pack(pady=14)
-        tk.Label(f, text="Radio input:", fg="#cfe0ee", bg="#0d141c").grid(row=0, column=0, padx=5, sticky="e")
-        self.inputs = list_inputs()
-        names = ["%d: %s" % (i, n) for i, n in self.inputs] or ["(no sound inputs found)"]
-        self.combo = ttk.Combobox(f, values=names, state="readonly", width=36)
-        d = default_device(self.inputs)
-        idx = [i for i, _ in self.inputs].index(d) if (d is not None and self.inputs) else 0
-        self.combo.current(idx)
-        self.combo.grid(row=0, column=1, padx=5)
-        self.combo.bind("<<ComboboxSelected>>", lambda e: self.restart_decoder())
+        tk.Label(root, text="Reads the radio audio from the splitter feed (127.0.0.1:7355).",
+                 fg="#9fb3c8", bg="#0d141c", font=("Segoe UI", 9)).pack(pady=(12, 0))
 
         self.status = tk.Label(root, text="starting …", fg="#9fb3c8", bg="#0d141c")
-        self.status.pack(pady=4)
+        self.status.pack(pady=8)
 
         bf = tk.Frame(root, bg="#0d141c")
         bf.pack(pady=10)
@@ -131,27 +105,10 @@ class App:
         except Exception:
             pass
 
-    def cur_device(self):
-        try:
-            return self.inputs[self.combo.current()][0]
-        except Exception:
-            return None
-
     def start(self):
         self.srv = self._spawn("units_kml.py", "map_server_log.txt")
-        self.restart_decoder()
-
-    def restart_decoder(self):
-        if self.dec:
-            try:
-                self.dec.terminate()
-            except Exception:
-                pass
-        args = ["--serve", "--self-gps"]
-        dev = self.cur_device()
-        if dev is not None:
-            args.append("--device=%d" % dev)
-        self.dec = self._spawn("traveler_pc.py", "decoder_log.txt", *args)
+        # The decoder reads the splitter feed (127.0.0.1:7355) -- no sound card, no --device.
+        self.dec = self._spawn("traveler_pc.py", "decoder_log.txt", "--serve", "--self-gps")
         self.status.config(text="running  ·  map at %s" % URL, fg="#9fb3c8")
 
     def _open_browser(self):

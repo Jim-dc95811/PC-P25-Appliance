@@ -1,28 +1,24 @@
 """
-combo_core.py  -  THE COMBO PLATTER engine: one keyed stream, two layers.
+combo_core.py  -  the PC P25 decode engine (voice-free, v3.24).
 
-STORE-AND-FORWARD (v3.23). Two rooms, so the ear never goes deaf:
+GPS-ONLY. One keyed stream, one layer -- position.
 
   ROOM 1 (capture)  -  feed() runs the band-ratio gate on the live audio. It
       captures a WHOLE keyed transmission (onset -> de-key) and, the instant the
       radio un-keys, hands the stored clip to Room 2 and is immediately free for
       the next call. It never does the heavy decode itself.
-  ROOM 2 (decode)   -  a separate thread pulls each stored clip and routes it:
+  ROOM 2 (decode)   -  a separate thread pulls each stored clip and decodes it:
         * a short GPS data burst -> on_report(gga, pp25, t)        [position]
-        * a voice transmission   -> on_speaker(unit_id, tgid, nac) [CURRENT SPEAKER]
-                                 -> on_voice(imbe_frames, spk, t)  [the heard voice]
+        * anything else (voice)  -> ignored here (dsd-fme handles voice)
 
 Because a P25 channel is half-duplex (one radio keys at a time), a key-up is
-EITHER a data burst OR voice, never both -- so a clip is simply GPS-or-voice.
-Voice is decoded WHOLE with the tiling decoder (tracks clock drift across a long
-key-up with no seam drops), so audio replays a beat after de-key but complete.
+EITHER a data burst OR voice, never both. This build decodes only the GPS data
+bursts; a voice key-up is left for dsd-fme, which owns the audio. There is no
+voice decode, no vocoder, and no CURRENT SPEAKER here -- the McNally PC P25 is
+map + MY POSITION, fed from the splitter's audio socket.
 
-The two layers are fused by the unit ID: the voice Link Control source is the
-same ID the GPS plots, so the talking unit lights up on the map where it is.
-
-Sealed engines bolted in, clean plumbing:
-  - GPS decode  = live_core.decode_at (the proven robust acquisition), unchanged.
-  - Voice + speaker = voice_frames.decode_voice_segment_tiled (whole-key-up).
+Sealed engine bolted in, clean plumbing:
+  - GPS decode = live_core.decode_at (the proven robust acquisition), UNCHANGED.
 Nothing here knows about sound cards, audio output, or the GUI -- the same
 engine runs live and in a replay self-test, validated before any hardware.
 """
@@ -32,7 +28,6 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from frontend import c4fm_rx_taps
 from live_core import decode_at, detect_in_segment, split_nmea
-from voice_frames import decode_voice_segment_tiled
 
 # gate tuning (aligned with live_core; a transmission is captured onset->de-key)
 WIN = 1024
@@ -48,11 +43,9 @@ NOISE_EWMA = 0.02
 
 
 class ComboDecoder:
-    def __init__(self, fr0, on_report=None, on_speaker=None, on_voice=None, on_status=None):
+    def __init__(self, fr0, on_report=None, on_status=None):
         self.fr0 = int(fr0)
         self.on_report = on_report or (lambda *a: None)
-        self.on_speaker = on_speaker or (lambda *a: None)
-        self.on_voice = on_voice or (lambda *a: None)
         self.on_status = on_status or (lambda *a: None)
         self.taps = c4fm_rx_taps(self.fr0)
         self.wnd = np.hanning(WIN)
@@ -68,7 +61,6 @@ class ComboDecoder:
         self.trig = RATIO_ABS_MIN
         self.onset_abs = 0
         self.dekey = 0
-        self.last_spk = None
         self.reports = 0
         self.tx = 0
         # Room 2: a decode thread drains stored clips so Room 1 (the gate, run by
@@ -125,7 +117,7 @@ class ComboDecoder:
                 self.segq.put((self.tx, seg))      # hand off -- Room 1 is free again
 
     def _decode_loop(self):
-        """Room 2: drain stored clips and route each. Isolated -- a decode error
+        """Room 2: drain stored clips and decode each. Isolated -- a decode error
         on a malformed clip is logged and skipped, never raised, so one bad clip
         can't take the decoder down."""
         while not self._dead.is_set():
@@ -140,8 +132,10 @@ class ComboDecoder:
             self.segq.task_done()
 
     def _process_segment(self, txn, seg):
-        """One whole stored key-up -> GPS (a data burst) or voice (whole-key-up
-        tiling decode). Half-duplex: a key-up is EITHER a data burst OR voice."""
+        """One whole stored key-up -> GPS position, or nothing. Half-duplex: a
+        key-up is EITHER a data burst OR voice. This build decodes only the GPS
+        data burst; a voice key-up is dsd-fme's job, so we don't decode it here.
+        The GPS acquisition below is unchanged from the combo build."""
         t = time.time()
         onsets = detect_in_segment(seg, self.fr0) or [PREROLL_S]
         for ts in onsets[:3]:
@@ -152,18 +146,8 @@ class ComboDecoder:
                     self.reports += 1
                     self.on_report(gga, pp, t)
                     return
-        # not a GPS burst -> voice; decode the WHOLE key-up (no seam drops)
-        spk, tgid, nac, voice, n = decode_voice_segment_tiled(seg, self.fr0)
-        if n == 0:
-            self.on_status('tx %d: no lock (weak)' % txn)
-            return
-        if spk is not None:
-            self.last_spk = spk
-            self.on_speaker(spk, tgid, nac, t)
-        self.on_voice(voice, spk, t)
-        self.on_status('tx %d: voice %d LDU, speaker %s tg %s nac %s'
-                       % (txn, n, spk, tgid,
-                          ('%03X' % nac) if nac is not None else '?'))
+        # not a GPS burst -> it's voice; dsd-fme handles the audio, nothing to do here.
+        self.on_status('tx %d: no GPS burst (voice -> dsd-fme)' % txn)
 
     def flush(self):
         """Replay/self-test: push any in-progress key-up, then wait for Room 2 to
@@ -176,7 +160,7 @@ class ComboDecoder:
         self.segq.join()
 
 
-# --- replay self-test: prove GPS + CURRENT SPEAKER routing on a recording ----
+# --- replay self-test: prove GPS routing on a recording ----------------------
 def _replay(wavpath):
     import wave
     w = wave.open(wavpath, 'rb'); fr0 = w.getframerate(); nch = w.getnchannels()
@@ -184,14 +168,9 @@ def _replay(wavpath):
     w.close()
     if nch > 1: x = x[::nch]
     def rep(gga, pp, t): print("  GPS      %s   %s" % (gga, pp or ""))
-    def spk(uid, tgid, nac, t):
-        print("  SPEAKER  unit %d talking (tg %s, nac %s)"
-              % (uid, tgid, ('%03X' % nac) if nac is not None else '?'))
-    def voi(frames, s, t): print("           (voice: %d IMBE frames, %.1fs audio)"
-                                 % (len(frames), len(frames) * 0.02))
     def sta(m): pass
-    dec = ComboDecoder(fr0, on_report=rep, on_speaker=spk, on_voice=voi, on_status=sta)
-    print("COMBO replay: %s  (%d Hz, %.1fs)" % (os.path.basename(wavpath), fr0, len(x) / fr0))
+    dec = ComboDecoder(fr0, on_report=rep, on_status=sta)
+    print("GPS replay: %s  (%d Hz, %.1fs)" % (os.path.basename(wavpath), fr0, len(x) / fr0))
     BLK = 2048
     for s in range(0, len(x), BLK):
         dec.feed(x[s:s + BLK])

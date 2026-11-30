@@ -1,70 +1,55 @@
 #!/usr/bin/env python3
 """
-Claude McNally's PC P25 Receiver and GPS Map Plotter ("the McNally")
-  -  decode P25 Tier-1 GPS location AND voice LIVE off the air, on a PC.
+Claude McNally's PC P25 Receiver and GPS Map Plotter ("the McNally") -- v3.25.
+VOICE-FREE build: decode P25 Tier-1 GPS location LIVE off the air, on a PC, and
+plot the fleet on your own offline maps in a browser tab. Voice is dsd-fme's job.
 
-The invention set free of the router: on any PC that can run Python, plug a USB
-sound card into the radio's detector audio and a Garmin USB into the PC, and the
-fleet plots itself on your own offline maps in a browser tab. No box to flash,
-no SSH, no network appliance -- that machinery only exists to get the decode onto
-a locked-down PC. This is the pure form.
+This build does NOT open the sound card. A separate splitter program owns the
+card (in WASAPI exclusive) and serves its audio as raw PCM on a TCP socket
+(127.0.0.1:7355, s16le mono 48 kHz) to any number of readers -- dsd-fme for the
+voice, and THIS decoder for the map. We just read "the arranged audio at the
+arranged spot": connect to that socket, decode each GPS report as it keys up --
+the exact $G?GGA + $PP25,<unit-id> sentence the fleet transmits -- and serve it.
 
-Listens to a radio's DISCRIMINATOR / detector audio on a USB sound card (e.g. a
-Sound Blaster taking the Kenwood NX-700 DEO pin 19, radio set WIDE) and decodes
-each GPS report as it keys up -- the exact $G?GGA + $PP25,<unit-id> sentence the
-fleet transmits -- with no BK base, no SDR, no cooperating gateway. This is the
-live counterpart of the recording decoder: same proven decode core, fed by the
-sound card instead of a WAV file. (The Traveler reads the air live; it does not
-use wave files -- this is that front end.)
+  --serve [PORT]   re-serve every decoded report as a plain NMEA-over-TCP feed on
+                   PORT (default 10110) -- the SAME wire format the BK bridge puts
+                   out, so units_kml reads it unchanged.
+  --self-gps       fold the PC's own Garmin USB (or a serial NMEA puck) fix into
+                   the same feed as the SELF unit "LOOKOUT" (MY POSITION). Needs
+                   --serve; no-op if no GPS is present.
+  --tap HOST[:PORT] read the audio feed from somewhere other than 127.0.0.1:7355.
+  --replay <wav>   decode a recording instead of the live socket (a self-check);
+                   combine with --serve to feed a map.
 
-Run it, pick the sound-card input, and leave it listening. Every GPS report
-prints with a wall-clock time and is appended to a timestamped log in the same
-$GNGGA/$PP25 form as the RNDIS reference feed. Ctrl+C to stop.
-
-  --serve [PORT]   also re-serve every decoded report as a plain NMEA-over-TCP
-                   feed on PORT (default 10110) -- the SAME wire format the BK
-                   bridge puts out, so the Traveler's units_kml reads it
-                   unchanged. This makes the decoder a drop-in replacement for
-                   the BK RNDIS input: the Universal Traveler.
-  --self-gps       fold the PC's own Garmin USB fix into the same feed as the
-                   SELF unit "LOOKOUT" (MY POSITION) -- the you-are-here dot.
-                   Needs --serve; no-op if no Garmin is present.
-  --replay <wav>   run the identical streaming path on a recording (no sound
-                   card) -- a self-check; combine with --serve to feed a map.
-
-Needs: numpy, scipy, sounddevice (the .bat installs them). 48 kHz mono capture,
-Windows audio 'enhancements' OFF. Read-only throughout -- a radio is never
+Needs: numpy, scipy (the .bat installs them). No sound-card library -- the
+splitter does all audio capture. Read-only throughout -- a radio is never
 transmitted to or altered.
 """
-import sys, os, time, queue, threading, socket, subprocess
+import sys, os, time, threading, socket
 from datetime import datetime, timezone
 import numpy as np
 
 # When the launcher redirects our output to decoder_log.txt, Windows block-buffers
-# stdout -- so status lines (incl. "audio capture: EXCLUSIVE/shared mode") never reach
-# the log until the buffer fills. Make stdout/stderr line-buffered so the log is live.
+# stdout -- so status lines never reach the log until the buffer fills. Make
+# stdout/stderr line-buffered so the log is live.
 for _s in (sys.stdout, sys.stderr):
     try: _s.reconfigure(line_buffering=True)
     except Exception: pass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from combo_core import ComboDecoder      # GPS + CURRENT SPEAKER + voice, one stream
-import imbe_decode                       # pure-Python IMBE voice -> PCM (no binary)
-from voice_ws import VoiceWS             # stream decoded PCM to the map's Listen button
+from combo_core import ComboDecoder      # GPS-only decode engine (voice removed)
 
-VERSION = "3.23"                   # McNally receiver -- store-and-forward voice (whole key-up, no seam drops)
-RATE = 48000                      # ask the card for 48 kHz mono (integer 10 sps)
-BLOCK = 2048                      # callback block size
-DEV_HINTS = ("blaster", "sb play", "usb audio", "usb-audio", "usb pnp", "line (")
+VERSION = "3.25"                  # McNally PC P25 -- voice-free; reads the splitter's audio socket
+RATE = 48000                      # the splitter serves 48 kHz mono; decode at 48 kHz
+BLOCK = 2048                      # replay block size
 SERVE_PORT = 10110                # standard NMEA-0183-over-TCP port (same as bk_bridge)
 LINK_EVERY_S = 5.0                # $PLKT,LINK,UP heartbeat cadence (matches bk_bridge)
 SELF_ID = "LOOKOUT"               # map.html centers/colors this id as "MY POSITION"
 SELF_EVERY_S = 1.5                # throttle self-position broadcasts
 GPS_STALL_S = 15.0                # no self-GPS fix this long -> MY POSITION GPS is lost (alarm)
-VOICE_MAX_BAD_FRAC = 0.55         # Rule #1: mute a key-up if more than this fraction of its
-                                  # voice frames decoded bad (too weak to hear cleanly). Tunable.
-QUEUE_BACKLOG_S = 60.0            # cap the capture queue at this many seconds of audio backlog
+TAP_HOST = "127.0.0.1"            # the splitter's PCM socket -- "the arranged spot"
+TAP_PORT = 7355                   # s16le mono 48k, served to every reader
 
 
 # ---------------------------------------------------------------------------
@@ -83,7 +68,7 @@ class NmeaServer:
         self.clients = set()
         self.lock = threading.Lock()
         self.stop = threading.Event()
-        self.audio_ok = None          # True/False once the capture loop reports; None = not yet (startup grace)
+        self.audio_ok = None          # True/False once the feed loop reports; None = not yet (startup grace)
         self.gps_active = False       # True once a self-GPS reader is running (--self-gps)
         self.gps_last_fix = 0.0       # monotonic time of the last good self-GPS fix
 
@@ -128,8 +113,8 @@ class NmeaServer:
     def _heartbeat(self):
         while not self.stop.is_set():
             self.broadcast(_nmea_mk("PLKT,LINK,UP"))
-            # Sound-card health: UP while audio flows, DOWN when the card is lost. None
-            # until the first capture, so the map arms that alarm only after it has seen UP.
+            # Audio-feed health: UP while the splitter feed flows, DOWN when it's lost. None
+            # until the first connection, so the map arms that alarm only after it has seen UP.
             if self.audio_ok is not None:
                 self.broadcast(_nmea_mk("PLKT,AUDIO,%s" % ("UP" if self.audio_ok else "DOWN")))
             # Self-GPS health: only once a reader is running AND it has produced a fix, so a
@@ -266,132 +251,21 @@ def _make_logger():
     return lf, logpath
 
 
-# --- compiled IMBE voice decoder (mbelib) ------------------------------------
-# The pure-Python decoder (imbe_decode) runs ~0.3x realtime on a fast CPU, which
-# is ~1x on the tablet -- far too slow when a whole stored key-up has to be
-# vocoded at once. The compiled mbelib engine (imbe_ota.exe, built once from
-# voice_build/) does the SAME decode ~13x faster (~50x realtime), so a 10 s clip
-# vocodes in ~0.2 s and the finished audio is handed straight to the browser.
-# imbe_ota reads 184-byte (8x23) imbe_fr frames on stdin, writes 16-bit/8kHz PCM
-# on stdout, prints "QUALITY <total> <bad>" on stderr (bad = the Rule #1 count).
-_IMBE_OTA = None
-for _nm in ("imbe_ota.exe", "imbe_ota"):
-    _cand = os.path.join(HERE, _nm)
-    if os.path.exists(_cand):
-        _IMBE_OTA = _cand; break
-_ota_warned = [False]
-_NOWIN = 0x08000000 if os.name == "nt" else 0   # CREATE_NO_WINDOW: no console flash
+def _make_combo(rate, server, on_report, on_status):
+    """ComboDecoder wired for the voice-free PC P25: GPS reports only.
+      GPS report -> on_report (serves :10110 / logs)
+    No speaker, no voice -- dsd-fme owns the audio."""
+    return ComboDecoder(rate, on_report=on_report, on_status=on_status)
 
 
-def _frames_to_bytes(frames):
-    b = bytearray()
-    for fr in frames:
-        for r in range(8):
-            row = fr[r]
-            for c in range(23):
-                b.append(1 if (c < len(row) and row[c]) else 0)
-    return bytes(b)
-
-
-def _vocode(frames):
-    """(pcm int16 @8kHz, bad_frac) for a whole stored key-up. Uses the compiled
-    mbelib engine when present (real-time); falls back LOUDLY to the slow
-    pure-Python decoder if imbe_ota(.exe) is missing, so voice still works
-    (a long transmission will just lag until the engine is built)."""
-    if _IMBE_OTA:
-        try:
-            r = subprocess.run([_IMBE_OTA], input=_frames_to_bytes(frames),
-                               capture_output=True, creationflags=_NOWIN)
-            pcm = np.frombuffer(r.stdout, dtype="<i2")
-            bad = 1.0
-            for ln in r.stderr.decode("ascii", "replace").splitlines():
-                if ln.startswith("QUALITY"):
-                    _, t, bd = ln.split(); t = int(t)
-                    bad = (int(bd) / t) if t else 1.0
-            return pcm, bad
-        except Exception as e:
-            print("   !! imbe_ota failed (%s) - Python vocoder this time" % e)
-    if not _ota_warned[0]:
-        _ota_warned[0] = True
-        print("   !! imbe_ota(.exe) not in System Files -- using the SLOW Python vocoder;")
-        print("      long voice transmissions will lag. Build the fast engine once with")
-        print("      voice_build\\Build imbe_ota.bat  (needs gcc / MinGW-w64).")
-    pcm, bad = imbe_decode.decode_transmission(frames, uvquality=3, seed=1)
-    return np.asarray(pcm, dtype="<i2"), bad
-
-
-def _make_combo(rate, server, vws, on_report, on_status):
-    """Build a ComboDecoder wired to the three product outputs:
-      GPS report  -> on_report (serves :10110 / logs, caller's callback)
-      speaker     -> $PLKT,SPEAKER,<id>,<tgid> (+ $PLKT,NAC,<hex>) on :10110
-                     so the map rings the talker and shows talkgroup + NAC
-      voice       -> C mbelib vocode -> PCM -> the browser Listen stream
-    (a key-up is one independent talk, decoded whole by store-and-forward)."""
-    def on_speaker(uid, tgid, nac, t):
-        if server:
-            if nac is not None:
-                # system NAC (hex) on its own sentence -- persists, independent of the talker
-                server.broadcast(_nmea_mk("PLKT,NAC,%03X" % nac))
-            server.broadcast(_nmea_mk("PLKT,SPEAKER,%s,%s" % (uid, tgid if tgid is not None else "")))
-        on_status("CURRENT SPEAKER: unit %s (tg %s, nac %s)"
-                  % (uid, tgid, ('%03X' % nac) if nac is not None else '?'))
-
-    # Voice output.  on_voice fires on combo_core's DECODE thread (Room 2), which
-    # has already handed capture (Room 1) back to listening -- so it is safe to do
-    # the work right here: vocode the WHOLE stored key-up (the fast C engine,
-    # ~0.2 s for a 10 s clip), quality-gate it (Rule #1), and push it to the
-    # browser as ONE contiguous PCM blob. The browser's Web Audio playhead plays
-    # it out gaplessly over its real duration -- there is only one clip, so there
-    # is nothing to meter (the old parking pump is gone).
-    def on_voice(frames, spk, t):
-        if not frames:
-            return
-        dur = len(frames) * 0.02
-        try:
-            pcm, bad_frac = _vocode(frames)
-        except Exception as e:
-            on_status("voice decode error: %s" % e); return
-        if bad_frac > VOICE_MAX_BAD_FRAC:
-            # Rule #1: too poor to be worth hearing -- stay silent, don't play warble.
-            on_status("voice too weak -- muted (%.0f%% bad frames, %.1fs)" % (bad_frac * 100, dur))
-            return
-        if vws is not None:
-            vws.push(pcm.astype("<i2").tobytes())      # one clip; the browser schedules it
-            on_status("voice: %d frames (%.1fs, %.0f%% clean) -> played"
-                      % (len(frames), dur, (1 - bad_frac) * 100))
-        if server:
-            # fade the talker ring a little after this clip's audio finishes
-            def _clear():
-                server.broadcast(_nmea_mk("PLKT,SPEAKER,-"))
-            threading.Timer(dur + 0.4, _clear).start()
-
-    return ComboDecoder(rate, on_report=on_report, on_speaker=on_speaker,
-                        on_voice=on_voice, on_status=on_status)
-
-
-def run_live(server, vws=None):
-    try:
-        import sounddevice as sd
-    except Exception as e:
-        print("Could not load sounddevice (%s)." % e)
-        print("The .bat installs it; if you ran the .py directly: pip install sounddevice")
-        sys.exit(1)
-
-    forced = None
-    for a in sys.argv[1:]:
-        if a.startswith("--device="): forced = int(a.split("=", 1)[1])
-    dev, name = pick_device(sd, forced)
-
-    rate = RATE
-    try:
-        sd.check_input_settings(device=dev, channels=1, samplerate=RATE, dtype="float32")
-    except Exception:
-        rate = int(sd.query_devices(dev)["default_samplerate"])
-        print("Note: device won't do 48 kHz; using its %d Hz." % rate)
-
+def run_socket(server, host=TAP_HOST, port=TAP_PORT):
+    """Voice-free PC P25: read the splitter's PCM feed (s16le mono 48k) from the
+    socket and decode GPS from it. The PC P25 never opens the sound card -- the
+    splitter owns the card and serves the audio here. Reconnects if the feed drops
+    or hasn't started yet."""
     lf, logpath = _make_logger()
-    lf.write("# P25 OTA GPS live decode  started %s  device='%s' %d Hz\n"
-             % (datetime.now().isoformat(timespec="milliseconds"), name, rate))
+    lf.write("# P25 OTA GPS live decode (audio socket %s:%d)  started %s\n"
+             % (host, port, datetime.now().isoformat(timespec="milliseconds")))
     state = {"n": 0}
 
     def on_report(gga, pp, t_wall):
@@ -405,140 +279,65 @@ def run_live(server, vws=None):
             server.broadcast(gga)
             if pp: server.broadcast(pp)
 
-    dec = _make_combo(rate, server, vws, on_report, lambda m: print("   .. %s" % m))
+    dec = _make_combo(RATE, server, on_report, lambda m: print("   .. %s" % m))
 
-    # Bounded capture queue: ~QUEUE_BACKLOG_S of audio. A pure-Python voice decode of a
-    # long key-up can briefly run behind real time; the queue absorbs that and the worker
-    # catches up after. If the decoder ever falls a full minute behind (pathological
-    # continuous traffic), the OLDEST block is dropped so memory can never grow without
-    # bound -- counted and reported, because a drop means some audio was lost under load.
-    qmax = max(64, int(QUEUE_BACKLOG_S * rate / 480))   # WASAPI exclusive hands small (~10 ms) blocks
-    q = queue.Queue(maxsize=qmax)
-    drops = {"n": 0}
-    last_audio = {"t": time.time()}   # refreshed every callback; the watchdog reads it
-    AUDIO_STALL_S = 12.0              # healthy capture delivers blocks constantly (open-squelch hiss)
-    def cb(indata, frames, tinfo, status):
-        # realtime audio callback: never block. Exclusive mode delivers native int16;
-        # normalize to float [-1,1]. On a full queue, drop the oldest block.
-        last_audio["t"] = time.time()   # proof the stream is alive (silent-stream watchdog)
-        mono = indata[:, 0]
-        if mono.dtype == np.int16:
-            mono = mono.astype(np.float32) * (1.0 / 32768.0)
-        else:
-            mono = mono.copy()
-        try:
-            q.put_nowait(mono)
-        except queue.Full:
-            try: q.get_nowait()
-            except queue.Empty: pass
-            try: q.put_nowait(mono)
-            except queue.Full: pass
-            drops["n"] += 1
-
-    print("Claude McNally's P25 Receiver (OTA decode) v%s" % VERSION)
-    print("listening on: %s  (%d Hz mono)" % (name, rate))
+    print("Claude McNally's PC P25 Receiver (OTA decode) v%s" % VERSION)
+    print("reading the audio feed at tcp %s:%d  (the splitter serves it)" % (host, port))
     print("log: %s" % os.path.abspath(logpath))
-    print("waiting for GPS bursts ... (Ctrl+C to stop)")
-    print("   .. audio self-healing: on (USB re-scan + silent-stream watchdog)\n")
+    print("waiting for GPS bursts ... (Ctrl+C to stop)\n")
 
     stop = threading.Event()
-    def worker():
-        last = time.time()
-        while not stop.is_set():
-            try: blk = q.get(timeout=0.5)
-            except queue.Empty: blk = None
-            if blk is not None:
-                try:
-                    dec.feed(blk)            # per-block isolation: a bad block never kills the worker
-                except Exception as e:
-                    print("   .. decode hiccup (%s) - skipped, still listening" % e)
-            if time.time() - last > 30:
-                last = time.time()
-                extra = ("  [%d blocks dropped under load]" % drops["n"]) if drops["n"] else ""
-                print("   .. listening (%d report%s so far)%s"
-                      % (state["n"], "" if state["n"] == 1 else "s", extra))
-    th = threading.Thread(target=worker, daemon=True); th.start()
-
-    # WASAPI EXCLUSIVE capture: the app owns the card's raw native stream, bypassing the
-    # Windows audio engine (level/mixer/resampler) -- so the feed can't be re-leveled or
-    # varnished by Windows. Falls back to shared mode cleanly if exclusive can't be had.
-    def _open_capture():
-        # exclusive does no resampling AND no buffer re-blocking: the client buffer must
-        # match the device's hardware-aligned period, so pass blocksize=0 (let WASAPI pick
-        # the aligned size) -- a forced size (e.g. 2048) fails exclusive init with
-        # AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED and silently drops to shared. Also try mono
-        # then stereo (a USB mic may only expose 2ch in exclusive). cb handles any length.
-        last = None
-        for ch in (1, 2):
-            try:
-                es = sd.WasapiSettings(exclusive=True)
-                s = sd.InputStream(device=dev, channels=ch, samplerate=rate, blocksize=0,
-                                   dtype="int16", callback=cb, extra_settings=es)
-                return s, "EXCLUSIVE %dch" % ch
-            except Exception as ee:
-                last = ee
-        print("   .. exclusive mode unavailable (%s); using shared mode." % last)
-        print("      Tick 'Allow applications to take exclusive control' on this input's")
-        print("      Advanced tab in Windows Sound settings, then restart.")
-        s = sd.InputStream(device=dev, channels=1, samplerate=rate, blocksize=0,
-                           dtype="float32", callback=cb)
-        return s, "shared"
-
-    # Capture WITH self-healing recovery. Two failure modes are handled so a USB blip
-    # never takes the box down:
-    #  (a) the stream ERRORS (card yanked / re-enumerated -> -9996). PortAudio builds its
-    #      device list once at init, so a re-enumerated USB card stays invalid (and a
-    #      re-query returns the same stale list) until PortAudio is re-initialized. We do
-    #      sd._terminate()+_initialize() to force a fresh bus scan, then re-find the card by
-    #      name. (Without the re-init the stream just reopened against the stale list and
-    #      looped on -9996 forever.)
-    #  (b) the stream goes SILENT (open but no callback for AUDIO_STALL_S). Healthy capture
-    #      delivers blocks constantly (open-squelch hiss), so a gap means a dead stream --
-    #      close and reopen. Decoder, map and feed all stay up throughout.
-    rescan = False
+    last_status = {"t": time.time()}
+    rem = b""   # leftover odd byte carried between reads (16-bit samples)
     try:
         while not stop.is_set():
-            if rescan:
-                try: sd._terminate(); sd._initialize()   # re-scan the bus (device list is cached at init)
-                except Exception: pass
-                nd = _auto_device(sd, None) or _auto_device(sd, forced)
-                if nd is not None:
-                    dev, name = nd
-                    print("   .. re-scanned; input: %s" % name)
-                rescan = False
             try:
-                stream, capmode = _open_capture()
-                last_audio["t"] = time.time()
-                with stream:
-                    print("   .. audio capture: %s mode" % capmode)
-                    while not stop.is_set():
-                        time.sleep(0.25)
-                        silent = time.time() - last_audio["t"] > AUDIO_STALL_S
-                        if server is not None:
-                            server.audio_ok = not silent     # feeds the SOUND CARD LOST alarm
-                        if silent:
-                            print("   .. audio stream went silent (%ds); reopening ..." % int(AUDIO_STALL_S))
-                            rescan = True
-                            break
-            except KeyboardInterrupt:
-                raise
+                s = socket.create_connection((host, port), timeout=5)
             except Exception as e:
-                print("   .. sound card lost or unreadable (%s); re-scanning in 3s ..." % e)
-                if server is not None:
-                    server.audio_ok = False                  # SOUND CARD LOST
-                rescan = True
-                time.sleep(3.0)
+                if server is not None: server.audio_ok = False
+                print("   .. waiting for the audio feed on %s:%d (%s) ..." % (host, port, e))
+                time.sleep(3.0); continue
+            print("   .. connected to the audio feed  (%s:%d)" % (host, port))
+            if server is not None: server.audio_ok = True
+            s.settimeout(1.0)
+            try:
+                while not stop.is_set():
+                    try:
+                        b = s.recv(16384)
+                    except socket.timeout:
+                        continue
+                    if not b:
+                        break                 # feed closed by the splitter
+                    rem += b
+                    n = len(rem) // 2
+                    if n:
+                        a = np.frombuffer(rem[:n * 2], dtype="<i2").astype(np.float32) * (1.0 / 32768.0)
+                        rem = rem[n * 2:]
+                        try:
+                            dec.feed(a)       # per-block isolation: a bad block never kills the loop
+                        except Exception as e:
+                            print("   .. decode hiccup (%s) - skipped, still listening" % e)
+                    if time.time() - last_status["t"] > 30:
+                        last_status["t"] = time.time()
+                        print("   .. listening (%d report%s so far)"
+                              % (state["n"], "" if state["n"] == 1 else "s"))
+            finally:
+                try: s.close()
+                except Exception: pass
+            if server is not None: server.audio_ok = False
+            print("   .. audio feed closed; reconnecting ...")
+            time.sleep(1.0)
     except KeyboardInterrupt:
         print("\nstopping ...")
     finally:
-        stop.set(); th.join(timeout=2)
+        stop.set()
         try: lf.close()
         except Exception: pass
         print("stopped. %d report%s decoded. log: %s"
               % (state["n"], "" if state["n"] == 1 else "s", os.path.abspath(logpath)))
 
 
-def run_replay(wavpath, server, vws=None):
+def run_replay(wavpath, server):
     import wave
     w = wave.open(wavpath, "rb"); rate = w.getframerate(); nch = w.getnchannels()
     x = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(float) / 32768.0
@@ -556,8 +355,8 @@ def run_replay(wavpath, server, vws=None):
         if server:
             server.broadcast(gga)
             if pp: server.broadcast(pp)
-    dec = _make_combo(rate, server, vws, on_report, lambda m: print("   .. %s" % m))
-    print("Claude McNally's P25 Receiver (OTA decode) v%s  --  REPLAY mode" % VERSION)
+    dec = _make_combo(rate, server, on_report, lambda m: print("   .. %s" % m))
+    print("Claude McNally's PC P25 Receiver (OTA decode) v%s  --  REPLAY mode" % VERSION)
     print("file: %s  (%d Hz, %.1fs)\n" % (os.path.basename(wavpath), rate, len(x) / rate))
     if server: time.sleep(2.0)          # let a viewer connect before we broadcast
     for s in range(0, len(x), BLOCK):
@@ -573,93 +372,10 @@ def run_replay(wavpath, server, vws=None):
             print("\nstopping ...")
 
 
-def _wasapi_hostapi(sd):
-    """Index of the WASAPI host API, or None. WASAPI exclusive only engages on a
-    card's WASAPI entry -- the same card also enumerates under MME / DirectSound /
-    WDM-KS, and those copies (lower indices) silently fall back to shared, where the
-    Windows level slider scales the capture (turned to 100% it clips and kills decode)."""
-    try:
-        for i, a in enumerate(sd.query_hostapis()):
-            if "wasapi" in a["name"].lower():
-                return i
-    except Exception:
-        pass
-    return None
-
-
-def _ranked_inputs(sd, devs):
-    """All input devices, the WASAPI copies first so exclusive mode can engage."""
-    wa = _wasapi_hostapi(sd)
-    ins = [(i, d) for i, d in enumerate(devs) if d.get("max_input_channels", 0) > 0]
-    ins.sort(key=lambda t: 0 if t[1].get("hostapi") == wa else 1)
-    return ins
-
-
-def _norm(s):
-    return "".join(c for c in (s or "").lower() if c.isalnum())
-
-
-def _resolve_wasapi(sd, idx, name):
-    """Return the card's WASAPI input entry for (idx, name) -- exclusive only engages
-    there. The chosen device is often the MME / DirectSound / WDM-KS copy (the launcher's
-    --device default is the MME one), and WasapiSettings on a non-WASAPI device fails with
-    -9984. MME also truncates names to 31 chars, so match on a normalized alnum prefix."""
-    try:
-        apis = sd.query_hostapis(); devs = sd.query_devices()
-    except Exception:
-        return idx, name
-    wa = next((i for i, a in enumerate(apis) if "wasapi" in a["name"].lower()), None)
-    if wa is None or idx is None or devs[idx].get("hostapi") == wa:
-        return idx, name                          # already WASAPI, or no WASAPI host api
-    tgt = _norm(name)
-    for i, d in enumerate(devs):
-        if d.get("hostapi") == wa and d.get("max_input_channels", 0) > 0:
-            n = _norm(d["name"])
-            if n and (n.startswith(tgt) or tgt.startswith(n)):
-                return i, d["name"]               # the WASAPI twin of the same card
-    return idx, name                              # no WASAPI twin found; keep the pick
-
-
-def _auto_device(sd, forced=None):
-    """Find the radio's input WITHOUT prompting -- for silent reconnects. Prefers the
-    forced index, else the WASAPI copy of the first name-hint match, else None."""
-    try:
-        devs = sd.query_devices()
-    except Exception:
-        return None
-    ins = _ranked_inputs(sd, devs)
-    if forced is not None:
-        for i, d in ins:
-            if i == forced:
-                return _resolve_wasapi(sd, forced, d["name"])
-    for i, d in ins:
-        if any(h in d["name"].lower() for h in DEV_HINTS):
-            return _resolve_wasapi(sd, i, d["name"])
-    return None
-
-
-def pick_device(sd, forced=None):
-    devs = sd.query_devices()
-    ins = _ranked_inputs(sd, devs)      # WASAPI entries first -> exclusive can engage
-    if forced is not None:
-        return _resolve_wasapi(sd, forced, devs[forced]["name"])
-    for i, d in ins:
-        if any(h in d["name"].lower() for h in DEV_HINTS):
-            return _resolve_wasapi(sd, i, d["name"])
-    print("\nAvailable sound-card inputs:")
-    for i, d in ins:
-        print("  [%d] %s  (%d ch, %d Hz)" % (i, d["name"], d["max_input_channels"], int(d["default_samplerate"])))
-    while True:
-        s = input("Enter the number of the input the radio is wired to: ").strip()
-        if s.isdigit() and int(s) in [i for i, _ in ins]:
-            return _resolve_wasapi(sd, int(s), devs[int(s)]["name"])
-        print("  not a listed input number; try again.")
-
-
 def _badge():
     print("=" * 60)
     print("  Claude McNally's PC P25 Receiver & GPS Map Plotter   v%s" % VERSION)
-    print("  P25 location & voice, off the air . your own offline maps . no cloud")
+    print("  P25 location, off the air . your own offline maps . no cloud")
     print("  an original, built by Claude McNally  -  'the McNally'")
     print("=" * 60)
 
@@ -673,10 +389,9 @@ def main():
         i = args.index("--serve")
         if i + 1 < len(args) and args[i + 1].isdigit():
             port = int(args[i + 1])
-    server = None; vws = None
+    server = None
     if serve:
         server = NmeaServer(port); server.start()
-        vws = VoiceWS().start()          # decoded voice -> the map's Listen button
         if "--self-gps" in args:
             hint = None                       # optional --gps-serial COMx[:baud] override
             if "--gps-serial" in args:
@@ -684,6 +399,14 @@ def main():
                 if j + 1 < len(args):
                     hint = args[j + 1]
             threading.Thread(target=_self_gps_loop, args=(server, hint), daemon=True).start()
+    # optional --tap HOST[:PORT] override for the audio feed (default 127.0.0.1:7355)
+    thost, tport = TAP_HOST, TAP_PORT
+    if "--tap" in args:
+        k = args.index("--tap")
+        if k + 1 < len(args):
+            hp = args[k + 1].split(":")
+            thost = hp[0] or TAP_HOST
+            if len(hp) > 1 and hp[1].isdigit(): tport = int(hp[1])
     # replay if a wav was given (--replay <wav> or a bare .wav arg)
     wav = None
     for i, a in enumerate(args):
@@ -692,8 +415,8 @@ def main():
     if wav:
         if not os.path.isfile(wav):
             print("File not found: %s" % wav); sys.exit(1)
-        return run_replay(wav, server, vws)
-    return run_live(server, vws)
+        return run_replay(wav, server)
+    return run_socket(server, thost, tport)
 
 
 if __name__ == "__main__":

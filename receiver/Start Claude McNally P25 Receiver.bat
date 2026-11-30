@@ -1,12 +1,74 @@
 @echo off
 cd /d "%~dp0"
+title Claude McNally P25 Receiver v3.25
+echo ============================================================
+echo   CLAUDE McNALLY'S P25 RECEIVER  v3.25  -  one grand install
+echo   Splitter grabs the radio sound card, the map reads it for
+echo   GPS, and dsd-fme reads it for voice.  All in this folder.
+echo ============================================================
+echo.
 set "PYEXE=py -3"
 where py >nul 2>nul || set "PYEXE=python"
-rem First run only: install the helpers (this is the one time a window shows).
-%PYEXE% -c "import numpy, scipy, sounddevice, serial" 2>nul || (echo Setting up Claude McNally's P25 Receiver ^(one-time install^) ... && %PYEXE% -m pip install numpy scipy sounddevice pyserial)
+
+rem One-time only: the receiver's libraries. (The splitter installs its own,
+rem sounddevice + numpy, from its Start Splitter.bat.)
+%PYEXE% -c "import numpy, scipy, serial" 2>nul || (echo Setting up Claude McNally's P25 Receiver ^(one-time install^) ... && %PYEXE% -m pip install numpy scipy pyserial)
 if not exist "%~dp0Maps" mkdir "%~dp0Maps"
-rem Launch the control window with pythonw so NO black command windows appear.
+
+REM --- 1) SPLITTER FIRST: grabs the card (exclusive), serves PCM on 127.0.0.1:7355 ---
+netstat -an | findstr "127.0.0.1:7355" | findstr LISTENING >nul
+if not errorlevel 1 goto haveSplit
+echo Starting the audio splitter (grabs the radio sound card)...
+start "P25 Audio Splitter" /MIN /D "%~dp0P25 Voice Receiver\System Files" "Start Splitter.bat"
+echo Waiting for the splitter to come up on 127.0.0.1:7355 ...
+set /a tries=0
+:waitloop
+set /a tries+=1
+if %tries% gtr 40 goto nosplit
+timeout /t 1 /nobreak >nul
+netstat -an | findstr "127.0.0.1:7355" | findstr LISTENING >nul
+if errorlevel 1 goto waitloop
+:haveSplit
+echo Splitter is up on 127.0.0.1:7355.
+
+REM --- 2) RECEIVER: the map + MY POSITION, reads 7355. No black windows. ---
 set "PYWEXE=pythonw"
 where pythonw >nul 2>nul || set "PYWEXE=%PYEXE%"
+echo Starting the map receiver...
 start "Claude McNally's P25 Receiver" %PYWEXE% "System Files\traveler_launch.pyw"
-exit /b
+
+REM --- 3) dsd-fme LAST, on a delay so the three don't slam the CPU at boot ---
+echo Giving the box a moment, then starting dsd-fme (voice)...
+timeout /t 8 /nobreak >nul
+set "DSD="
+if exist "%~dp0P25 Voice Receiver\dsd-fme-portable\start-dsd-fme.bat" set "DSD=%~dp0P25 Voice Receiver\dsd-fme-portable"
+if not defined DSD if exist "C:\Dump\dsd-fme-portable\start-dsd-fme.bat" set "DSD=C:\Dump\dsd-fme-portable"
+if not defined DSD goto nodsd
+echo Starting dsd-fme (decodes and plays the voice)...
+start "DSD-FME Voice" /D "%DSD%" "start-dsd-fme.bat"
+
+echo.
+echo ------------------------------------------------------------
+echo  All three are up: splitter + map receiver + dsd-fme voice.
+echo  The map control window is open; key your radio to hear voice.
+echo  You can close THIS window.
+echo ------------------------------------------------------------
+exit /b 0
+
+:nosplit
+echo.
+echo *** Could not reach the splitter on 127.0.0.1:7355 after 40 seconds. ***
+echo Look at the "P25 Audio Splitter" window for the error
+echo (usually Python not installed, or the radio sound card not found).
+echo.
+pause
+exit /b 1
+
+:nodsd
+echo.
+echo *** Could not find dsd-fme. ***
+echo Expected the "dsd-fme-portable" folder at:
+echo   "%~dp0P25 Voice Receiver\dsd-fme-portable"
+echo.
+pause
+exit /b 1
