@@ -29,6 +29,7 @@ This repo is the source / project page; the Drive folder is the download.
 
 - **`receiver/`** — the sealed receiver (the shared engine). Identical to the lite install's package.
 - **`appliance/`** — the appliance layer: Wi-Fi bring-up, autostart, hardening, self-healing. See `appliance/README.md`.
+- **`dispatch/`** — the **Dispatch QR Broadcaster**: a single self-contained HTML file that lets a dispatcher send one destination to every unit's offline map through a Teams screen-share. Includes its user guide. See `dispatch/README.md`.
 - **`docs/`** — *Running It as an Appliance* (the hardening doctrine) and a *Software & Security Assessment* for an IT/security review.
 
 ## Maps

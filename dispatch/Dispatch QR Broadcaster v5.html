@@ -1,0 +1,256 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dispatch QR Broadcaster</title>
+<style>
+  :root{--navy:#0b1728;--panel:#13263d;--ink:#eaf1f8;--muted:#9db6d0;--gold:#e3b23c;--teal:#2bb3c0;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--navy);color:var(--ink);font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  /* control bar */
+  #bar{background:var(--panel);border-bottom:1px solid rgba(157,182,208,.2);padding:12px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  #bar label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;display:block;margin-bottom:3px}
+  #bar input{background:#0a1522;border:1px solid #2b4057;border-radius:8px;color:#fff;font-size:17px;padding:9px 12px;font-family:inherit}
+  #coord{width:320px;font-family:ui-monospace,Consolas,monospace}
+  #name{width:200px}
+  .fld{display:flex;flex-direction:column}
+  #bar .hint{font-size:12.5px;color:var(--muted);max-width:280px;line-height:1.3}
+  #paste{align-self:flex-end;background:var(--teal);border:none;color:#06222a;font-size:16px;font-weight:800;padding:11px 20px;border-radius:9px;cursor:pointer;white-space:nowrap}
+  #paste:hover{filter:brightness(1.08)}
+  /* stage */
+  #stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center;min-height:0}
+  #dest{font-size:clamp(26px,5vh,54px);font-weight:800;color:#fff;letter-spacing:.3px;line-height:1.1;margin-bottom:10px;min-height:1.1em}
+  #dest .tag{color:var(--gold)}
+  #card{background:#fff;border-radius:18px;padding:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+  #card svg{display:block;width:min(52vh,52vw);height:min(52vh,52vw)}
+  #meta{margin-top:14px;color:var(--muted);font-size:clamp(15px,2.3vh,22px)}
+  #meta .co{font-family:ui-monospace,Consolas,monospace;color:#cfe0f0}
+  #meta .ts{color:#7e97b2;font-size:.82em}
+  #caption{margin-top:12px;font-size:clamp(14px,2vh,20px);color:var(--teal);font-weight:600}
+  #empty{color:var(--muted);font-size:22px;max-width:560px;line-height:1.5}
+  #empty b{color:#fff}
+  #err{color:#ff8a8a;font-size:16px;margin-top:8px;min-height:1.2em}
+  /* new-destination flash */
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(227,178,60,.9),0 14px 40px rgba(0,0,0,.45)}100%{box-shadow:0 0 0 26px rgba(227,178,60,0),0 14px 40px rgba(0,0,0,.45)}}
+  #card.flash{animation:flash .9s ease-out 1}
+</style></head>
+<body>
+  <div id="bar">
+    <div class="fld"><label for="coord">Coordinate</label><input id="coord" placeholder="30.398317, -81.929422" autocomplete="off" spellcheck="false" autofocus></div>
+    <button id="paste" title="Fill from the clipboard — no typing">&#128203; Paste coordinate</button>
+    <div class="fld"><label for="name">Address (optional)</label><input id="name" maxlength="30" placeholder="Ingle, FL 32009" autocomplete="off" spellcheck="false"></div>
+    <div class="hint">Right-click the spot in Google Maps &rarr; copy the coordinate &rarr; press <b>Ctrl+V</b> (or click <b>Paste coordinate</b>). The QR updates on its own. Share this tab in Teams.</div>
+  </div>
+
+  <div id="stage">
+    <div id="dest"></div>
+    <div id="card"><div id="empty">Paste a destination coordinate above.<br>A <b>QR code</b> will appear here for the crews to scan.</div></div>
+    <div id="meta"></div>
+    <div id="caption"></div>
+    <div id="err"></div>
+  </div>
+
+<script>
+/* ============================================================
+   QR encoder — ported verbatim from the appliance's proven
+   qr_svg.py (byte mode, versions 1-4, EC level M stepping to L,
+   single data block). No library, no internet.
+   ============================================================ */
+var CONFIGS = [
+  /* v, SIZE, ECC, DATACW, ALIGN, ECFMT */
+  [1,21,10,16,null,0],
+  [2,25,16,28,18,0],
+  [3,29,26,44,22,0],
+  [3,29,15,55,22,1],
+  [4,33,20,80,26,1]
+];
+var MAX_BYTES = 78;
+
+/* GF(256) */
+var _exp = new Array(512).fill(0), _log = new Array(256).fill(0);
+(function(){ var x=1; for(var i=0;i<255;i++){ _exp[i]=x; _log[x]=i; x<<=1; if(x&0x100) x^=0x11d; } for(var j=255;j<512;j++) _exp[j]=_exp[j-255]; })();
+function _gmul(a,b){ if(a===0||b===0) return 0; return _exp[_log[a]+_log[b]]; }
+function _genPoly(n){ var g=[1]; for(var i=0;i<n;i++){ var g2=new Array(g.length+1).fill(0); for(var j=0;j<g.length;j++){ g2[j]^=_gmul(g[j],_exp[i]); g2[j+1]^=g[j]; } g=g2; } return g.slice().reverse(); }
+function _rsEncode(data,n){ var gen=_genPoly(n); var msg=data.slice().concat(new Array(n).fill(0)); for(var i=0;i<data.length;i++){ var c=msg[i]; if(c){ for(var j=0;j<gen.length;j++) msg[i+j]^=_gmul(gen[j],c); } } return msg.slice(data.length); }
+function _getbit(v,i){ return (v>>i)&1; }
+
+function pickConfig(nbytes){ var bits=4+8+nbytes*8; for(var i=0;i<CONFIGS.length;i++){ if(bits<=CONFIGS[i][3]*8) return CONFIGS[i]; } throw new Error("Too long for this encoder (max "+MAX_BYTES+" characters)."); }
+
+function encodeMatrix(text){
+  var raw=[]; for(var i=0;i<text.length;i++){ var c=text.charCodeAt(i); if(c>127) throw new Error("non-ascii"); raw.push(c); }
+  if(raw.length>MAX_BYTES) throw new Error("Too long (max "+MAX_BYTES+" characters).");
+  var cfg=pickConfig(raw.length), v=cfg[0], SIZE=cfg[1], ECC=cfg[2], DATACW=cfg[3], ALIGN=cfg[4], ECFMT=cfg[5];
+
+  function b8(n){ var s=n.toString(2); while(s.length<8) s="0"+s; return s; }
+  var bits=[0,1,0,0]; var ls=b8(raw.length); for(i=0;i<8;i++) bits.push(+ls[i]);
+  for(i=0;i<raw.length;i++){ var cs=b8(raw[i]); for(var k=0;k<8;k++) bits.push(+cs[k]); }
+  var term=Math.min(4, DATACW*8-bits.length); for(i=0;i<term;i++) bits.push(0);
+  while(bits.length%8) bits.push(0);
+  var data=[]; for(i=0;i<bits.length;i+=8){ var byte=0; for(k=0;k<8;k++) byte=(byte<<1)|bits[i+k]; data.push(byte); }
+  var pad=[0xEC,0x11], pk=0; while(data.length<DATACW){ data.push(pad[pk%2]); pk++; }
+  var allcw=data.concat(_rsEncode(data,ECC));
+
+  var mod=[], fn=[];
+  for(i=0;i<SIZE;i++){ mod.push(new Array(SIZE).fill(false)); fn.push(new Array(SIZE).fill(false)); }
+  function setf(x,y,val){ if(x>=0&&x<SIZE&&y>=0&&y<SIZE){ mod[y][x]=!!val; fn[y][x]=true; } }
+  function finder(cx,cy){ for(var dy=-4;dy<=4;dy++) for(var dx=-4;dx<=4;dx++){ var m=Math.max(Math.abs(dx),Math.abs(dy)); setf(cx+dx,cy+dy, m!==2&&m!==4); } }
+  function align(cx,cy){ for(var dy=-2;dy<=2;dy++) for(var dx=-2;dx<=2;dx++){ setf(cx+dx,cy+dy, Math.max(Math.abs(dx),Math.abs(dy))!==1); } }
+  for(i=0;i<SIZE;i++){ setf(6,i,i%2===0); setf(i,6,i%2===0); }
+  finder(3,3); finder(SIZE-4,3); finder(3,SIZE-4);
+  if(ALIGN!==null) align(ALIGN,ALIGN);
+  setf(8,SIZE-8,true);
+
+  function drawFormat(mask){
+    var d=(ECFMT<<3)|mask, rem=d;
+    for(var t=0;t<10;t++) rem=(rem<<1)^(((rem>>9)&1)*0x537);
+    var b=((d<<10)|rem)^0x5412;
+    for(var i2=0;i2<6;i2++) setf(8,i2,_getbit(b,i2));
+    setf(8,7,_getbit(b,6)); setf(8,8,_getbit(b,7)); setf(7,8,_getbit(b,8));
+    for(i2=9;i2<15;i2++) setf(14-i2,8,_getbit(b,i2));
+    for(i2=0;i2<8;i2++) setf(SIZE-1-i2,8,_getbit(b,i2));
+    for(i2=8;i2<15;i2++) setf(8,SIZE-15+i2,_getbit(b,i2));
+    setf(8,SIZE-8,true);
+  }
+  drawFormat(0);
+
+  var ii=0, col=SIZE-1;
+  while(col>0){
+    if(col===6) col-=1;
+    for(var vrt=0;vrt<SIZE;vrt++){
+      for(var j=0;j<2;j++){
+        var x=col-j, up=((col+1)&2)===0, y=up?(SIZE-1-vrt):vrt;
+        if(!fn[y][x]){ var bit=(ii<allcw.length*8)?_getbit(allcw[ii>>3],7-(ii&7)):0; mod[y][x]=!!bit; ii++; }
+      }
+    }
+    col-=2;
+  }
+
+  function cond(m,x,y){
+    switch(m){
+      case 0: return (x+y)%2===0;
+      case 1: return y%2===0;
+      case 2: return x%3===0;
+      case 3: return (x+y)%3===0;
+      case 4: return (Math.floor(x/3)+Math.floor(y/2))%2===0;
+      case 5: return ((x*y)%2)+((x*y)%3)===0;
+      case 6: return (((x*y)%2)+((x*y)%3))%2===0;
+      case 7: return (((x+y)%2)+((x*y)%3))%2===0;
+    }
+  }
+  function applyMask(m){ for(var y=0;y<SIZE;y++) for(var x=0;x<SIZE;x++){ if(!fn[y][x]&&cond(m,x,y)) mod[y][x]=!mod[y][x]; } }
+  function penalty(){
+    var r=0,x,y,rc,run,b;
+    for(y=0;y<SIZE;y++){ rc=null;run=0; for(x=0;x<SIZE;x++){ if(mod[y][x]===rc){ run++; r+= run===5?3:(run>5?1:0); } else { rc=mod[y][x]; run=1; } } }
+    for(x=0;x<SIZE;x++){ rc=null;run=0; for(y=0;y<SIZE;y++){ if(mod[y][x]===rc){ run++; r+= run===5?3:(run>5?1:0); } else { rc=mod[y][x]; run=1; } } }
+    for(y=0;y<SIZE-1;y++) for(x=0;x<SIZE-1;x++){ if(mod[y][x]===mod[y][x+1]&&mod[y][x]===mod[y+1][x]&&mod[y][x]===mod[y+1][x+1]) r+=3; }
+    for(y=0;y<SIZE;y++){ b=0; for(x=0;x<SIZE;x++){ b=((b<<1)&0x7FF)|(mod[y][x]?1:0); if(x>=10&&(b===0x05D||b===0x5D0)) r+=40; } }
+    for(x=0;x<SIZE;x++){ b=0; for(y=0;y<SIZE;y++){ b=((b<<1)&0x7FF)|(mod[y][x]?1:0); if(y>=10&&(b===0x05D||b===0x5D0)) r+=40; } }
+    var dark=0; for(y=0;y<SIZE;y++) for(x=0;x<SIZE;x++) if(mod[y][x]) dark++;
+    var total=SIZE*SIZE;
+    r+=(Math.floor((Math.abs(dark*20-total*10)+total-1)/total)-1)*10;
+    return r;
+  }
+  var best=null,bestm=0;
+  for(var m=0;m<8;m++){ applyMask(m); drawFormat(m); var p=penalty(); applyMask(m); if(best===null||p<best){ best=p; bestm=m; } }
+  applyMask(bestm); drawFormat(bestm);
+  return {mod:mod, size:SIZE, version:v};
+}
+
+function qrSvg(text, quiet, px){
+  quiet=quiet||4; px=px||8;
+  var r=encodeMatrix(text), mod=r.mod, n=r.size, dim=(n+2*quiet)*px, rects="";
+  for(var y=0;y<n;y++) for(var x=0;x<n;x++){ if(mod[y][x]) rects+='<rect x="'+((x+quiet)*px)+'" y="'+((y+quiet)*px)+'" width="'+px+'" height="'+px+'"/>'; }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+dim+' '+dim+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#ffffff"/><g fill="#000000">'+rects+'</g></svg>';
+}
+
+/* ============================================================
+   Coordinate parsing (same three forms the GMDS receiver accepts)
+   ============================================================ */
+var RE_LABELED=/lat(?:itude)?[\s:=]+([+-]?\d{1,2}(?:\.\d+))[\s,;|/]+(?:lon(?:gitude)?|lng)[\s:=]+([+-]?\d{1,3}(?:\.\d+))/i;
+var RE_PAIR=/(?<![\d.])([+-]?\d{1,2}\.\d{3,})\s*[,;|/]\s*([+-]?\d{1,3}\.\d{3,})(?![\d.])/;
+var RE_SPACE=/(?<![\d.])([+-]?\d{1,2}\.\d{4,})\s+([+-]?\d{1,3}\.\d{4,})(?![\d.])/;
+function extractCoords(t){
+  var res=[RE_LABELED,RE_PAIR,RE_SPACE];
+  for(var i=0;i<res.length;i++){ var mm=res[i].exec(t); if(mm){ var la=parseFloat(mm[1]), lo=parseFloat(mm[2]); if(isFinite(la)&&isFinite(lo)&&la>=-90&&la<=90&&lo>=-180&&lo<=180) return [la,lo]; } }
+  return null;
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+var coordEl=document.getElementById('coord'), nameEl=document.getElementById('name'),
+    destEl=document.getElementById('dest'), cardEl=document.getElementById('card'),
+    metaEl=document.getElementById('meta'), capEl=document.getElementById('caption'),
+    errEl=document.getElementById('err');
+var lastPayload="";
+
+function asciiSafe(s){ return /^[\x00-\x7F]*$/.test(s); }
+
+function buildPayload(lat,lon,name){
+  var coords=lat.toFixed(6)+", "+lon.toFixed(6);
+  // Robust to any input: keep printable ASCII only, take the FIRST 30 characters.
+  name=(name||"").replace(/[^\x20-\x7E]/g,"").trim().slice(0,30);
+  if(name){
+    var p=JSON.stringify({name:name, message:coords});
+    // Guarantee the whole code fits (handles the rare escaped char); trim until it does.
+    while(p.length>MAX_BYTES && name.length>0){ name=name.slice(0,-1); p=JSON.stringify({name:name, message:coords}); }
+    if(name) return p;
+  }
+  return coords;
+}
+
+function render(){
+  errEl.textContent="";
+  var coords=extractCoords(coordEl.value);
+  if(!coords){
+    if(coordEl.value.trim()!==""){ errEl.textContent="Paste a coordinate like  30.398317, -81.929422"; }
+    return;
+  }
+  var lat=coords[0], lon=coords[1], name=nameEl.value;
+  var payload;
+  try{ payload=buildPayload(lat,lon,name); }
+  catch(e){ errEl.textContent="Could not build the code: "+e.message; return; }
+  if(payload===lastPayload) return;           // no change, don't re-flash
+  var svg;
+  try{ svg=qrSvg(payload,4,10); }
+  catch(e){ errEl.textContent="Could not make the QR: "+e.message; return; }
+  cardEl.innerHTML=svg;
+  destEl.innerHTML = name.trim() ? '<span class="tag">&#9873;</span> '+escapeHtml(name.trim()) : '<span class="tag">&#9873;</span> Destination';
+  var now=new Date();
+  metaEl.innerHTML='<span class="co">'+lat.toFixed(6)+', '+lon.toFixed(6)+'</span>  <span class="ts">set '+now.toLocaleTimeString()+'</span>';
+  capEl.textContent='Scan to route · hold your unit’s camera to this code';
+  cardEl.classList.remove('flash'); void cardEl.offsetWidth; cardEl.classList.add('flash');
+  lastPayload=payload;
+}
+function escapeHtml(s){ return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+coordEl.addEventListener('input',render);
+nameEl.addEventListener('input',render);
+coordEl.addEventListener('paste',function(){ setTimeout(render,0); });
+
+/* Ctrl+V anywhere on the page — native paste, NO permission prompt ever.
+   (Ignored while typing in the Address box, so a name can be pasted normally.) */
+document.addEventListener('paste',function(e){
+  if(document.activeElement===nameEl) return;          // let the name field paste into itself
+  var txt="";
+  try{ txt=(e.clipboardData||window.clipboardData).getData('text'); }catch(_){ }
+  if(!txt) return;
+  e.preventDefault();
+  coordEl.value=txt; render();
+  if(!extractCoords(txt)) errEl.textContent="That clipboard text isn't a coordinate — copy the spot in Google Maps first.";
+});
+document.getElementById('paste').addEventListener('click',function(){
+  errEl.textContent="";
+  if(navigator.clipboard && navigator.clipboard.readText){
+    navigator.clipboard.readText().then(function(txt){
+      coordEl.value=txt; render();
+      if(!extractCoords(txt)) errEl.textContent="Clipboard didn't hold a coordinate — copy the spot in Google Maps first.";
+    }).catch(function(){
+      coordEl.focus(); errEl.textContent="Press Ctrl+V to paste — the browser blocked the clipboard button.";
+    });
+  } else {
+    coordEl.focus(); errEl.textContent="Press Ctrl+V to paste.";
+  }
+});
+coordEl.focus();
+</script>
+</body></html>

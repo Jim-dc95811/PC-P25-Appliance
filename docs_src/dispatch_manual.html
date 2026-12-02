@@ -1,0 +1,84 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Dispatch QR Broadcaster — User Guide</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#24323f;
+ font-size:10.8pt;line-height:1.55;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1{font-size:25pt;font-weight:800;color:#16365c;margin:.1em 0 .15em;line-height:1.12}
+.sub{color:#5a6b7b;font-size:12pt;margin:0 0 .3em}
+.by{color:#8595a4;font-size:9.5pt;border-bottom:3px solid #16365c;padding-bottom:1em;margin-bottom:1.3em}
+h2{position:relative;font-size:15pt;font-weight:700;color:#16365c;border-top:1px solid #e1e6ea;
+ padding:.95em 0 0 15px;margin:1.7em 0 .6em}
+h2::before{content:"";position:absolute;left:0;top:1.08em;width:6px;height:1.05em;background:#16365c}
+h3{font-size:11.6pt;font-weight:700;color:#1b4a74;margin:1.1em 0 .3em}
+p,li{margin:.5em 0}
+strong{color:#16365c;font-weight:700}
+em{color:#33475b}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef1f4;color:#294058;
+ padding:.08em .34em;border-radius:3px;font-size:.84em}
+ol,ul{padding-left:1.4em;margin:.4em 0}
+li{margin:.4em 0}
+.lede{font-size:11pt;color:#33475b}
+.install{border:1px solid #c6d8f0;background:#f6f9fd;border-radius:7px;padding:.85em 1.1em .95em;margin:0 0 1.3em}
+.install .hd{font-weight:800;color:#16365c;font-size:11.5pt;margin-bottom:.25em}
+.install p{margin:.35em 0}
+.thesis{border-left:4px solid #16365c;background:#f3f6f9;padding:.7em 1em;margin:1em 0;border-radius:0 4px 4px 0;font-size:10.6pt}
+.callout{border-left:4px solid #1b7a46;background:#f0f8f3;padding:.6em .95em;margin:1em 0;border-radius:0 4px 4px 0;font-size:10.4pt}
+.warn{border-left:4px solid #9a6b1a;background:#fbf6ec;padding:.6em .95em;margin:1em 0;border-radius:0 4px 4px 0;font-size:10.4pt}
+figure{margin:1em 0;break-inside:avoid}
+figure img{width:100%;border:1px solid #e1e6ea;border-radius:7px}
+figcaption{font-size:9pt;color:#5a6b7b;margin-top:.45em;text-align:center}
+.steps li{margin:.6em 0}
+.steps b{color:#16365c}
+section{break-inside:avoid}
+.keep{break-inside:avoid}
+.note{font-size:9.5pt;color:#5a6b7b}
+.kbd{font-family:ui-monospace,Menlo,Consolas,monospace;background:#16365c;color:#fff;
+ padding:.06em .4em;border-radius:3px;font-size:.82em;font-weight:600}
+</style></head><body>
+
+<h1>Dispatch QR Broadcaster</h1>
+<p class="sub">Send one destination to every unit's map — from a Teams meeting</p>
+<p class="by">PC‑P25 Appliance &nbsp;·&nbsp; dispatch‑side tool &nbsp;·&nbsp; version 5 &nbsp;·&nbsp; updated 2026‑12‑01</p>
+
+<div class="install">
+  <div class="hd">Opening it — read this first</div>
+  <p><strong>There is nothing to install.</strong> The Broadcaster is a single file — <code>Dispatch QR Broadcaster v5.html</code>. <strong>Double‑click it</strong> and it opens in Edge. No Python, no program, no server, no internet, no sign‑in.</p>
+  <p>Because it is a web page, not a program, locked‑down work PCs run it fine — the QR is drawn by the page itself, which the browser already allows. It is also an ordinary text file, so it e‑mails and copies to a thumb drive without the security warnings that hit installers and zips.</p>
+</div>
+
+<p class="lede">One dispatcher puts a destination on screen as a QR code and shares that window in Teams. Every unit in the meeting points its tablet camera at the code, and the destination lands on that unit's own offline map — which then draws the route to it. One coordinate, one QR, every unit routed. The dispatcher never has to reach any of the tablets.</p>
+
+<h2>How it works</h2>
+<figure>
+  <img src="manual_diagram.png" alt="Flow: copy the spot in Google Maps, make one QR, Teams carries it to the meeting, each unit's camera reads it, the box routes it, the route draws on the map.">
+  <figcaption>One QR from dispatch reaches every unit through two hops: Teams carries it to the whole meeting, then each unit's camera reads it onto its own offline box.</figcaption>
+</figure>
+<p>Dispatch is online (it has Google Maps and Teams). Each unit's box is fully offline. The only thing that has to cross between them is the destination, and it crosses <strong>as a picture</strong> — a QR code the unit's camera reads. Nothing is networked between dispatch and the boxes, and nothing leaves the dispatch PC.</p>
+
+<h2>Using it at dispatch</h2>
+<section>
+<ol class="steps">
+  <li><b>Open and share once.</b> Double‑click the file to open it in Edge. In your Teams meeting, <b>Share</b> that browser tab. Leave it shared — you only do this once.</li>
+  <li><b>Copy the destination.</b> In <b>Google Maps</b>, right‑click the spot you want. The coordinate appears at the top of the menu (for example <code>30.398317, -81.929422</code>). <b>Click it</b> to copy it.</li>
+  <li><b>Drop it on screen.</b> Come back to the Broadcaster and press <span class="kbd">Ctrl</span> + <span class="kbd">V</span>. The QR redraws instantly, with a gold flash so the crews notice a fresh one landed. (A <b>Paste coordinate</b> button does the same thing if you prefer a click.)</li>
+  <li><b>Crews scan it.</b> Each unit points its tablet camera at the QR on their Teams screen. The destination lands on their offline map and the box builds the route.</li>
+</ol>
+</section>
+<p>To send a new destination, just copy the next spot in Google Maps and paste again — the QR replaces itself. There is no "send" button and nothing to clear.</p>
+
+<h2>The address field (optional)</h2>
+<section>
+<p>You can type a short <strong>Address</strong> beside the coordinate — it rides along as a label the crews see under the destination. It is optional; the coordinate is what actually routes.</p>
+<p>Keep it short — about <strong>30 characters</strong>. That is plenty for a street number and street name, which is all a crew needs; it will not include the city, state, or ZIP. If you type more, the Broadcaster <strong>keeps the first 30 and ignores the rest on its own</strong> — you do not have to count. Odd characters (accents, symbols) are stripped automatically, and if anything ever would not fit, the coordinate still goes out so the crews always route.</p>
+</section>
+
+<div class="keep">
+<h2>Good to know</h2>
+<section>
+<div class="callout"><strong>Nothing leaves the PC.</strong> The QR is generated inside the page. There is no internet call, no account, no data sent anywhere — the only thing that travels is the picture on your shared screen.</div>
+<div class="warn"><strong>If you click the <em>Paste coordinate</em> button, Edge may ask "allow this page to see the clipboard?"</strong> That is normal for a file opened straight from your computer, and it may ask every time. To skip it entirely, use <span class="kbd">Ctrl</span> + <span class="kbd">V</span> instead — a keyboard paste never asks.</div>
+<p class="note">If you paste something that is not a coordinate, the page tells you and waits — copy the spot in Google Maps first, then paste again. The Broadcaster accepts the coordinate exactly as Google Maps copies it (<code>lat, lon</code>), so there is nothing to reformat.</p>
+</section>
+</div>
+
+</body></html>

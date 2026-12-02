@@ -1,0 +1,111 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Directions Flow Teams</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b1728;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+#card{width:1900px;background:radial-gradient(130% 150% at 15% 0%,#15304f 0%,#0b1728 60%);padding:46px 52px 50px;color:#eaf1f8}
+h1{font-size:39px;font-weight:800;color:#fff;letter-spacing:.2px}
+.sub{font-size:18.5px;color:#9db6d0;margin-top:7px;font-weight:500}
+.zones{display:flex;margin:30px 0 10px}
+.zone{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;padding:9px 20px;border-radius:30px}
+.zone .d{width:12px;height:12px;border-radius:50%}
+.zon-on{background:rgba(43,179,192,.14);color:#6fd6e2;border:1px solid rgba(43,179,192,.5)}
+.zon-on .d{background:#2bb3c0}
+.zon-off{background:rgba(201,154,46,.14);color:#f0c766;border:1px solid rgba(201,154,46,.5)}
+.zon-off .d{background:#c99a2e}
+.zspace{flex:0 0 560px}.zfill{flex:1}
+.flow{display:flex;align-items:stretch;margin-top:14px}
+.card{flex:1;background:#f5f8fb;border-radius:16px;padding:22px 18px 18px;position:relative;box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.card .num{position:absolute;top:-14px;left:18px;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center}
+.on .num{background:#2bb3c0}.off .num{background:#c99a2e}
+.ic{width:60px;height:60px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:6px 0 13px}
+.on .ic{background:rgba(43,179,192,.14)}.off .ic{background:rgba(201,154,46,.15)}
+.card h3{font-size:18.5px;color:#14314f;font-weight:800;margin-bottom:6px;line-height:1.14}
+.card p{font-size:13.5px;color:#45586c;line-height:1.4}
+.card code{font-family:ui-monospace,Consolas,monospace;background:#e7edf3;color:#1b4a74;padding:1px 5px;border-radius:4px;font-size:12px}
+.arrow{flex:0 0 40px;display:flex;align-items:center;justify-content:center}
+.conn{flex:0 0 196px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 8px;text-align:center}
+.conn .ct{font-size:14px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin-top:12px}
+.conn .cs{font-size:12.5px;color:#9db6d0;margin-top:5px;line-height:1.34}
+.teams .ct{color:#8aa0ff}
+.gapc .ct{color:#f0c766}
+.beam{width:100%;height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,#c99a2e 0 14px,transparent 14px 26px)}
+.foot{margin-top:28px;font-size:13.5px;color:#7e97b2;font-style:italic;border-top:1px solid rgba(157,182,208,.22);padding-top:16px}
+.foot b{color:#cdddee;font-style:normal}
+</style></head><body>
+<div id="card">
+  <h1>How one destination reaches every unit's map</h1>
+  <div class="sub">Dispatch drops a single QR; <b style="color:#aeb9ff">Teams</b> carries it to the whole meeting; each unit's camera reads it onto its own offline map &mdash; the box never leaves offline.</div>
+
+  <div class="zones">
+    <div class="zone zon-on"><span class="d"></span>At dispatch &middot; online</div>
+    <div class="zspace"></div>
+    <div class="zone zon-off"><span class="d"></span>At each unit &middot; offline</div>
+    <div class="zfill"></div>
+  </div>
+
+  <div class="flow">
+    <!-- 1 -->
+    <div class="card on">
+      <div class="num">1</div>
+      <div class="ic"><svg width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="#2bb3c0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.3-6.5-10.5A6.5 6.5 0 0 1 18.5 10.5C18.5 15.7 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg></div>
+      <h3>Copy the spot</h3>
+      <p>At dispatch, right-click the destination in <b>Google Maps</b>; one tap copies <code>lat, lon</code>.</p>
+    </div>
+    <div class="arrow"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#6f8aa6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h12"/><path d="M13 6l6 6-6 6"/></svg></div>
+    <!-- 2 -->
+    <div class="card on">
+      <div class="num">2</div>
+      <div class="ic"><svg width="33" height="33" viewBox="0 0 24 24" fill="#2bb3c0"><path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm9 0h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2zm-4 4h2v1h-2v-1zm4 0h2v1h-2v-1zm-2-6h3v2h-2v1h-1v-3z"/></svg></div>
+      <h3>Make one QR</h3>
+      <p>A small dispatch tool turns that clipboard coordinate into a <b>single QR code</b>.</p>
+    </div>
+
+    <!-- TEAMS transport -->
+    <div class="conn teams">
+      <svg width="54" height="46" viewBox="0 0 60 46" fill="none">
+        <circle cx="10" cy="23" r="4" fill="#8aa0ff"/>
+        <path d="M14 23h10" stroke="#8aa0ff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M24 23 L44 9 M24 23 L44 23 M24 23 L44 37" stroke="#8aa0ff" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>
+        <rect x="44" y="4" width="10" height="10" rx="2" fill="#8aa0ff"/>
+        <rect x="44" y="18" width="10" height="10" rx="2" fill="#8aa0ff"/>
+        <rect x="44" y="32" width="10" height="10" rx="2" fill="#8aa0ff"/>
+      </svg>
+      <div class="ct">Teams</div>
+      <div class="cs">one QR, screen-shared to the whole meeting &mdash; <b style="color:#cdddee;font-style:normal">one serves them all</b></div>
+    </div>
+
+    <!-- AIR GAP transport -->
+    <div class="conn gapc">
+      <div class="beam"></div>
+      <div class="ct" style="margin-top:14px">Optical air gap</div>
+      <div class="cs">each unit holds their Teams screen to the tablet camera &mdash; coordinates cross as light</div>
+    </div>
+
+    <!-- 3 -->
+    <div class="card off">
+      <div class="num">3</div>
+      <div class="ic"><svg width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="#c99a2e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="12.5" r="3.4"/></svg></div>
+      <h3>Camera reads it</h3>
+      <p>Each unit's tablet camera scans the QR and pulls the <code>lat, lon</code> back out &mdash; no typing.</p>
+    </div>
+    <div class="arrow"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#c99a2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h12"/><path d="M13 6l6 6-6 6"/></svg></div>
+    <!-- 4 -->
+    <div class="card off">
+      <div class="num">4</div>
+      <div class="ic"><svg width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="#c99a2e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h5a3 3 0 0 0 3-3V8"/></svg></div>
+      <h3>The box routes it</h3>
+      <p>The box builds the <b>road line + turn-by-turn</b> itself &mdash; all offline.</p>
+    </div>
+    <div class="arrow"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#c99a2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h12"/><path d="M13 6l6 6-6 6"/></svg></div>
+    <!-- 5 -->
+    <div class="card off">
+      <div class="num">5</div>
+      <div class="ic"><svg width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="#c99a2e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/></svg></div>
+      <h3>On the map</h3>
+      <p>The route draws on <b>that unit's own offline map</b> &mdash; line, turns, ETA.</p>
+    </div>
+  </div>
+
+  <div class="foot">Two transports in series: <b>Teams</b> is the network broadcast &mdash; one QR from dispatch onto every unit's screen at once; the <b>camera</b> is the optical hop &mdash; each unit's screen to its offline box. Dispatch never has to reach the offline tablet; it just puts the QR in front of a lens. One coordinate, one QR, every unit routed.</div>
+</div>
+</body></html>
