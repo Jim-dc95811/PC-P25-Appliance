@@ -8,6 +8,47 @@ fine).
 
 ---
 
+## 🧭 READ ME FIRST — PICTURE THE SYSTEM  ·  ⛔ PERMANENT, DO NOT DELETE OR REWRITE
+
+*(This block is the fixed orientation for every Claude. Leave it in place and leave it worded as-is. Change it ONLY when the real architecture changes — and then change the **drawing and these cliff-notes together, as one**. It is deliberately version-agnostic: no version numbers, no build status, nothing that goes stale. Do not "tidy" it, move it, or fold it into another section.)*
+
+**The very first thing you do — before the sanctified-folder rule below, before the resume protocol, before touching anything — is open the master system diagram:**
+
+### 👉 `docs/images/master_system_diagram.png`  (source: `docs_src/master_system_diagram.html`)
+
+It is the whole machine on one page. Thirty seconds there gives you the correct mental model that a summary or a compaction will NOT. The cliff-notes below are that same drawing in text, so you are oriented even before you open the image. **The drawing and these cliff-notes are one artifact — if you change either, change both (and re-render with `docs_src/render_master.py`).**
+
+```text
+DISPATCH (online, a SEPARATE PC) ─ not the box, never networked to it
+   Google Maps → copy lat,lon → QR Broadcaster (1 web page → 1 QR) → Teams → crew phone shows the QR
+                                                                                 │
+                                              optical air gap  (the QR crosses as LIGHT only)
+                                                                                 ▼
+THE BOX — one Windows PC, FULLY OFFLINE ──────────────────────────────────────────────────────────
+   Radio (P25 fleet, off the air)
+      → Audio interface (USB sound card: detector audio = voice + GPS, ONE feed)
+         → SPLITTER — owns the card (WASAPI exclusive); fans raw PCM on :7355 to every reader
+              ├─→ dsd-fme  (reads :7355) → VOICE, played out loud ON the box (not streamed)
+              └─→ DECODER  (reads :7355) → fleet POSITIONS                 ("the brain")
+   GPS puck             → MY POSITION (your own fix, NMEA)                 ┐
+   Camera ←(QR)→ DIRECTIONS CAPTURE (:8090) → destination PIN             ├─→ MAP SERVER (:8080)
+   Offline maps (.tpkx)                      → map tiles                  ┘        │
+                                                                                   │
+        Ethernet → [Ethernet cable] → Router (AP mode, DHCP off) → over Wi-Fi → Phone · Tablet · Laptop
+                                                                                  (each: live map + pin)
+───────────────────────────────────────────────────────────────────────────────────────────────────
+PORTS    :7355 splitter PCM (dsd-fme + decoder read it) · :8080 map · :10110 NMEA/GPS feed · :8090 directions
+OFFLINE  the only thing that ever enters is a QR, as light. No internet, no cell, no cloud.
+NETWORK  the BOX is DHCP + gateway at 192.168.137.1; the Router is a DUMB AP (its DHCP off). One subnet, one QR.
+VOICE    lives with dsd-fme on the box, NOT in the receiver (since v3.24). Do not "restore" it into the receiver.
+P25      one half-duplex channel: ONE radio keys at a time. GPS rides the quiet between calls; the speaker's
+         own fix comes from the voice frame's Link Control source ID. There is no simultaneous voice+GPS.
+```
+
+**One-line reading:** the radio audio is split once on `:7355` — **dsd-fme** speaks the fleet aloud on the box, the **decoder** turns it into map positions; your **GPS** and a QR'd **destination** join them on the **map server** (`:8080`), served out the **Ethernet** to a **dumb AP** and over **Wi-Fi** to every screen — all while the box stays offline.
+
+---
+
 ## 📁 FIRST, ALWAYS — the sanctified master folder + the version rule
 
 **This is the primary rule of the project. It outranks everything below it.**
