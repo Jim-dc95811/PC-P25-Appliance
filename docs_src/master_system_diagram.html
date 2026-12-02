@@ -141,7 +141,7 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <div class="ds">owns the sound card &middot; serves <span class="port">:7355</span> to every reader</div>
   </div>
   <!-- decoder -->
-  <div class="node" style="left:1070px;top:1092px;width:300px">
+  <div class="node" style="left:1250px;top:1092px;width:300px">
     <div class="hd"><div class="ic t-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div><div><div class="nm">Decoder</div><div class="tag tg-blue">the brain</div></div></div>
     <div class="ds">turns the radio into unit <b>positions</b>; adds your GPS</div>
   </div>
@@ -156,36 +156,41 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <div class="ds">tiles + live overlay + the pin &middot; <span class="port">:8080</span></div>
   </div>
 
+  <!-- LAN / Wi-Fi egress -->
+  <div class="node" style="left:1680px;top:1096px;width:214px">
+    <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round"><path d="M5 12.5a9 9 0 0 1 14 0M8 15.5a5 5 0 0 1 8 0"/><circle cx="12" cy="18.6" r="1.2" fill="#2f80ed" stroke="none"/></svg></div><div class="nm" style="font-size:21px;white-space:nowrap">LAN / Wi-Fi</div></div>
+    <div class="ds">the box's own hotspot</div>
+  </div>
+
   <!-- ===================== RIGHT OUTPUTS ===================== -->
-  <div class="node dev" style="left:1880px;top:812px;width:250px">
+  <div class="node dev" style="left:1980px;top:812px;width:250px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2" stroke-linecap="round"/></svg></div><div class="nm">Phone</div></div>
     <div class="live"><span class="dot"></span>live map + pin</div>
   </div>
-  <div class="node dev" style="left:1880px;top:1082px;width:250px">
+  <div class="node dev" style="left:1980px;top:1082px;width:250px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 20h6" stroke-linecap="round"/></svg></div><div class="nm">Tablet</div></div>
     <div class="live"><span class="dot"></span>live map + pin</div>
   </div>
-  <div class="node dev" style="left:1880px;top:1352px;width:250px">
+  <div class="node dev" style="left:1980px;top:1352px;width:250px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 19h20" stroke-linecap="round"/></svg></div><div class="nm">Laptop</div></div>
     <div class="live"><span class="dot"></span>live map + pin</div>
   </div>
-  <div class="caption" style="left:1880px;top:1500px;font-style:italic;color:#8a99aa">&hellip;and anyone else on the Wi-Fi</div>
+  <div class="caption" style="left:1980px;top:1500px;font-style:italic;color:#8a99aa">&hellip;and anyone else on the Wi-Fi</div>
 
   <!-- ===================== ARROW LABELS ===================== -->
   <div class="alab orange" style="left:548px;top:536px">copy</div>
   <div class="alab orange" style="left:900px;top:536px">share</div>
   <div class="alab orange sm" style="left:1238px;top:706px">optical<br>air gap</div>
   <div class="alab grey" style="left:200px;top:862px">detector audio<br>voice + GPS, one feed</div>
-  <div class="alab grey" style="left:470px;top:928px">48 kHz PCM</div>
-  <div class="alab gold" style="left:1180px;top:968px">voice</div>
-  <div class="alab blue" style="left:978px;top:1096px">audio</div>
-  <div class="alab green" style="left:560px;top:1150px">your fix &middot; NMEA</div>
-  <div class="alab orange" style="left:900px;top:1210px">destination</div>
+  <div class="alab grey" style="left:460px;top:910px">digitized C4FM<br>48 kHz PCM</div>
+  <div class="alab gold" style="left:1180px;top:968px">DC4FM</div>
+  <div class="alab blue" style="left:1118px;top:1082px">DC4FM</div>
+  <div class="alab green" style="left:452px;top:1216px">your fix &middot; NMEA</div>
   <div class="alab orange sm" style="left:1035px;top:1332px">pin</div>
-  <div class="alab blue" style="left:1300px;top:1300px">positions</div>
-  <div class="alab grey" style="left:560px;top:1540px">map tiles</div>
-  <div class="alab blue" style="left:1640px;top:1120px">over Wi-Fi</div>
-  <div class="alab blue sm" style="left:1560px;top:1452px">:8080 map</div>
+  <div class="alab blue" style="left:1392px;top:1298px">positions</div>
+  <div class="alab grey" style="left:452px;top:1516px">maps</div>
+  <div class="alab blue" style="left:1898px;top:1252px">over Wi-Fi</div>
+  <div class="alab blue sm" style="left:1500px;top:1330px">:8080 map</div>
 
   <!-- ===================== FOOT ===================== -->
   <div class="foot" style="left:70px;top:1676px"><b>The box stays fully offline:</b> the only thing that ever crosses from the online world is a QR, read as light &mdash; no internet, no cell, no cloud.</div>
@@ -215,22 +220,24 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <path d="M1026 1030 C1180 1010 1260 960 1344 945" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
     <!-- dsd-fme -> Voice on box -->
     <path d="M1496 882 V828" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
-    <!-- Splitter -> Decoder (audio) -->
-    <path d="M945 1092 C1000 1120 1030 1140 1066 1150" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- Splitter -> Decoder (DC4FM) -->
+    <path d="M1026 1068 C1110 1085 1185 1120 1246 1150" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
     <!-- GPS -> Decoder (NMEA) -->
-    <path d="M328 1250 C640 1270 860 1200 1066 1170" stroke="#26a65b" stroke-width="3.5" fill="none" marker-end="url(#agr)"/>
-    <!-- Camera -> Directions Capture -->
-    <path d="M1070 912 C960 1040 865 1150 848 1280" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
+    <path d="M328 1250 C690 1288 990 1210 1246 1178" stroke="#26a65b" stroke-width="3.5" fill="none" marker-end="url(#agr)"/>
+    <!-- Camera -> Directions Capture (down the corridor the decoder vacated) -->
+    <path d="M1097 912 C1125 1045 1135 1190 985 1282" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
     <!-- Directions Capture -> Map server -->
     <path d="M1030 1360 C1070 1380 1090 1400 1116 1410" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
     <!-- Decoder -> Map server (positions) -->
-    <path d="M1240 1254 C1270 1300 1280 1340 1282 1380" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
-    <!-- Offline maps -> Map server (tiles) -->
+    <path d="M1340 1252 C1358 1300 1368 1345 1360 1380" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- Offline maps -> Map server (maps) -->
     <path d="M328 1468 C720 1540 1020 1470 1120 1440" stroke="#93a1b0" stroke-width="3.5" fill="none" marker-end="url(#agy)"/>
-    <!-- Map server -> devices -->
-    <path d="M1430 1420 C1640 1390 1700 920 1878 876" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
-    <path d="M1430 1440 C1650 1420 1700 1160 1878 1136" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
-    <path d="M1430 1456 C1600 1470 1700 1400 1878 1398" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- Map server -> LAN/Wi-Fi -->
+    <path d="M1430 1428 C1555 1405 1618 1240 1676 1164" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- LAN/Wi-Fi -> devices (fan-out) -->
+    <path d="M1896 1128 C1940 1045 1952 930 1976 876" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <path d="M1898 1150 C1926 1148 1950 1145 1976 1142" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <path d="M1896 1176 C1940 1268 1954 1382 1976 1410" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
   </svg>
 
 </div>
