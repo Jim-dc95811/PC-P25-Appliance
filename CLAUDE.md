@@ -164,6 +164,36 @@ Lives in `C:\Current Master Folder` (the sanctified folder — GitHub is RAM; th
 
 ---
 
+## Next capability — Offline driving directions on the map  *(DESIGNED 2026-12-01, not built)*
+
+**The idea:** an operator picks a destination and the command map draws the **route to it** — the road line *and* the turn-by-turn ("drive 3.6 mi, turn left onto US-301 N") — computed **on the box, fully offline**. It turns the appliance from "where everyone is" into "where everyone is *and the way to the incident*."
+
+**Why it's clean (the key insight):** run the routing engine **on the box**, and the "a phone can't be on the no-internet hotspot and pull data over LTE at the same time" problem evaporates. The *only* thing that has to cross from the (online) phone to the (offline) box is the **destination coordinate**, and it crosses as a **QR code the tablet camera reads** — an **optical air gap**, no shared network. The phone stays online, the box stays fully offline.
+
+**The chain, 5 stages:**
+1. **Copy the spot** — operator right-clicks (desktop) / long-presses (phone) the destination in Google Maps; the decimal `lat,lon` pops up; one tap copies it. *The coordinate is the whole payload — the phone does NOT need directions; the box computes them.*
+2. **Make the QR** — MacroDroid on the phone wraps that coordinate into a QR on the screen.
+3. **Optical air gap** — phone held up to the tablet camera; coordinates cross as light.
+4. **Camera reads it** — tablet camera + OpenCV decode → `lat,lon`. **This half is already PROVEN** (GMDS, below).
+5. **Route + show** — coordinate → Valhalla (offline) → road line + turns → drawn on `map.html`, served to every viewer; origin = **MY POSITION**.
+
+**The capture half is DONE — Jim's GMDS QR Receiver (proven "Gold", handed over 2026-12-01).** `GMDS_QR_Receiver_v1_0_1_Gold_Hotfix` opens the Windows tablet camera (OpenCV) and robust-decodes a QR off a **bright phone screen** (`decode_qr_robust`: gamma / CLAHE / Otsu + exposure Darker/Brighter + duplicate suppression — the genuinely hard, already-solved part), parses MacroDroid JSON (`name`+`message`), and `extract_decimal_coordinates` pulls `lat,lon` three ways (labeled / `X,Y` / `X Y`). Google Maps' copied format `30.398317, -81.929422` already matches its `PAIR_COORD_RE`. **Its current output = a refreshing KML pin for Google Earth Pro.** → **The ONLY change for the appliance: redirect that output** — hand the `lat,lon` to the router/map instead of writing a Google-Earth pin. Reuse `decode_qr_robust` / `parse_macrodroid_qr` / `extract_decimal_coordinates` as a **sealed kernel** (anti-patchwork rule). *(GMDS is Jim's own tool; its canonical home is his, not this repo.)*
+
+**The routing engine — Valhalla on Windows via pyvalhalla (RESEARCHED 2026-12-01):**
+- **`pip install pyvalhalla`** — prebuilt **Win64** wheel (Python **3.12+**, abi3), **no Docker, no compiler**. MIT engine + ODbL OSM data (so we may draw routes on our own map). Valhalla's **Windows CI passes**; DATA_TOOLS (tile-build) + PYTHON_BINDINGS (route) are both Windows-supported — the docs hedge "not all functionality yet," so **verify the tile-build on the box**; fallback = build tiles once on Linux/Docker and **copy them over** (tiles are portable data, so the box can even ship with its region pre-built).
+- **Build tiles once** from a Geofabrik `.osm.pbf`: `python -m valhalla valhalla_build_tiles -c valhalla.json <extract>.osm.pbf` → a tile dir / `valhalla_tiles.tar` beside the app.
+- **Route:** `Actor(get_config(tile_extract="…/valhalla_tiles.tar")).route({"locations":[{lat,lon},{lat,lon}], "costing":"auto", "units":"miles"})` → `trip.legs[0].shape` (encoded polyline, **precision 6**) + `maneuvers[]` (`instruction`/`length`/`time`/`type`/`begin_shape_index`) + `trip.summary`. Raises `ValhallaError` on an impossible route — catch it to a clean "no route."
+
+**The seam to wire (the only NEW build work):** a `routing.py` (load the Actor once at startup, sealed engine bolted in); a `GET /route?from=lat,lon&to=lat,lon` endpoint on `units_kml.py` (:8080); a "Route to…" action in `map.html` (decode the precision-6 polyline, draw a Leaflet line + labeled turn markers + the summary). Origin = MY POSITION / a tapped point / a unit's last fix. Per-viewer first; shared-to-all-viewers via the same `/units.json` path is the later upgrade.
+
+**Honest gaps:** **no geocoding** (typed address → point is a *separate later module*; v1 routes to the copied coordinate / a tapped pin). **No live traffic** offline (road path + typical speeds only). Confirm the pyvalhalla wheel loads on the box's **Python 3.14** (one `pip install`; a 3.12 venv is the fallback).
+
+**Design-session deliverables (in Jim's Downloads; source in the session scratchpad, NOT in this repo):** `Adding Offline Routing - Valhalla Integration Plan.pdf` (the precise 8-page plan) · `Directions System Pictogram v2.png` (the 5-stage flow) · the GMDS zip Jim handed over.
+
+**Status: all DESIGN-stage — nothing built.** Fits the house rules: the GMDS decode = a proven sealed kernel to bolt in; the routing engine + endpoint + UI = clean new plumbing.
+
+---
+
 ## Landmines — read before you touch the thing they name
 
 - **★ THE INSTALL / BOOT PROCESS IS MANDATORY AND FIXED (10+ versions, unchanged) — know it before you touch any launcher or the orchestrator.** Deploy = the version folder lands on the tablet, then **Jim clicks `Appliance Autostart\Install autostart.bat`** (self-elevating → `install_autostart.ps1`). That installer asks him to pick the version's **Start `.bat`**, but it uses it **only to locate `…\System Files`** — it does NOT run it. It then copies the **orchestrator** (`appliance_display.pyw`), the AP script, the harden script and `P25Display.exe` into `%LOCALAPPDATA%\P25Appliance`, and registers **three logon tasks**: *P25 Appliance - AP* (hotspot), *P25 Appliance - Harden*, and *P25 Appliance - Receiver*. On reboot the box comes up hands-off. **The Receiver task runs `pythonw appliance_display.pyw "<System Files>"` — THE ORCHESTRATOR IS THE REAL BOOT PATH.** The Start `.bat` is never run at boot (it's just the folder-pointer for the installer + a manual-run convenience). **Consequence that bites: anything that must come up on boot has to be started BY THE ORCHESTRATOR.** A Start `.bat` that launches the splitter/dsd does nothing for the appliance. For the de-audio architecture (v3.24+), the orchestrator MUST start the **splitter first** (grab the card, serve `:7355`) → the receiver → **dsd-fme** (delayed), and the sound-card dep-check/device-pick belongs to the **splitter**, not the decoder (the decoder no longer opens the card). A resuming Claude that builds a clever Start `.bat` and thinks the appliance is done has missed this — it will boot to a dead map.
@@ -197,4 +227,4 @@ Lives in `C:\Current Master Folder` (the sanctified folder — GitHub is RAM; th
 3. `appliance/` = boot / OS layer, `receiver/` = decode + map code; **both editable here**, this is one standalone project. Test logic in the sandbox; hand hardware/Windows checks to Jim.
 4. Depth: `docs/HARDENING_PLAN.md` (the work list), `JOURNAL.md` (history).
 
-**Keep this file lean.** It holds the resume protocol, architecture, the NOW, and landmines — nothing else. When a Current-state entry becomes history, move it to `JOURNAL.md`. A long CLAUDE.md gets skimmed, and a skimmed resume protocol is how bold Claudes break things. Version bumps per EDIT SESSION, not per edit; hold full packaging until a build is confirmed working on the tablet.
+**Keep this file lean.** It holds the resume protocol, architecture, the NOW, the next designed capability, and landmines — nothing else. When a Current-state entry becomes history, move it to `JOURNAL.md`. A long CLAUDE.md gets skimmed, and a skimmed resume protocol is how bold Claudes break things. Version bumps per EDIT SESSION, not per edit; hold full packaging until a build is confirmed working on the tablet.
