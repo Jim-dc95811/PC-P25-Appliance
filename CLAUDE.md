@@ -164,7 +164,9 @@ Lives in `C:\Current Master Folder` (the sanctified folder — GitHub is RAM; th
 
 ---
 
-## Next capability — Offline driving directions on the map  *(DESIGNED 2026-12-01, not built)*
+## Next capability — Offline driving directions on the map  *(the capture + display half is BUILT 2026-12-01; routing still DESIGNED)*
+
+**Built so far (2026-12-01, in `appliance/directions/` + an additive layer in `map.html`):** the **Directions Capture** companion — the camera/decode + destination-display half of the chain below (stages 1–4 and the pin of stage 5). The dispatch side (the **Dispatch QR Broadcaster**, `dispatch/`) is also built + public. GMDS was reviewed and judged: its **decode kernel is good** (kept as a sealed module `qr_decode.py`, bit-faithful — the bright-screen ladder + the 3 coord regexes + the MacroDroid parse) but its **Google-Earth KML output was the wrong target**, so the shell was rebuilt clean. Companion = one coherent program (camera + sealed decode + an **isolated** `GET :8090/destination.json` feed, CORS-open); on a decode it serves the destination, and `map.html` polls it and shows one **gold destination pin** (additive; `units_kml.py` GPS path untouched; companion down → no pin, map unaffected). **Verified:** kernel vs the 4 GMDS test images + the Broadcaster's own QR (named + plain); the :8090 feed (empty/set/clear/404/CORS); the pin renders + clears on the real `map.html`. The Tk camera window is Jim's live test (no tkinter in the sandbox). Needs the firewall to allow inbound **TCP 8090** (like 8080) for phones on the hotspot to see the pin. **STILL DESIGN (not built): the routing itself** — Valhalla on-box turning the pin into a road line + turn-by-turn (stage 5's route). The capture side already carries everything the router needs.
 
 **The idea:** an operator picks a destination and the command map draws the **route to it** — the road line *and* the turn-by-turn ("drive 3.6 mi, turn left onto US-301 N") — computed **on the box, fully offline**. It turns the appliance from "where everyone is" into "where everyone is *and the way to the incident*."
 

@@ -49,6 +49,11 @@ html,body{height:100%;background:#0b0f14;color:#e6eef6;font-family:-apple-system
  background:#c0392b;padding:9px;top:calc(46px + env(safe-area-inset-top,0px))}
 .ulbl{background:rgba(11,15,20,.74);border:none;color:#fff;font-weight:600;font-size:13px;box-shadow:none;padding:1px 6px;border-radius:4px}
 .ulbl::before{display:none}
+/* Destination marker (offline directions) - a distinct gold pin, not a unit blip */
+.destmk{background:none;border:none}
+.destpin{position:relative;width:22px;height:22px;background:#e3b23c;border:2px solid #fff6df;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.destpin::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:#0b0f14;border-radius:50%}
+.dlbl{background:rgba(227,178,60,.94);color:#201400;font-weight:800}
 .leaflet-container{background:#0b0f14}
 .leaflet-top{top:calc(52px + env(safe-area-inset-top,0px))}
 #amenu .newid{flex:0 0 108px;min-width:0}
@@ -240,6 +245,27 @@ function setFollow(on){ followMe=on;
 }
 followBtn.onclick=function(e){ e.stopPropagation(); setFollow(!followMe); };
 try{ if(localStorage.getItem("mcn_follow")==="1") setFollow(true); }catch(e){}
+// ---- Destination (offline directions): poll the Directions Capture companion on THIS box and
+// show ONE destination pin. Fully additive and isolated: if the companion isn't running this
+// silently shows nothing and the map / units / GPS are unaffected. The companion serves the
+// destination this box's camera read from a dispatch QR; it never moves the view.
+var DEST_PORT=8090, destMarker=null;
+function destUrl(){ return location.protocol+"//"+location.hostname+":"+DEST_PORT+"/destination.json"; }
+function clearDest(){ if(destMarker){ map.removeLayer(destMarker); destMarker=null; } }
+function pollDest(){
+  fetch(destUrl(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(d && typeof d.lat==="number" && typeof d.lon==="number"){
+      var ll=[d.lat,d.lon], lab="▶ DESTINATION"+(d.label?" · "+d.label:"");
+      if(destMarker){ destMarker.setLatLng(ll).setTooltipContent(lab); }
+      else {
+        destMarker=L.marker(ll,{icon:L.divIcon({className:"destmk",html:'<div class="destpin"></div>',
+          iconSize:[26,34],iconAnchor:[13,32]}),zIndexOffset:1000}).addTo(map);
+        destMarker.bindTooltip(lab,{permanent:true,direction:"right",className:"ulbl dlbl",offset:[10,-14]});
+      }
+    } else { clearDest(); }                      // destination cleared -> remove the pin
+  }).catch(function(){ clearDest(); });          // companion down -> no pin, map unaffected
+}
+pollDest(); setInterval(pollDest,2000);
 loadMaps();                    // resolves which map to show, then kicks pollMeta() for its tiles
 tick(); setInterval(tick,3000);
 setInterval(loadMaps,30000);   // pick up newly-added maps without a reload
