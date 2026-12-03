@@ -65,7 +65,7 @@ P25      one half-duplex channel: ONE radio keys at a time. GPS rides the quiet 
 - **Every version folder carries an `Appliance Autostart` subfolder** (`Install autostart.bat` + `install_autostart.ps1` + `stand_up_ap.ps1` + `appliance_display.pyw`) so the box can be re-pointed to that version without hunting for the installer. Carry it into every new `vX.Y`.
 - The visible/running version is the tell for which build is live; it must **always equal the folder name**. This rule exists because the box kept saying one version on the outside and another the moment it ran.
 
-Current live version: **v3.26** — `C:\Current Master Folder\Claude McNally P25 Receiver v3.26` (self-healing splitter **+ a Config A wired-AP test, run-once**; both **built, NOT yet proven on the tablet**). **v3.25 is the last PROVEN build** (Jim's fallback if v3.26 doesn't pan out). Jim moves v3.25 to Archive.
+Current live version: **v3.26** — `C:\Current Master Folder\Claude McNally P25 Receiver v3.26` (self-healing splitter **+ a Config A wired-AP test, run-once**; both **built, NOT yet proven on the tablet**). **v3.25 is the last PROVEN build** (Jim's fallback if v3.26 doesn't pan out). Jim moves v3.25 to Archive. **v3.27 is fully SPECCED but NOT built — voice to the remote devices; see "Next build — v3.27" below. Prove v3.26 first, then cut v3.27.**
 
 ### How to cut a new version — the exact mechanical steps (what actually works over the bridge)
 
@@ -204,6 +204,29 @@ Lives in `C:\Current Master Folder` (the sanctified folder — GitHub is RAM; th
 **Known decode nit (in `receiver/`):** CURRENT SPEAKER can miss the very first call on a viewer (`SPEAKER_HOLD_S=8.0` s + the 3s units poll race) — intermittent, self-corrects, low priority.
 
 **How to test with Jim:** deliver each build as a whole folder to `C:\Shared` with one obvious self-elevating `.bat`; he copies it LOCAL on the tablet (never run from the `\\…\Shared` UNC path), and double-clicks. Bump the delivery-folder name on each changed redelivery (his rule: new distinct name for changed content).
+
+---
+
+## Next build — v3.27: VOICE TO THE REMOTE DEVICES  *(fully specced 2026-12-02, NOT built — prove v3.26 first, then build this. A fresh Claude can start from this section.)*
+
+**Goal (Jim, 2026-12-02):** the fleet voice dsd-fme decodes must ALSO reach the phones/tablets/laptops on the Wi-Fi — today it only plays on the box ("heard right here, not streamed"). **No Listen button; audio is ON all the time, the crew uses their device volume.** Voice keeps playing on the box too — **both at once, the same one mixed fleet stream to everyone** (all confirmed by Jim).
+
+**Design-target diagram:** `docs/images/master_system_diagram_v3.27_PLAN.jpg` — Jim's red-marked version. It adds a **virtual splitter** (a non-destructive tap of dsd-fme's decoded audio) and a **voice server** that streams it out over the LAN to the devices (voice server → NIC → Ethernet → Router → Wi-Fi). The box-local "Voice · on the box" path stays.
+
+**How (all confirmed with Jim):**
+- **The tap = WASAPI loopback** of dsd-fme's render output — built into Windows, **NO driver install**, and inherently non-destructive (the box keeps playing while we capture a copy). **That loopback IS the "virtual splitter."** Jim chose this over a VB-Audio Virtual Cable (no-install wins).
+- **NEW `voice_server.py`** — one coherent program (anti-patchwork): WASAPI-loopback-capture dsd-fme's output **+** serve it as PCM over a WebSocket on **`:8081`**. **Fully ISOLATED** — own process, own port; if it dies, the map, GPS, and voice-on-the-box are untouched (same isolation wall as the splitter/decoder/directions). Likely lives beside the splitter in `P25 Voice Receiver\System Files\`.
+- **`map.html`** — plays the stream via the Web Audio API, continuous, **NO dedicated control**.
+  - ⚠ **BROWSER REALITY — do NOT fight it (this is the one thing a fresh Claude will waste a cycle on):** browsers will NOT start audio with zero user gesture (`AudioContext` starts *suspended*). So "always-on / no button" is delivered by **resuming the AudioContext + starting the stream on the crew's FIRST interaction with the page** (any `pointerdown`/`touchstart`/map pan). They always touch the map — they scanned a QR to open it and then pan/zoom — so audio starts invisibly on first touch and runs continuously after; **device volume is the only control.** Do NOT attempt true zero-gesture autoplay — it just stays silent. (Optional, default-OFF: a one-time auto-dismiss "tap the map to hear the fleet" hint. Jim said no button, so leave it off unless he asks.)
+  - **Auto-reconnect** on a dropped socket.
+- **This REVIVES the pre-v3.24 browser-voice pattern.** The receiver USED to stream its own decoded voice over a WebSocket on `:8081` with a `map.html` **Listen** button (removed at v3.24 when voice moved to dsd-fme; `:8081` is free again). The streaming server + Web-Audio playback + reconnect are **proven patterns in git history** — read them for knowledge, build clean. The two differences now: the source is **dsd-fme's output** (via loopback), and there is **no button** (first-touch autostart).
+- **Orchestrator (`appliance_display.pyw`)** launches `voice_server.py` **after** dsd-fme (it needs dsd-fme's render device present). Boot order becomes: splitter → receiver → dsd-fme → **voice_server**.
+- **Firewall:** open inbound TCP **`:8081`** in BOTH `stand_up_ap.ps1` (hotspot) AND `stand_up_ics_ethernet.ps1` (Config A). (Ports then: `:8080` map · `:8090` directions · `:8081` voice · `:10110` feed · `:7355` splitter PCM.)
+- **Diagram + cliff-notes:** update them TOGETHER to the v3.27 shape (virtual splitter + voice server + voice→devices) when it lands, matching the red-marked plan image; re-render with `docs_src/render_master.py`. (The top-of-file cliff-notes' PORTS/line for voice changes then.)
+
+**Open detail to settle at build time (not a blocker):** pin which render device dsd-fme outputs to and loopback-capture that SAME endpoint (if the box exposes multiple render devices). dsd-fme's own UDP-audio output is a possible simpler tap worth a quick look, but **WASAPI loopback is the chosen no-dependency path.**
+
+**Build procedure when Jim gives the go (after v3.26 proves), per the sanctified rule:** FREEZE v3.26 → clone to v3.27 → BUMP the 3 version strings → NOTE in Version Revision Notes → add `voice_server.py`, edit `map.html` (first-touch autostart + continuous play + reconnect) + the orchestrator + the two firewall scripts → deliver the whole folder to `C:\Shared` → **Jim proves it**: open the map on a phone, voice plays continuously (device volume controls it), the box still plays, and killing `voice_server.py` leaves the map/GPS running.
 
 ---
 
