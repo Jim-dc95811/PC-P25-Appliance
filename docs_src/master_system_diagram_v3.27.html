@@ -1,0 +1,278 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Master System Diagram</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+#card{position:relative;width:2360px;height:1740px;overflow:hidden;
+ background:linear-gradient(135deg,#eef3f8 0%,#f8fafc 60%);color:#17304f;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* ---- header ---- */
+.pill{position:absolute;display:inline-flex;align-items:center;gap:9px;background:#fbf2dd;
+ border:1px solid #efe0b8;border-radius:30px;padding:7px 18px;font-size:16px;font-weight:800;
+ letter-spacing:2px;color:#b08a2e;text-transform:uppercase}
+.pill .d{width:11px;height:11px;border-radius:50%;background:#3bbf6a}
+h1{position:absolute;font-weight:800;line-height:1.08;letter-spacing:-.5px}
+.ttl1{font-size:58px;color:#17304f}
+.ttl2{font-size:58px}
+.ttl2 .b{color:#2f80ed}.ttl2 .g{color:#c6972f}
+.sub{position:absolute;font-size:22px;line-height:1.5;color:#5f7082;font-weight:500}
+.legend{position:absolute;display:flex;gap:30px;align-items:center;font-size:19px;color:#45586c;font-weight:600}
+.legend .it{display:flex;align-items:center;gap:9px}
+.legend .sw{width:34px;height:5px;border-radius:3px}
+.note{position:absolute;font-size:19px;color:#5f7082;font-weight:500}
+.note b{color:#17304f;font-weight:800}
+/* ---- panels ---- */
+.panel{position:absolute;border-radius:28px}
+.prog{background:rgba(214,230,248,.46);border:1px solid rgba(150,182,220,.55)}
+.disp{background:rgba(250,236,221,.6);border:1.5px dashed rgba(224,152,78,.7)}
+.plabel{position:absolute;font-size:18px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+.prog-l{color:#2f6bbf}.disp-l{color:#d7872f}
+/* ---- cards ---- */
+.node{position:absolute;background:#fff;border:1px solid #e7ecf2;border-radius:16px;
+ box-shadow:0 7px 20px rgba(20,45,80,.08);padding:16px 18px;display:flex;flex-direction:column;gap:3px}
+.node .hd{display:flex;align-items:center;gap:12px}
+.ic{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.t-blue{background:#e8f1fd}.t-gold{background:#f8efd8}.t-green{background:#e3f6ea}
+.t-grey{background:#eef1f5}.t-orange{background:#fbe9d7}
+.nm{font-size:23px;font-weight:800;color:#17304f;line-height:1.1}
+.tag{font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;margin-top:2px}
+.tg-blue{color:#2f80ed}.tg-gold{color:#bb8a2c}.tg-orange{color:#e0872f}
+.ds{font-size:16.5px;color:#5f7082;line-height:1.32;margin-top:5px}
+.ds b{color:#17304f}
+.port{font-weight:800;color:#2f6bbf}
+.port.g{color:#bb8a2c}.port.o{color:#e0872f}
+.dev .hd{align-items:center}
+.dev .live{display:flex;align-items:center;gap:7px;font-size:15px;color:#5f7082;margin-top:6px;margin-left:58px}
+.dev .live .dot{width:9px;height:9px;border-radius:50%;background:#2f80ed}
+.caption{position:absolute;font-size:16px;color:#8a7a5f;font-style:italic}
+/* ---- arrow labels ---- */
+.alab{position:absolute;font-size:17px;font-weight:700;color:#45586c;background:rgba(248,250,252,.82);
+ padding:1px 6px;border-radius:5px;line-height:1.28}
+.alab.sm{font-size:15px}
+.alab.blue{color:#2f6bbf}.alab.gold{color:#bb8a2c}.alab.green{color:#1f8f4e}.alab.orange{color:#df8630}.alab.grey{color:#6b7a89}
+.foot{position:absolute;font-size:19px;color:#5f7082;font-weight:500}
+.foot b{color:#17304f;font-weight:800}
+.credit{position:absolute;font-size:19px;color:#bb8a2c;font-style:italic;font-weight:700;text-align:right}
+svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;pointer-events:none}
+.node,.panel,.alab,.caption{z-index:2}
+.alab{z-index:3}
+</style></head><body>
+<div id="card">
+
+  <!-- ===================== HEADER ===================== -->
+  <div class="pill" style="left:70px;top:44px"><span class="d"></span>The whole system, as it runs</div>
+  <h1 class="ttl1" style="left:70px;top:92px">One signal in, one map out &mdash;</h1>
+  <h1 class="ttl2" style="left:70px;top:162px"><span class="b">and a destination can drop in by light</span></h1>
+  <div class="sub" style="left:70px;top:248px;width:1730px">A splitter shares the radio audio so the fleet's <b style="color:#17304f">voice</b> both plays on the box and <b style="color:#17304f">streams to every device</b>, while the receiver turns the signal into a <b style="color:#17304f">live map</b>. A dispatcher can drop a <b style="color:#17304f">destination</b> onto that map from a Teams meeting &mdash; as a QR the box's camera reads &mdash; so the box never leaves offline.</div>
+
+  <div class="legend" style="left:70px;top:372px">
+    <div class="it"><span class="sw" style="background:#2f80ed"></span>map &amp; positions</div>
+    <div class="it"><span class="sw" style="background:#c6972f"></span>voice</div>
+    <div class="it"><span class="sw" style="background:#26a65b"></span>your own GPS</div>
+    <div class="it"><span class="sw" style="background:#ef8a3c"></span>destination &middot; by QR</div>
+    <div class="it"><span class="sw" style="background:#93a1b0"></span>audio in</div>
+  </div>
+  <div class="note" style="left:1640px;top:372px">audio shared on <b>127.0.0.1:7355</b></div>
+
+  <!-- ===================== PANELS ===================== -->
+  <div class="panel disp" style="left:150px;top:440px;width:1180px;height:210px"></div>
+  <div class="plabel disp-l" style="left:172px;top:456px">At dispatch &middot; online &middot; a different PC</div>
+
+  <div class="panel prog" style="left:690px;top:720px;width:980px;height:960px"></div>
+  <div class="plabel prog-l" style="left:714px;top:722px;line-height:1.3">The box<br>one PC &middot; offline</div>
+
+  <!-- ===================== DISPATCH CARDS ===================== -->
+  <div class="node" style="left:184px;top:494px;width:300px">
+    <div class="hd"><div class="ic t-orange"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e0872f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.3-6.5-10.5A6.5 6.5 0 0 1 18.5 10.5C18.5 15.7 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg></div><div class="nm">Google&nbsp;Maps</div></div>
+    <div class="ds">right-click the spot &rarr; copy <b>lat, lon</b></div>
+  </div>
+  <div class="node" style="left:560px;top:494px;width:320px">
+    <div class="hd"><div class="ic t-orange"><svg width="26" height="26" viewBox="0 0 24 24" fill="#e0872f"><path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm9 0h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2zm-4 4h2v1h-2v-1zm4 0h2v1h-2v-1zm-2-6h3v2h-2v1h-1v-3z"/></svg></div><div class="nm">QR Broadcaster</div></div>
+    <div class="ds">one HTML page &rarr; <b>one QR</b></div>
+  </div>
+  <div class="node" style="left:960px;top:494px;width:320px">
+    <div class="hd"><div class="ic t-orange"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e0872f" stroke-width="1.8"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="8" r="2.3"/><path d="M3.5 19c0-2.8 2-5 4.5-5s4.5 2.2 4.5 5M14 18c0-2 1.3-3.6 3-3.6S20 16 20 18" stroke-linecap="round"/></svg></div><div class="nm">Teams</div></div>
+    <div class="ds">screen-shared to the whole meeting</div>
+  </div>
+  <div class="caption" style="left:172px;top:618px">one QR serves them all &mdash; nothing here touches the box</div>
+
+  <!-- crew's phone: shows the Teams QR, held up to the camera -->
+  <div class="node" style="left:958px;top:672px;width:232px;padding:13px 16px">
+    <div class="hd"><div class="ic t-orange" style="width:42px;height:42px"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#e0872f" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2" stroke-linecap="round"/></svg></div><div class="nm" style="font-size:21px">Crew phone</div></div>
+    <div class="ds" style="margin-top:3px">shows the shared QR</div>
+  </div>
+
+  <!-- ===================== LEFT INPUTS (hardware on the box) ===================== -->
+  <div class="node" style="left:70px;top:742px;width:258px">
+    <div class="hd"><div class="ic t-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12"/></svg></div><div class="nm">Radio</div></div>
+    <div class="ds">P25 fleet, off the air</div>
+  </div>
+  <div class="node" style="left:70px;top:922px;width:258px">
+    <div class="hd"><div class="ic t-grey"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6b7a89" stroke-width="1.8"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h2M7 13h5" stroke-linecap="round"/></svg></div><div class="nm">Audio interface</div></div>
+    <div class="ds">USB sound card</div>
+  </div>
+  <div class="node" style="left:70px;top:1188px;width:258px">
+    <div class="hd"><div class="ic t-green"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#26a65b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.3-6.5-10.5A6.5 6.5 0 0 1 18.5 10.5C18.5 15.7 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg></div><div class="nm">GPS</div></div>
+    <div class="ds">your own position</div>
+  </div>
+  <div class="node" style="left:70px;top:1430px;width:258px">
+    <div class="hd"><div class="ic t-grey"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6b7a89" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 3 7l9 4 9-4-9-4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg></div><div class="nm">Offline maps</div></div>
+    <div class="ds">your <b>.tpkx</b> files</div>
+  </div>
+
+  <!-- ===================== PROGRAM NODES ===================== -->
+  <!-- camera (reads the QR) -->
+  <div class="node" style="left:966px;top:792px;width:262px">
+    <div class="hd"><div class="ic t-orange"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e0872f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="12.5" r="3.4"/></svg></div><div class="nm">Camera</div></div>
+    <div class="ds">reads the dispatch QR</div>
+  </div>
+  <!-- voice on the box -->
+  <div class="node" style="left:1348px;top:742px;width:296px;background:#fffdf6;border-color:#eadfbf">
+    <div class="hd"><div class="ic t-gold"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bb8a2c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a4 4 0 0 1 0 7"/></svg></div><div><div class="nm">Voice &middot; on the box</div></div></div>
+    <div class="ds">heard right here on the box</div>
+  </div>
+  <!-- dsd-fme -->
+  <div class="node" style="left:1348px;top:882px;width:296px">
+    <div class="hd"><div class="ic t-gold"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#bb8a2c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2-6 4 12 2-8 2 4h5"/></svg></div><div><div class="nm">dsd-fme</div><div class="tag tg-gold">voice decoder</div></div></div>
+    <div class="ds">plays the fleet &middot; names who's talking &middot; reads <span class="port g">:7355</span></div>
+  </div>
+  <!-- splitter -->
+  <div class="node" style="left:730px;top:1000px;width:296px">
+    <div class="hd"><div class="ic t-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12h6M13 12l-3-3M13 12l-3 3"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M13 12l3.5-5M13 12l3.5 5"/></svg></div><div class="nm">Splitter</div></div>
+    <div class="ds">owns the sound card &middot; serves <span class="port">:7355</span> to every reader</div>
+  </div>
+  <!-- decoder -->
+  <div class="node" style="left:1250px;top:1092px;width:300px">
+    <div class="hd"><div class="ic t-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div><div><div class="nm">Decoder</div><div class="tag tg-blue">the brain</div></div></div>
+    <div class="ds">turns the radio into unit <b>positions</b>; adds your GPS</div>
+  </div>
+  <!-- directions capture -->
+  <div class="node" style="left:730px;top:1280px;width:300px">
+    <div class="hd"><div class="ic t-orange"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e0872f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="12.5" r="3.4"/></svg></div><div><div class="nm">Directions Capture</div><div class="tag tg-orange">the destination</div></div></div>
+    <div class="ds">decodes the QR &middot; serves it on <span class="port o">:8090</span></div>
+  </div>
+  <!-- map server -->
+  <div class="node" style="left:1120px;top:1380px;width:310px">
+    <div class="hd"><div class="ic t-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg></div><div class="nm">Map server</div></div>
+    <div class="ds">tiles + live overlay + the pin &middot; <span class="port">:8080</span></div>
+  </div>
+
+  <!-- Ethernet egress -->
+  <div class="node" style="left:1468px;top:1100px;width:170px">
+    <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="10" rx="1.5"/><path d="M8 17v3M12 17v3M16 17v3"/><path d="M9 7V5h6v2"/></svg></div><div class="nm" style="font-size:21px">Ethernet</div></div>
+    <div class="ds">the box's wired out</div>
+  </div>
+
+  <!-- Router (AP mode) -->
+  <div class="node" style="left:1700px;top:1100px;width:188px">
+    <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="6" rx="1.5"/><path d="M7 16h.01M11 16h.01"/><path d="M12 13V9M8.5 9.3a4 4 0 0 1 7 0"/></svg></div><div class="nm" style="font-size:21px">Router</div></div>
+    <div class="ds">AP mode &middot; DHCP off</div>
+  </div>
+
+  <!-- virtual splitter: WASAPI loopback tap of the box voice -->
+  <div class="node" style="left:1694px;top:748px;width:218px;background:#fffdf6;border-color:#eadfbf">
+    <div class="hd"><div class="ic t-gold"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bb8a2c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12h6M13 12l-3-3M13 12l-3 3"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M13 12l3.5-5M13 12l3.5 5"/></svg></div><div class="nm" style="font-size:20px">Virtual splitter</div></div>
+    <div class="ds">loopback tap &middot; 48 kHz PCM</div>
+  </div>
+  <!-- voice server: streams the voice to the LAN -->
+  <div class="node" style="left:1690px;top:898px;width:222px;background:#fffdf6;border-color:#eadfbf">
+    <div class="hd"><div class="ic t-gold"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bb8a2c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg></div><div class="nm" style="font-size:20px">Voice server</div></div>
+    <div class="ds">streams the voice &middot; <span class="port g">:8081</span></div>
+  </div>
+
+  <!-- optional Starlink on the Router's WAN -->
+  <div class="node" style="left:1686px;top:1316px;width:232px;border:1.5px dashed #9fb4c8;box-shadow:0 5px 14px rgba(20,45,80,.05);background:#fbfdff">
+    <div class="hd"><div class="ic" style="background:#eef2f7"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7a89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21a8 8 0 0 1 8-8"/><path d="M4.5 21h4"/><path d="M13 4l7 7-4.6 2.6L10.4 8.6z"/><circle cx="6.4" cy="19.6" r="1.3" fill="#6b7a89" stroke="none"/></svg></div><div><div class="nm" style="font-size:21px">Starlink</div><div class="tag" style="color:#8a99aa">optional &middot; WAN</div></div></div>
+    <div class="ds">internet for the devices &mdash; the box stays offline</div>
+  </div>
+
+  <!-- ===================== RIGHT OUTPUTS ===================== -->
+  <div class="node dev" style="left:1980px;top:812px;width:250px">
+    <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2" stroke-linecap="round"/></svg></div><div class="nm">Phone</div></div>
+    <div class="live"><span class="dot"></span>live map + pin + voice</div>
+  </div>
+  <div class="node dev" style="left:1980px;top:1082px;width:250px">
+    <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 20h6" stroke-linecap="round"/></svg></div><div class="nm">Tablet</div></div>
+    <div class="live"><span class="dot"></span>live map + pin + voice</div>
+  </div>
+  <div class="node dev" style="left:1980px;top:1352px;width:250px">
+    <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 19h20" stroke-linecap="round"/></svg></div><div class="nm">Laptop</div></div>
+    <div class="live"><span class="dot"></span>live map + pin + voice</div>
+  </div>
+  <div class="caption" style="left:1980px;top:1500px;font-style:italic;color:#8a99aa">&hellip;and anyone else on the Wi-Fi</div>
+
+  <!-- ===================== ARROW LABELS ===================== -->
+  <div class="alab orange" style="left:548px;top:536px">copy</div>
+  <div class="alab orange" style="left:900px;top:536px">share</div>
+  <div class="alab orange sm" style="left:1238px;top:706px">optical<br>air gap</div>
+  <div class="alab grey" style="left:200px;top:862px">detector audio<br>voice + GPS, one feed</div>
+  <div class="alab grey" style="left:460px;top:910px">digitized C4FM<br>48 kHz PCM</div>
+  <div class="alab gold" style="left:1180px;top:968px">DC4FM</div>
+  <div class="alab blue" style="left:1118px;top:1082px">DC4FM</div>
+  <div class="alab green" style="left:452px;top:1216px">your fix &middot; NMEA</div>
+  <div class="alab orange sm" style="left:1035px;top:1332px">pin</div>
+  <div class="alab blue" style="left:1392px;top:1298px">positions</div>
+  <div class="alab grey" style="left:452px;top:1516px">maps</div>
+  <div class="alab blue" style="left:1876px;top:1252px">map <span style="color:#bb8a2c">+ voice</span> &middot; Wi-Fi</div>
+  <div class="alab blue sm" style="left:1500px;top:1330px">:8080 map</div>
+  <div class="alab blue sm" style="left:1556px;top:1038px">Ethernet cable</div>
+
+  <!-- ===================== FOOT ===================== -->
+  <div class="foot" style="left:70px;top:1676px"><b>The box stays fully offline:</b> the only thing that ever crosses from the online world is a QR, read as light &mdash; no internet, no cell, no cloud.</div>
+  <div class="credit" style="left:1500px;top:1676px;width:790px">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter</div>
+
+  <!-- ===================== ARROWS ===================== -->
+  <svg class="layer" viewBox="0 0 2360 1740">
+    <defs>
+      <marker id="ab" markerWidth="11" markerHeight="11" refX="7.5" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#2f80ed"/></marker>
+      <marker id="ag" markerWidth="11" markerHeight="11" refX="7.5" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#c6972f"/></marker>
+      <marker id="agr" markerWidth="11" markerHeight="11" refX="7.5" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#26a65b"/></marker>
+      <marker id="ao" markerWidth="11" markerHeight="11" refX="7.5" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ef8a3c"/></marker>
+      <marker id="agy" markerWidth="11" markerHeight="11" refX="7.5" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#93a1b0"/></marker>
+    </defs>
+    <!-- dispatch mini-flow -->
+    <path d="M484 558 H560" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
+    <path d="M880 558 H960" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
+    <!-- Teams -> crew phone (shown in the meeting) -->
+    <path d="M1120 602 L1082 668" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
+    <!-- optical air gap: crew phone -> Camera (dashed beam) -->
+    <path d="M1074 764 L1095 786" stroke="#ef8a3c" stroke-width="4" fill="none" stroke-dasharray="3 11" stroke-linecap="round" marker-end="url(#ao)"/>
+    <!-- Radio -> Audio -->
+    <path d="M199 816 V922" stroke="#93a1b0" stroke-width="3.5" fill="none" marker-end="url(#agy)"/>
+    <!-- Audio -> Splitter -->
+    <path d="M328 970 C520 1000 600 1050 726 1065" stroke="#93a1b0" stroke-width="3.5" fill="none" marker-end="url(#agy)"/>
+    <!-- Splitter -> dsd-fme (voice) -->
+    <path d="M1026 1030 C1180 1010 1260 960 1344 945" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+    <!-- dsd-fme -> Voice on box -->
+    <path d="M1496 882 V828" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+    <!-- Splitter -> Decoder (DC4FM) -->
+    <path d="M1026 1068 C1110 1085 1185 1120 1246 1150" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- GPS -> Decoder (NMEA) -->
+    <path d="M328 1250 C690 1288 990 1210 1246 1178" stroke="#26a65b" stroke-width="3.5" fill="none" marker-end="url(#agr)"/>
+    <!-- Camera -> Directions Capture (down the corridor the decoder vacated) -->
+    <path d="M1097 912 C1125 1045 1135 1190 985 1282" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
+    <!-- Directions Capture -> Map server -->
+    <path d="M1030 1360 C1070 1380 1090 1400 1116 1410" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
+    <!-- Decoder -> Map server (positions) -->
+    <path d="M1340 1252 C1358 1300 1368 1345 1360 1380" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- Offline maps -> Map server (maps) -->
+    <path d="M328 1468 C720 1540 1020 1470 1120 1440" stroke="#93a1b0" stroke-width="3.5" fill="none" marker-end="url(#agy)"/>
+    <!-- Map server -> Ethernet -->
+    <path d="M1360 1380 C1408 1288 1452 1214 1500 1170" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- Ethernet -> Router (cable) -->
+    <path d="M1638 1144 H1694" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- Router -> devices (Wi-Fi fan-out) -->
+    <path d="M1888 1120 C1935 1012 1950 908 1976 876" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <path d="M1890 1144 C1920 1142 1950 1140 1976 1138" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <path d="M1888 1168 C1935 1278 1950 1382 1976 1410" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- voice: Voice on the box -> virtual splitter (loopback tap) -->
+    <path d="M1644 790 H1690" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+    <!-- virtual splitter -> voice server -->
+    <path d="M1803 858 V896" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+    <!-- voice server -> Ethernet (joins the wired egress out) -->
+    <path d="M1760 1006 C1702 1050 1648 1082 1608 1098" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+    <!-- optional Starlink -> Router WAN (dashed = optional) -->
+    <path d="M1801 1314 V1208" stroke="#9fb4c8" stroke-width="3" fill="none" stroke-dasharray="7 8" marker-end="url(#agy)"/>
+  </svg>
+
+</div>
+</body></html>
