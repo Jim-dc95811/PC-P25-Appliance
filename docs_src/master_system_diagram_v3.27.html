@@ -168,10 +168,10 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <div class="ds">AP mode &middot; DHCP off</div>
   </div>
 
-  <!-- virtual splitter: WASAPI loopback tap of the box voice -->
-  <div class="node" style="left:1694px;top:748px;width:218px;background:#fffdf6;border-color:#eadfbf">
-    <div class="hd"><div class="ic t-gold"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bb8a2c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12h6M13 12l-3-3M13 12l-3 3"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M13 12l3.5-5M13 12l3.5 5"/></svg></div><div class="nm" style="font-size:20px">Virtual splitter</div></div>
-    <div class="ds">loopback tap &middot; 48 kHz PCM</div>
+  <!-- loopback capture: WASAPI loopback that copies the box's voice output -->
+  <div class="node" style="left:1694px;top:748px;width:222px;background:#fffdf6;border-color:#eadfbf">
+    <div class="hd"><div class="ic t-gold"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bb8a2c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18"/><circle cx="12" cy="7" r="1.6" fill="#bb8a2c" stroke="none"/><path d="M12 8.6V14.5"/><path d="M9 12l3 3 3-3"/></svg></div><div class="nm" style="font-size:20px">Loopback capture</div></div>
+    <div class="ds">WASAPI loopback &middot; a copy of the box audio &middot; 48 kHz PCM</div>
   </div>
   <!-- voice server: streams the voice to the LAN -->
   <div class="node" style="left:1690px;top:898px;width:222px;background:#fffdf6;border-color:#eadfbf">
