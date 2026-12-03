@@ -62,7 +62,7 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
   <div class="pill" style="left:70px;top:44px"><span class="d"></span>The whole system, as it runs</div>
   <h1 class="ttl1" style="left:70px;top:92px">One signal in, one map out &mdash;</h1>
   <h1 class="ttl2" style="left:70px;top:162px"><span class="b">and a destination can drop in by light</span></h1>
-  <div class="sub" style="left:70px;top:248px;width:1700px">A splitter shares the radio audio so the fleet's <b style="color:#17304f">voice</b> plays on the box while the receiver turns the signal into a <b style="color:#17304f">live map</b> for every device. A dispatcher can drop a <b style="color:#17304f">destination</b> onto that map from a Teams meeting &mdash; as a QR the box's camera reads &mdash; so the box never leaves offline.</div>
+  <div class="sub" style="left:70px;top:248px;width:1730px">A splitter shares the radio audio so the fleet's <b style="color:#17304f">voice</b> both plays on the box and <b style="color:#17304f">streams to every device</b>, while the receiver turns the signal into a <b style="color:#17304f">live map</b>. A dispatcher can drop a <b style="color:#17304f">destination</b> onto that map from a Teams meeting &mdash; as a QR the box's camera reads &mdash; so the box never leaves offline.</div>
 
   <div class="legend" style="left:70px;top:372px">
     <div class="it"><span class="sw" style="background:#2f80ed"></span>map &amp; positions</div>
@@ -128,7 +128,7 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
   <!-- voice on the box -->
   <div class="node" style="left:1348px;top:742px;width:296px;background:#fffdf6;border-color:#eadfbf">
     <div class="hd"><div class="ic t-gold"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bb8a2c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a4 4 0 0 1 0 7"/></svg></div><div><div class="nm">Voice &middot; on the box</div></div></div>
-    <div class="ds">heard right here, not streamed</div>
+    <div class="ds">heard right here on the box</div>
   </div>
   <!-- dsd-fme -->
   <div class="node" style="left:1348px;top:882px;width:296px">
@@ -168,18 +168,36 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <div class="ds">AP mode &middot; DHCP off</div>
   </div>
 
+  <!-- loopback capture: WASAPI loopback that copies the box's voice output -->
+  <div class="node" style="left:1694px;top:748px;width:222px;background:#fffdf6;border-color:#eadfbf">
+    <div class="hd"><div class="ic t-gold"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bb8a2c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18"/><circle cx="12" cy="7" r="1.6" fill="#bb8a2c" stroke="none"/><path d="M12 8.6V14.5"/><path d="M9 12l3 3 3-3"/></svg></div><div class="nm" style="font-size:20px">Loopback capture</div></div>
+    <div class="ds">WASAPI loopback &middot; a copy of the box audio &middot; 48 kHz PCM</div>
+  </div>
+  <!-- voice server: streams the voice to the LAN -->
+  <div class="node" style="left:1690px;top:898px;width:222px;background:#fffdf6;border-color:#eadfbf">
+    <div class="hd"><div class="ic t-gold"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bb8a2c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg></div><div class="nm" style="font-size:20px">Voice server</div></div>
+    <div class="ds">streams the voice &middot; <span class="port g">:8081</span></div>
+  </div>
+
+  <!-- optional Starlink on the Router's WAN -->
+  <div class="node" style="left:1686px;top:1316px;width:232px;border:1.5px dashed #9fb4c8;box-shadow:0 5px 14px rgba(20,45,80,.05);background:#fbfdff">
+    <div class="hd"><div class="ic" style="background:#eef2f7"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7a89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21a8 8 0 0 1 8-8"/><path d="M4.5 21h4"/><path d="M13 4l7 7-4.6 2.6L10.4 8.6z"/><circle cx="6.4" cy="19.6" r="1.3" fill="#6b7a89" stroke="none"/></svg></div><div><div class="nm" style="font-size:21px">Starlink</div><div class="tag" style="color:#8a99aa">optional &middot; WAN</div></div></div>
+    <div class="ds">internet for the connected units &mdash; and a way to <b>screen-share the live map on Teams</b></div>
+    <div class="ds" style="color:#9aa7b4;font-size:14px;margin-top:4px">the box itself still stays offline</div>
+  </div>
+
   <!-- ===================== RIGHT OUTPUTS ===================== -->
   <div class="node dev" style="left:1980px;top:812px;width:250px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2" stroke-linecap="round"/></svg></div><div class="nm">Phone</div></div>
-    <div class="live"><span class="dot"></span>live map + pin</div>
+    <div class="live"><span class="dot"></span>live map + pin + voice</div>
   </div>
   <div class="node dev" style="left:1980px;top:1082px;width:250px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 20h6" stroke-linecap="round"/></svg></div><div class="nm">Tablet</div></div>
-    <div class="live"><span class="dot"></span>live map + pin</div>
+    <div class="live"><span class="dot"></span>live map + pin + voice</div>
   </div>
   <div class="node dev" style="left:1980px;top:1352px;width:250px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 19h20" stroke-linecap="round"/></svg></div><div class="nm">Laptop</div></div>
-    <div class="live"><span class="dot"></span>live map + pin</div>
+    <div class="live"><span class="dot"></span>live map + pin + voice</div>
   </div>
   <div class="caption" style="left:1980px;top:1500px;font-style:italic;color:#8a99aa">&hellip;and anyone else on the Wi-Fi</div>
 
@@ -195,9 +213,9 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
   <div class="alab orange sm" style="left:1035px;top:1332px">pin</div>
   <div class="alab blue" style="left:1392px;top:1298px">positions</div>
   <div class="alab grey" style="left:452px;top:1516px">maps</div>
-  <div class="alab blue" style="left:1898px;top:1252px">over Wi-Fi</div>
+  <div class="alab blue" style="left:1876px;top:1252px">map <span style="color:#bb8a2c">+ voice</span> &middot; Wi-Fi</div>
   <div class="alab blue sm" style="left:1500px;top:1330px">:8080 map</div>
-  <div class="alab blue sm" style="left:1592px;top:1064px">Ethernet cable</div>
+  <div class="alab blue sm" style="left:1556px;top:1038px">Ethernet cable</div>
 
   <!-- ===================== FOOT ===================== -->
   <div class="foot" style="left:70px;top:1676px"><b>The box stays fully offline:</b> the only thing that ever crosses from the online world is a QR, read as light &mdash; no internet, no cell, no cloud.</div>
@@ -247,6 +265,14 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <path d="M1888 1120 C1935 1012 1950 908 1976 876" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
     <path d="M1890 1144 C1920 1142 1950 1140 1976 1138" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
     <path d="M1888 1168 C1935 1278 1950 1382 1976 1410" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- voice: Voice on the box -> virtual splitter (loopback tap) -->
+    <path d="M1644 790 H1690" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+    <!-- virtual splitter -> voice server -->
+    <path d="M1803 858 V896" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+    <!-- voice server -> Ethernet (joins the wired egress out) -->
+    <path d="M1760 1006 C1702 1050 1648 1082 1608 1098" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+    <!-- optional Starlink -> Router WAN (dashed = optional) -->
+    <path d="M1801 1314 V1208" stroke="#9fb4c8" stroke-width="3" fill="none" stroke-dasharray="7 8" marker-end="url(#agy)"/>
   </svg>
 
 </div>
