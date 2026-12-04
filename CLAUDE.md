@@ -208,15 +208,32 @@ Lives in `C:\Current Master Folder` (the sanctified folder — GitHub is RAM; th
 
 ---
 
-## v3.27 — OPEN, going a DIFFERENT way  *(the voice-to-devices plan is abandoned — Jim, 2026-12-03)*
+## v3.27 — OFFLINE DRIVING DIRECTIONS  *(the "different way" — Jim set it 2026-12-03; being built in chunks)*
 
-The earlier v3.27 plan — stream the fleet voice to the remote devices via a **WASAPI loopback capture** + a **voice server on `:8081`**, plus an **optional Starlink** on the router WAN — is **dropped.** Jim's call 2026-12-03: **voice stays on the box, not streamed**; the devices get the live map + the destination pin only. The master drawing was reverted to match (box-local voice) **everywhere** — the appliance repo, the public website, and Google Drive — and the cliff-notes + current-state above were brought back in line.
+**v3.27 = offline turn-by-turn directions on the command map.** A dispatcher QRs a destination; the box turns it into a **drawn route + written turn-by-turn** on the crew's own offline imagery — fully offline, no cloud. (The earlier v3.27 idea — streaming fleet voice to the devices — is dead; see History at the bottom of this section.)
 
-**v3.27 will go a DIFFERENT way — direction TBD.** Don't carry the voice-to-devices design forward. When Jim sets the new direction, spec it here and work it out with him one step at a time. For the record, the shipped architecture is **box-local voice via dsd-fme off the `:7355` splitter** (see the cliff-notes); the loopback/voice-server/`:8081`/Starlink idea is history.
+**THE ARCHITECTURE — OPTION B (decided 2026-12-03).** The **map server (`:8080`, units_kml) owns the destination AND the routing.** The QR reader's only job: read a dispatch QR, parse the lat/lon, and **POST it to `:8080/destination`**. The map server stores it, computes the route with Valhalla (from a position to it), and serves the **pin + route line + written turns**; the browser (`map.html`) polls ONE place and composites the layers. This **RETIRES the old option-A `:8090` Directions Capture companion** that the current master drawing + cliff-notes still show (see the "update the drawing" note below).
+- **Why B not A:** the map server is the ONLY place that already has all three things a route needs — the live positions, the Valhalla engine, and the map. So the destination belongs there, not in a separate `:8090` server with the browser as middleman. One source of truth; the QR reader stays a dumb, isolated POSTer (a camera hang never touches the map).
+
+**PROVEN so far (on Jim's PC, 2026-12-03):**
+- **Valhalla routing works offline on Windows.** `pip install pyvalhalla` (3.9.3, Python 3.14) → built the **WHOLE Florida tiles in 2.5 min** from the Geofabrik `florida-*.osm.pbf` (632 MB) → routed **Bramble Hedge Lane → SE Jacksonville = 28.4 mi, 32 min, route calc 187 ms**, with a 626-point line + **17 real turn-by-turn steps** (US 301, US 90, I-10 E, I-95 S, Philips Hwy…). The response shape decodes at **precision 6** (÷1,000,000; NOT Google's 1e5) — proven: the decoded points landed exactly on the real start/end.
+- **Chunk 1a — map + pin (option B): PROVEN.** `units_kml.py` got **`POST /destination` + `GET /destination.json`** (mirroring `/units.json`), and `map.html`'s existing pin now polls **same-origin** (option B, was `:8090`). On Jim's PC, serving the **52 GB `1s zoom20 ghy.tpkx`** off his Seagate E: drive, a posted coordinate dropped the pin **exactly on Bramble Hedge Lane** on the real Z20 imagery. The server half (POST → store → serve → clear) was verified in the sandbox first.
+
+**THE CHUNKED PLAN (prove each standalone before touching v3.26):**
+1. **Chunk 1a — map + pin (option B): DONE / PROVEN** (2026-12-03). Bench folder `Downloads\Chunk 1 - Directions bench\` (units_kml + `/destination`, map.html pin → same origin, a `--no-feed` bench flag, a test-pin `.bat`).
+2. **Chunk 1b — the live camera: NEXT.** Reuse Jim's **proven GMDS QR Receiver** (don't hand-roll a camera loop — his call): add a ~3-line POST to `:8080/destination` in its decode handler. Hold a dispatch QR → pin lands.
+3. **Chunk 2 — destination → route.** Add Valhalla to the map server: on a new destination, compute the route (from a position to the pin) and serve the **line + written turns**; `map.html` draws them. (Valhalla engine already proven; the seam is new plumbing.)
+4. **Chunk 3 — fold into v3.26** under the sanctified-folder rules (units_kml endpoints, map.html route-draw, the QR reader as a box process, Valhalla tiles shipped/built on the box).
+
+**Routing specifics (from the proof, for Chunk 2):** request `{"locations":[FROM,TO],"costing":"auto","units":"miles"}` → `trip.legs[0].shape` (precision-6 polyline) + `maneuvers[]` (`instruction`/`length`/`time`/`begin_shape_index`) + `trip.summary`. ⚠ **`get_config` resolves tile_dir AND tile_extract with `strict=True`**, so BOTH paths must exist before you call it — make the dir + an empty placeholder tar first (the landmine that cost a cycle). The Florida `.pbf` stays on the box/PC (Geofabrik is blocked from the sandbox, and 632 MB > the 400 MB bridge cap), so tiles are **built on the box**; tiles are portable data (build once, copy anywhere). Full build record: `v3.27 Build.pdf` (Jim's Downloads).
+
+**⚠ UPDATE THE MASTER DRAWING + CLIFF-NOTES (paired change, still OWED):** the top-of-file cliff-notes and `docs/images/master_system_diagram.png` still show **option A** — a `:8090` Directions Capture companion feeding a lone pin, no routing. When v3.27's shape is settled, update BOTH together (per the permanent block's rule): the QR reader → **POST `:8080`** (option B), and the map server → **route line + turns**, not just a pin.
+
+**History (dead):** the first v3.27 idea was streaming the fleet voice to the devices (WASAPI loopback + voice server `:8081` + optional Starlink). Dropped 2026-12-03 — voice stays box-local via dsd-fme off `:7355`. The master drawing was reverted to box-local voice everywhere (repo, website, Drive).
 
 ---
 
-## Next capability — Offline driving directions on the map  *(the capture + display half is BUILT 2026-12-01; routing still DESIGNED)*
+## Offline driving directions — design reference  *(LIVE status is the v3.27 section above; this is the fuller design detail)*
 
 **Built so far (2026-12-01, in `appliance/directions/` + an additive layer in `map.html`):** the **Directions Capture** companion — the camera/decode + destination-display half of the chain below (stages 1–4 and the pin of stage 5). The dispatch side (the **Dispatch QR Broadcaster**, `dispatch/`) is also built + public. GMDS was reviewed and judged: its **decode kernel is good** (kept as a sealed module `qr_decode.py`, bit-faithful — the bright-screen ladder + the 3 coord regexes + the MacroDroid parse) but its **Google-Earth KML output was the wrong target**, so the shell was rebuilt clean. Companion = one coherent program (camera + sealed decode + an **isolated** `GET :8090/destination.json` feed, CORS-open); on a decode it serves the destination, and `map.html` polls it and shows one **gold destination pin** (additive; `units_kml.py` GPS path untouched; companion down → no pin, map unaffected). **Verified:** kernel vs the 4 GMDS test images + the Broadcaster's own QR (named + plain); the :8090 feed (empty/set/clear/404/CORS); the pin renders + clears on the real `map.html`. The Tk camera window is Jim's live test (no tkinter in the sandbox). Needs the firewall to allow inbound **TCP 8090** (like 8080) for phones on the hotspot to see the pin. **STILL DESIGN (not built): the routing itself** — Valhalla on-box turning the pin into a road line + turn-by-turn (stage 5's route). The capture side already carries everything the router needs.
 
@@ -246,7 +263,7 @@ The earlier v3.27 plan — stream the fleet voice to the remote devices via a **
 
 **Design-session deliverables (in Jim's Downloads; source in the session scratchpad, NOT in this repo):** `Adding Offline Routing - Valhalla Integration Plan.pdf` (the precise 8-page plan) · `Directions System Pictogram v2.png` (the 5-stage flow) · the GMDS zip Jim handed over.
 
-**Status: all DESIGN-stage — nothing built.** Fits the house rules: the GMDS decode = a proven sealed kernel to bolt in; the routing engine + endpoint + UI = clean new plumbing.
+**Status (updated 2026-12-03): no longer design-stage — see the v3.27 section above for the LIVE record.** Decided **option B** (QR reader POSTs to the map server `:8080`, not a `:8090` companion); Valhalla routing **PROVEN on the box**; **Chunk 1a (map + pin) PROVEN**. The 5-stage chain + GMDS kernel + pyvalhalla notes above/below remain the design reference. House rules hold: the GMDS decode = a proven sealed kernel bolted in; the routing engine + endpoint + UI = clean new plumbing.
 
 ---
 
