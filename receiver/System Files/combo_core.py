@@ -66,7 +66,7 @@ class ComboDecoder:
         # Room 2: a decode thread drains stored clips so Room 1 (the gate, run by
         # feed()) never blocks on the heavy whole-key-up decode. feed() just
         # enqueues the clip the instant the radio un-keys and returns.
-        self.segq = queue.Queue()
+        self.segq = queue.Queue(maxsize=8)   # bounded: if Room 2 ever lags, drop the OLDEST clip so a backlog can't grow memory without bound
         self._dead = threading.Event()
         self._decoder = threading.Thread(target=self._decode_loop, daemon=True)
         self._decoder.start()
@@ -74,6 +74,18 @@ class ComboDecoder:
     def _ratio(self, win):
         P = np.abs(np.fft.rfft(win * self.wnd)) ** 2
         return P[self.lo].sum() / (P[self.hi].sum() + 1e-12)
+
+    def reset(self):
+        """Drop any in-progress key-up and buffered audio -- called after the audio
+        feed reconnects, so a transmission cut mid-capture can't bleed into the next
+        clip. Leaves the decode thread, queue and the slow noise estimate intact and
+        keeps the absolute sample counters monotonic."""
+        self.buf = np.zeros(0, dtype=np.float64)
+        self.buf0_abs = self.filled
+        self.hoppos = self.filled
+        self.state = 'IDLE'
+        self.onset_abs = 0
+        self.dekey = 0
 
     def feed(self, block):
         block = np.asarray(block, dtype=np.float64).ravel()
@@ -114,7 +126,13 @@ class ComboDecoder:
             seg = self._seg(self.onset_abs - int(PREROLL_S * self.fr0), pos_abs)
             self.state = 'IDLE'; self.noise = max(self.noise, 1.0)
             if len(seg) >= int(MINTX_S * self.fr0):
-                self.segq.put((self.tx, seg))      # hand off -- Room 1 is free again
+                try:
+                    self.segq.put_nowait((self.tx, seg))   # hand off -- Room 1 is free again
+                except queue.Full:                         # Room 2 lagging: drop the oldest, keep newest
+                    try: self.segq.get_nowait()
+                    except queue.Empty: pass
+                    try: self.segq.put_nowait((self.tx, seg))
+                    except queue.Full: pass
 
     def _decode_loop(self):
         """Room 2: drain stored clips and decode each. Isolated -- a decode error

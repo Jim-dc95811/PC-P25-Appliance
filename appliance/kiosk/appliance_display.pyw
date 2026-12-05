@@ -315,13 +315,13 @@ def main():
         # listening before launching it -- exactly what the manual launcher
         # (Start P25 Voice Receiver.bat) does. Launch anyway after the timeout so a
         # genuinely-dead splitter still fails loud in dsd's own window.
-        deadline = time.time() + 45
+        deadline = time.time() + 120
         while time.time() < deadline and not feed_up():
             time.sleep(1)
         if feed_up():
             log("dsd-fme: splitter feed 127.0.0.1:7355 is up - launching voice decoder.")
         else:
-            log("dsd-fme: splitter feed :7355 never came up in 45s - launching anyway.")
+            log("dsd-fme: splitter feed :7355 never came up in 120s - launching anyway.")
         launch_console_min("DSD-FME Voice", dsd_dir, "start-dsd-fme.bat")
     threading.Thread(target=_delayed_dsd, daemon=True).start()
 
@@ -348,15 +348,44 @@ def main():
     disp_down = False       # True once stood down (clean close) or given up (crash cap)
     crashes = []
     last_hb = 0.0
+    last_nmea_clean = time.time()   # O6: re-run the NMEA-log cleanup periodically, not just at boot
+    splitter_down_since = None      # O1: how long the splitter feed (:7355) has been unreachable
+    SPLITTER_GRACE = 25.0           # relaunch the splitter only after the feed is down this long (no flapping)
     while True:
         time.sleep(5)
+        # Each check gets its OWN try: one failing must never skip the others, and any
+        # error is LOGGED, never swallowed silently -- a silent swallow is exactly what
+        # kept the dec_args bug invisible.
         try:
             if srv is not None and srv.poll() is not None:
                 log("map server stopped - relaunching")
                 srv = spawn(pyexe, units, sysfiles, env, "map_server_log.txt")
+        except Exception as e:
+            log("watch: map-server check error: %s" % e)
+        try:
             if dec is not None and dec.poll() is not None:
                 log("decoder stopped - relaunching")
                 dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", *dec_args)
+        except Exception as e:
+            log("watch: decoder check error: %s" % e)
+        # SPLITTER respawn (O1): the splitter is launched in its own console with no
+        # Popen handle to poll, so we watch its FEED. :7355 stays up through a self-heal,
+        # so a SUSTAINED down means the splitter process actually died -- and voice AND
+        # fleet both depend on it -- so relaunch its proven launcher. The grace window
+        # avoids flapping at boot or during a brief heal.
+        try:
+            if feed_up():
+                splitter_down_since = None
+            else:
+                if splitter_down_since is None:
+                    splitter_down_since = time.time()
+                elif time.time() - splitter_down_since > SPLITTER_GRACE:
+                    log("splitter feed :7355 down >%ds - relaunching the splitter" % int(SPLITTER_GRACE))
+                    launch_console_min("P25 Audio Splitter", voice_sys, "Start Splitter.bat")
+                    splitter_down_since = time.time()   # give the relaunch its own grace window
+        except Exception as e:
+            log("watch: splitter check error: %s" % e)
+        try:
             if disp is not None and not disp_down and disp.poll() is not None:
                 rc = disp.returncode
                 if rc == 0:
@@ -376,9 +405,13 @@ def main():
                             % (rc, int(RESTART_PAUSE), len(crashes), CRASH_CAP))
                         time.sleep(RESTART_PAUSE)
                         disp = launch_display()
-        except Exception:
-            pass
+        except Exception as e:
+            log("watch: display check error: %s" % e)
         now = time.time()
+        # O6: trim old live_nmea_*.log hourly so a multi-day run can't slowly fill a small SSD.
+        if now - last_nmea_clean >= 3600:
+            last_nmea_clean = now
+            clean_old_nmea(sysfiles)
         if now - last_hb >= 30:
             last_hb = now
             try:

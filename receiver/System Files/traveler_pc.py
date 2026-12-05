@@ -91,8 +91,11 @@ class NmeaServer:
             try:
                 conn, addr = self.srv.accept()
             except OSError:
-                return
-            conn.settimeout(2.0)                # a stuck viewer can stall a broadcast at most this long
+                if self.stop.is_set():
+                    return
+                time.sleep(0.2)                 # transient accept error -- keep accepting, never die
+                continue
+            conn.settimeout(0.5)                # a stuck viewer can stall a broadcast at most this long
             with self.lock:
                 self.clients.add(conn)
             print("   .. map/viewer connected from %s  (%d now)" % (addr[0], len(self.clients)))
@@ -299,15 +302,21 @@ def run_socket(server, host=TAP_HOST, port=TAP_PORT):
                 time.sleep(3.0); continue
             print("   .. connected to the audio feed  (%s:%d)" % (host, port))
             if server is not None: server.audio_ok = True
+            dec.reset()                       # drop stale gate state from a prior connection
             s.settimeout(1.0)
+            last_rx = time.time()             # silent-feed watchdog: catch a splitter that's alive but mute
             try:
                 while not stop.is_set():
                     try:
                         b = s.recv(16384)
                     except socket.timeout:
+                        if time.time() - last_rx > 12.0:
+                            print("   .. audio feed silent for 12s (splitter mute?) - reconnecting")
+                            break             # connected but no bytes -> force a reconnect, mark feed down
                         continue
                     if not b:
                         break                 # feed closed by the splitter
+                    last_rx = time.time()     # bytes are flowing
                     rem += b
                     n = len(rem) // 2
                     if n:

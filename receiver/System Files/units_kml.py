@@ -185,6 +185,7 @@ def meta_for(path):
             m = r.meta(); _meta_cache[key] = m; return m
         return blank
     m = dict(blank)
+    c = None
     try:
         c = sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=5)
         md = dict(c.execute("select name, value from metadata").fetchall())
@@ -193,9 +194,12 @@ def meta_for(path):
         if md.get("minzoom"): m["minzoom"] = int(float(md["minzoom"]))
         if md.get("maxzoom"): m["maxzoom"] = int(float(md["maxzoom"]))
         m["has_tiles"] = True
-        c.close()
     except Exception:
         pass
+    finally:
+        if c is not None:
+            try: c.close()                 # close even if the query raised (no FD leak on a flaky drive)
+            except Exception: pass
     if m["has_tiles"]:
         _meta_cache[key] = m
     return m
@@ -214,14 +218,18 @@ def tile_for(path, z, x, y):
                 _readers.pop(os.path.realpath(path), None)
             return None
     # MBTiles: Leaflet asks XYZ (y=0 at north); MBTiles stores TMS (row 0 at south) -> flip.
+    c = None
     try:
         c = sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=5)
         row = c.execute("select tile_data from tiles where zoom_level=? and tile_column=? and tile_row=?",
                         (z, x, (1 << z) - 1 - y)).fetchone()
-        c.close()
         return row[0] if row else None
     except Exception:
         return None
+    finally:
+        if c is not None:
+            try: c.close()                 # close even if the query raised (no FD leak on a flaky drive)
+            except Exception: pass
 
 # ---------- discover every map on the mounted drive(s): all equal, no default ----------
 def _scan_dirs():
@@ -642,6 +650,7 @@ def _units_payload():
 
 # ---------- HTTP server ----------
 class _H(BaseHTTPRequestHandler):
+    timeout = 15   # reclaim a half-open client (a phone that walked out of Wi-Fi mid-request) instead of pinning its thread/FD forever
     def do_GET(self):
         path = urlparse(self.path).path.rstrip("/")
         if path == "/admin/aliases":
@@ -852,6 +861,11 @@ def read_bridge():
                     print(f"[units] {rep.unit}  {rep.lat:.5f},{rep.lon:.5f}", flush=True)
         except OSError as e:
             print(f"[units] bridge connection problem: {e} - retrying", flush=True)
+        except Exception as e:
+            # ANY other error (parse/log/unexpected) must NOT kill the reader thread --
+            # that would stop positions forever and the alarm would misread it as a
+            # bridge fault. Catch it and reconnect like any other drop.
+            print(f"[units] bridge reader error ({e!r}) - reconnecting", flush=True)
         finally:
             _bridge_connected = False
             if s is not None:

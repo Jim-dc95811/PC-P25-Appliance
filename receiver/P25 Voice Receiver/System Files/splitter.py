@@ -147,13 +147,30 @@ def main():
     print("  P25 AUDIO SPLITTER  -  one sound card, identical PCM to all")
     print("=" * 62)
     print("  audio self-healing: on  (re-scans + reopens on a silent card)")
-    forced = None
+    forced = None; interactive = False
     for a in sys.argv[1:]:
         if a.startswith("--device="):
             forced = int(a.split("=", 1)[1])
-    dev, name = pick_input(forced)
+        elif a == "--pick":
+            interactive = True
 
+    # Bind :7355 FIRST, before touching the sound card -- so the readers (dsd-fme,
+    # the map decoder) never race a late bind. The listen socket is up the instant
+    # we start; card acquisition below may be slow or need retries.
     srv = PcmServer(); srv.start()
+
+    # Acquire the radio input NON-INTERACTIVELY by default. The appliance boot path
+    # has a console but no human to answer a prompt, so an input() there would hang
+    # forever (or crash with EOFError) and the splitter would never serve audio.
+    # --pick forces the old interactive chooser for a manual console run; --device=N
+    # pins an index. If no card is present yet, the supervisor loop below waits and
+    # re-scans until one appears (same path as a mid-run card loss).
+    if interactive:
+        dev, name = pick_input(forced)
+    else:
+        dev, name = _resolve_by_name(None, forced)
+        if dev is None:
+            print("  no sound card found yet - will wait and re-scan until one appears.")
 
     q = queue.Queue(maxsize=4000); drops = {"n": 0}
     last_audio = [time.time()]            # stamped every callback; the watchdog watches this
@@ -209,32 +226,55 @@ def main():
     print("  Our P25 decoder connects to 127.0.0.1:%d for the map + who's-talking.\n" % PORT)
     print("  Ctrl+C to stop.\n")
 
-    # Self-healing supervisor: keep a live capture open; on a silent card or a
-    # capture error, re-scan the USB bus and reopen -- never exit under the box.
+    def _rescan():
+        try: sd._terminate(); sd._initialize()      # fresh PortAudio bus scan
+        except Exception: pass
+
+    # Self-healing supervisor: keep a live capture open and NEVER exit under the box.
+    # EVERY capture-side fault is caught here -- an open failure, a silent/dead card,
+    # a card absent at boot, OR an exception thrown while CLOSING a vanished stream
+    # (a WASAPI-exclusive device that re-enumerated can raise on __exit__) -- then we
+    # re-scan the USB bus, re-find the card by name, and reopen. A backoff caps how
+    # fast PortAudio is re-initialised when a card is chronically dead/absent, so a
+    # bad card can't churn thousands of re-inits an hour.
+    backoff = 3.0
     try:
         while not stop.is_set():
             try:
-                stream, mode = open_capture(dev)
-            except Exception as e:
-                print("   .. could not open capture (%s); re-scanning in 3s" % e)
-                time.sleep(3.0)
-                try: sd._terminate(); sd._initialize()      # fresh PortAudio bus scan
+                if dev is None:                 # no card yet (absent at boot / unplugged)
+                    print("   .. waiting for a sound card (re-scan in %ds) ..." % int(backoff))
+                    time.sleep(backoff); backoff = min(backoff * 2, 30.0)
+                    _rescan(); dev, name = _resolve_by_name(None, forced)
+                    if dev is not None:
+                        print("   .. found input: %s" % name); backoff = 3.0
+                    continue
+                try:
+                    stream, mode = open_capture(dev)
+                except Exception as e:
+                    print("   .. could not open capture (%s); re-scanning in %ds" % (e, int(backoff)))
+                    time.sleep(backoff); backoff = min(backoff * 2, 30.0)
+                    _rescan(); dev, name = _resolve_by_name(name, forced)
+                    continue
+                backoff = 3.0                    # a good open resets the backoff
+                with stream:
+                    print("   .. capture: %s mode\n" % mode)
+                    last_audio[0] = time.time()
+                    while not stop.is_set():
+                        time.sleep(0.5)
+                        if time.time() - last_audio[0] > STALL_S:
+                            print("   !! audio stream went silent (%ds); reopening" % STALL_S)
+                            break                # leave the with-block -> closes the stream
+                # left the stream (silence): rescan the bus, re-find by name, loop reopens
+                _rescan(); dev, name = _resolve_by_name(name, forced)
+                print("   .. re-scanned; input: %s" % name)
+            except KeyboardInterrupt:
+                raise
+            except Exception as e:               # closing a dead stream, etc. -- NEVER exit
+                print("   !! capture loop error (%s); recovering in %ds" % (e, int(backoff)))
+                time.sleep(backoff); backoff = min(backoff * 2, 30.0)
+                try:
+                    _rescan(); dev, name = _resolve_by_name(name, forced)
                 except Exception: pass
-                dev, name = _resolve_by_name(name, forced)
-                continue
-            with stream:
-                print("   .. capture: %s mode\n" % mode)
-                last_audio[0] = time.time()
-                while not stop.is_set():
-                    time.sleep(0.5)
-                    if time.time() - last_audio[0] > STALL_S:
-                        print("   !! audio stream went silent (%ds); reopening" % STALL_S)
-                        break                                # leave the with-block -> closes the stream
-            # left the stream (silence or error): rescan the bus, re-find by name, loop reopens
-            try: sd._terminate(); sd._initialize()
-            except Exception: pass
-            dev, name = _resolve_by_name(name, forced)
-            print("   .. re-scanned; input: %s" % name)
     except KeyboardInterrupt:
         print("\nstopped.")
     finally:
