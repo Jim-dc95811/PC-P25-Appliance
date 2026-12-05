@@ -155,35 +155,43 @@ The **hardened, dedicated-appliance** build of Claude McNally's PC P25 Receiver 
 
 ---
 
-## Repo layout
+## Repo layout  *(mirrors the deploy package; binaries like P25Display.exe / imbe_ota.exe / the dsd-fme tree are gitignored)*
 
 ```
-receiver/            the decode + map code (this project's own; edit directly)
-  Start Claude McNally P25 Receiver.bat
-  System Files/      traveler_pc.py (decoder, serves NMEA :10110), units_kml.py (map :8080),
-                     map.html + leaflet, garmin_usb.py / nmea_gps.py (self GPS),
-                     voice_ws.py (audio :8081), combo_core.py (gate + 3s voice chunking),
-                     imbe_decode.py (Python vocoder, fallback), imbe_ota.exe (compiled C
-                     mbelib vocoder — the real engine), qr_svg.py, etc.
-  voice_build/       mbelib C sources + "Build imbe_ota.bat" to (re)build imbe_ota.exe (gcc)
-  Troubleshooting/   Check my setup.bat → self_check.py
-  Maps/              drop .tpkx / .mbtiles here
-appliance/           the appliance layer (this repo's work)
-  Set up this box.bat  one-click provisioner (self-elevating → boot/provision.ps1)
-  display/           P25Display — our lean WebView2 host (Program.cs, .csproj, Build bat)
-  kiosk/             appliance_display.pyw — boot orchestrator (receiver + P25Display, NO Edge)
-  boot/              provision.ps1, install_autostart.ps1, Install/Remove bats
-  wifi/              stand_up_ap.ps1 (+ bat) — Wi-Fi AP bring-up (WinRT tethering, loopback)
-  hardening/         Harden the power settings.bat
-docs/                HARDENING_PLAN.md, appliance_roadmap (+ PDF), Running It as an Appliance.pdf,
-                     Software & Security Assessment.pdf
+receiver/            the package (decode + map + voice + directions)
+  Start Claude McNally P25 Receiver.bat     manual-run path (NOT the boot path — see the install landmine)
+  System Files/      LIVE: traveler_pc.py (GPS decoder — reads the splitter :7355, serves NMEA :10110),
+                     units_kml.py (map :8080 + the directions endpoints), map.html + leaflet,
+                     garmin_usb.py / nmea_gps.py (self GPS), combo_core.py (GPS gate; voice branch
+                     removed at v3.24), live_core/framer/frontend/fsk4_demod/fsk4_taps/pdu_blocks/
+                     bch_nid (decode), qr_svg.py + phone_qr.png (Phone-button QR), pick_maps.py,
+                     traveler_launch.pyw, route_engine.py (v3.28 Valhalla routing).
+                     DEAD since v3.24 (unreferenced, safe to delete): imbe_decode.py, imbe_tables.py,
+                     voice_frames.py, voice_ws.py.
+  P25 Voice Receiver/   WHERE VOICE LIVES NOW: splitter.py (owns the card, serves :7355) + dsd-fme-portable.
+  QR Directions/        the GMDS QR reader (v1.1) — decodes a dispatch QR, POSTs the destination to :8080.
+  Maps/                 drop .tpkx / .mbtiles here
+  Troubleshooting/      Check my setup.bat -> self_check.py
+  voice_build/          mbelib C sources for imbe_ota.exe — DEAD (the receiver no longer vocodes; dsd-fme does)
+  *.pdf / User Guide / guide_img/   package docs
+appliance/           the boot / OS layer (source; copied into the version folder's "Appliance Autostart\" to deploy)
+  Set up this box.bat   one-click provisioner (self-elevating -> boot/provision.ps1)
+  boot/                 provision.ps1, install_autostart.ps1, Install/Remove bats
+  display/              P25Display — our lean WebView2 host (Program.cs, .csproj, Build bat; NO Edge)
+  kiosk/                appliance_display.pyw — THE boot orchestrator (the real boot path)
+  wifi/                 stand_up_ap.ps1 — the Wi-Fi hotspot; UNUSED under v3.27 (a router owns the LAN), kept
+  hardening/            Harden the power settings.bat + harden_power.ps1
+  directions/           RETIRED option-A "Directions Capture" companion (:8090) — superseded by option-B in units_kml
+  strip/                Strip for appliance.bat / Undo the strip.bat — box debloat helpers
+docs/                HARDENING_PLAN.md, DOCUMENT_LIST.md, REPURPOSING_WIN10_TRAPS.md, roadmap/security/appliance PDFs
+docs_src/            editable HTML sources (master_system_diagram, build_record, …) + render_master.py
 .githooks/           pre-commit — OBSOLETE (old receiver-commit guard; ignore or delete)
 JOURNAL.md           dated build history (reference)
 ```
 
-**Ports (as of v3.24 de-audio):** `:8080` map server (receiver) · `:10110` NMEA/GPS feed (receiver) · `:7355` raw-PCM fan-out (the **splitter**, s16le mono 48k — read by dsd-fme for voice AND by the receiver for GPS). The receiver's own `:8081` voice WebSocket is **gone** (voice is dsd-fme's now). Config/state lives in `%LOCALAPPDATA%\P25Appliance\`.
+**Ports (v3.24 de-audio):** `:8080` map server + directions (receiver) · `:10110` NMEA/GPS feed (receiver) · `:7355` raw-PCM fan-out (the **splitter**, s16le mono 48k — read by dsd-fme for voice AND by the receiver for GPS). The receiver's old `:8081` voice WebSocket is **gone** (voice is dsd-fme's). Config/state lives in `%LOCALAPPDATA%\P25Appliance\`.
 
-**Everything is maintained here.** There is no other repo and nothing is synced in or out — `receiver/` and `appliance/` are both just this project's files.
+**Everything is maintained here** — one standalone project, nothing synced in or out.
 
 ---
 

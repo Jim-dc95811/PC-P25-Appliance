@@ -67,8 +67,8 @@ A. RULING / CONTINUITY  (not shipped; govern the project)
     Lives: repo root  ·  Ver: living  ·  Source: [self]
 
 ================================================================================
-B. PACKAGE DOCS  (ship inside C:\Current Master Folder\Claude McNally P25
-   Receiver v3.27\ ; copied forward with every version clone)
+B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
+   Folder\ ; copied forward with every version clone)
 ================================================================================
 
 - Claude McNally P25 Receiver User Guide.md  /  .pdf
@@ -147,8 +147,8 @@ C. REPO DOCS  (in GitHub, not shipped in the package)
     Lives: repo docs/images/
     Source: [committed] docs_src/master_system_diagram.html
             render = docs_src/render_master.py (Playwright, #card screenshot @2x)
-    Last : 2026-12-04 (router-owned network; directions still option-A pin --
-           owed update lands with v3.28)
+    Last : 2026-12-05 (router-owned network + directions option-B -- both drawn;
+           drawing matches the CLAUDE.md cliff-notes)
 
 - Dispatch QR Broadcaster manual + diagram
     What : the dispatch-side manual + its flow diagram (directions feature).
@@ -202,6 +202,4 @@ MAINTENANCE REMINDERS  (open doc chores, oldest first)
 - Several package PDFs (Audio Capture, Hardware, Security, Appliance, Config A)
   have NO committed source. Next time any one is edited, recreate its source in
   docs_src/ and change its SOURCE flag here to [committed].
-- master_system_diagram still shows directions as the option-A :8090 pin; update
-  the drawing + CLAUDE.md cliff-notes to option B when v3.28 folds in.
 ================================================================================
