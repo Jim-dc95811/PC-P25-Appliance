@@ -160,18 +160,18 @@ C. REPO DOCS  (in GitHub, not shipped in the package)
 D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
 ================================================================================
 
-- v3.27_Build.pdf   (title inside: "Offline Driving Directions -- Build Record")
+- v3.28_Build.pdf   (title inside: "Offline Driving Directions -- Build Record")
     What : the narrative build record of the directions feature + the v3.27/
-           v3.28 plan (Valhalla routing, Chunk 1a/1b/2 proven, Option B, Win10
-           deploy, landmines).
+           v3.28 state (Valhalla routing, Chunk 1a/1b/2 proven, Option B, the
+           v3.28 fold-in, Win10 deploy, landmines).
     Lives: Jim's Downloads + Google Drive
-    Ver  : dated 2026-12-03  ·  Source: [none committed]
-    Last : 2026-12-05 (REBUILT to add: v3.27 PROVEN on the box; v3.27 = hotspot-
-           undo + the dsd-socket fix + the hardening pass; Chunk 3 folds into
-           v3.28 not v3.26; a committed source now exists -- see below)
-    FLAG : rebuilt this session WITH a committed source at
-           docs_src/build_record.html (render recipe in that folder), so it can
-           be EDITED next time, not rebuilt blind.
+    Ver  : dated 2026-12-05  ·  Source: [committed] docs_src/build_record.html
+    Last : 2026-12-05 (updated to present: the directions feature is now FOLDED
+           INTO the v3.28 package -- Chunk 3 BUILT, awaiting on-box proof;
+           renamed v3.27_Build.pdf -> v3.28_Build.pdf)
+    FLAG : editable source at docs_src/build_record.html (render: a plain
+           Chromium page.pdf of it). Jim to re-drop the v3.28 PDF into the
+           Google Drive download folder; the old v3.27_Build.pdf is superseded.
 
 ================================================================================
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)

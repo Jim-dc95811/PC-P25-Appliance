@@ -55,7 +55,7 @@ svg{max-width:100%;height:auto}
 <p class="sub">What it is, how it's wired, and everything proven so far. &nbsp;·&nbsp; updated 2026-12-05</p>
 <hr class="rule">
 
-<p><strong>Where the versions stand:</strong> <strong>v3.27 = PROVEN on the box (2026-12-05)</strong> — it shipped the <strong>hotspot-undo</strong> (a real router owns the LAN), the <strong>dsd-socket fix</strong>, and a <strong>hardening pass</strong>. The <strong>offline driving directions</strong> feature this record describes lands at <strong>v3.28</strong>, with its pieces already proven standalone.</p>
+<p><strong>Where the versions stand:</strong> <strong>v3.27 = PROVEN on the box (2026-12-05)</strong> — it shipped the <strong>hotspot-undo</strong> (a real router owns the LAN), the <strong>dsd-socket fix</strong>, and a <strong>hardening pass</strong>. The <strong>offline driving directions</strong> feature this record describes is now <strong>folded into the v3.28 package</strong> in the master folder — every piece built and proven standalone — and is <strong>awaiting its on-box proof</strong> before v3.28 flips to proven.</p>
 
 <p>v3.28 adds <strong>offline turn-by-turn directions</strong> to the command map. A dispatcher sends a destination as a QR; the box turns it into a <strong>drawn route and a written turn-by-turn list</strong> on the crew's own offline imagery — computed entirely on the box, <strong>no internet, no cloud</strong>. It turns the appliance from "where everyone is" into "where everyone is <em>and the way to the incident.</em>"</p>
 
@@ -67,7 +67,8 @@ svg{max-width:100%;height:auto}
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 1a</b> — a destination drops a pin on the right spot of the 52 GB Z20 imagery.</div>
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 1b</b> — a live Dispatch QR, read through the camera, drops the pin. Capture→map is live.</div>
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 2</b> — a dropped destination draws the full route + turn-by-turn on the offline imagery.</div>
-<div class="row"><span class="tag next">NEXT</span> <b>Chunk 3</b> — fold the proven pieces into the appliance as the <b>v3.28</b> cut.</div>
+<div class="row"><span class="tag done">BUILT</span> <b>Chunk 3</b> — the proven pieces folded into the <b>v3.28</b> package (QR reader as a box process, the map-server endpoints, <code>route_engine.py</code>, the route-draw in <code>map.html</code>).</div>
+<div class="row"><span class="tag next">NEXT</span> <b>On-box proof</b> — ship the Florida tiles in the package, clean up "( 10"→"I-10", move the master drawing to Option B, then prove v3.28 on the box.</div>
 </div>
 
 <h3>The 5-stage chain</h3>
@@ -180,8 +181,8 @@ Your destination is on the left.</div>
 <div class="pcard"><div class="hd"><span class="mini">done</span>Chunk 2 — destination → route</div>
 <p>A clean <code>route_engine.py</code> (the proven Valhalla call + precision-6 decode, bolted in as a sealed kernel) + <code>GET /route.json</code> on the map server. When a destination is set and MY POSITION is known, it routes MY POSITION → destination, caches by (from, to), and serves <code>{coords, steps, miles, minutes}</code>. <code>map.html</code> draws the gold line + a turn-by-turn panel and never moves the view. On the box: the full Bryceville → SE Jacksonville route (28.4 mi, 32 min, 17 turns) over the real imagery. Jim: "loving it!" Proven 2026-12-03.</p></div>
 
-<div class="pcard"><div class="hd"><span class="mini" style="background:#fbf3e4;color:#9a6b1a;border-color:#ecd9b0">next</span>Chunk 3 — fold into v3.28</div>
-<p>Wire the proven pieces into the appliance under the sanctified-folder rules: the map-server endpoints + <code>route_engine.py</code>, the route-draw in <code>map.html</code>, the GMDS QR reader as a box process, and the Valhalla tiles built/shipped on the box. Clear the three pre-cut unknowns first — pyvalhalla on the tablet, the Florida tiles onto the tablet, and the QR reader auto-started as a box process — then clean up the "( 10" → "I-10" instruction text.</p></div>
+<div class="pcard"><div class="hd"><span class="mini">built</span>Chunk 3 — folded into v3.28</div>
+<p>All of it is now merged into the master <code>v3.28</code> package under the sanctified-folder rule, built from that folder's exact bytes. The <strong>GMDS QR reader</strong> ships as a box process the orchestrator launches (windowed behind the full-screen map, respawned if it dies). The hardened <code>units_kml.py</code> gained <code>POST /destination</code> + <code>GET /destination.json</code> + <code>GET /route.json</code> (component 1.13 → 1.14, with the v3.27 hardening preserved), <code>route_engine.py</code> was added as a sealed kernel, and <code>map.html</code> draws the gold pin + route line + turn panel. The Start bat's one-time install now also pulls the directions deps (opencv-python, pillow, pyvalhalla). <strong>Still open before it flips to proven:</strong> ship the Florida tiles inside the package, clean up the "( 10" → "I-10" instruction text, move the master drawing to Option B, and run the on-box proof.</p></div>
 
 <!-- ======================= Win10 deploy ======================= -->
 <h2 class="pb">Deploying to a fresh <span class="g">Windows 10</span> box</h2>
@@ -217,7 +218,7 @@ Your destination is on the left.</div>
 <li><strong>Prove each piece standalone</strong> before it touches the shipped appliance.</li>
 <li><strong>Every change lands only in the master version folder</strong>, built from that folder's exact bytes (the DELIVERY GATE in CLAUDE.md).</li>
 </ul>
-<div class="callout"><strong>Drawing status (2026-12-04):</strong> the official master system diagram now shows the router-owned LAN and box-local voice. Still owed: update the drawing + CLAUDE.md cliff-notes from the directions option-A pin to option-B (QR → POST :8080 → route line + turns) when v3.28 folds in.</div>
+<div class="callout"><strong>Drawing status (2026-12-05):</strong> the official master system diagram shows the router-owned LAN and box-local voice. <strong>Now owed with the v3.28 fold-in:</strong> update the drawing + CLAUDE.md cliff-notes from the directions option-A pin to option-B (QR → POST :8080 → route line + turns).</div>
 
 <p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; Build Record &nbsp;·&nbsp; updated 2026-12-05 &nbsp;·&nbsp; source: docs_src/build_record.html</p>
 
