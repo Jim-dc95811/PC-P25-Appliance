@@ -179,3 +179,15 @@ Once you're on a clean Windows 10, follow the fresh-box deployment order (OOBE o
 admin → do all internet-once installs → reboot/prove → **freeze**, no more Windows updates). The
 whole point: the box goes offline and stays frozen, so the usual "unsupported Windows 10 is
 risky" problem is designed out — the risk needs a network the box never has.
+
+**Garmin USB GPS? Install its driver in that same online window.** A Garmin USB GPS (e.g. the
+GPS 18 USB) speaks Garmin's own binary protocol through Garmin's driver, which a bare Windows 10
+does **not** have (and the setup script installs Python libraries, not Windows drivers). Plugged
+in while online, Windows Update usually fetches it on its own; if not, install Garmin's official
+**USB Drivers** package once:
+`https://www8.garmin.com/support/download_details.jsp?id=591` (file `USBDrivers_2312.exe`).
+Confirm it appears in Device Manager under **Garmin Devices** — not as a COM port, and not as an
+Unknown device — and that the box's own position actually plots, **before you freeze**. (A plain
+serial-NMEA puck needs no driver; Windows sees it as a COM port.) Don't bundle a vendor's
+installer in the package — it's the owner's to install from the vendor; link to the official
+source instead.
