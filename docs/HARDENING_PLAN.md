@@ -2,6 +2,11 @@
 
 **Source:** three independent audits (security, reliability/failure-modes, field-readiness), 2026-11-28, on the proven V2 one-click appliance. This is the consolidated, de-duplicated, ranked plan. Check items off as they land.
 
+> **⚠ RE-GROUNDING (2026-12-05) — read before using this list.** This is a **2026-11-28 audit snapshot**; two later decisions changed its framing:
+> - **No "sealed receiver", no sibling round-trip.** Jim (2026-11-29): this is **ONE standalone project — every file here is editable directly.** Ignore every `[SEALED]` → "do it in the sibling, then re-sync" instruction below; any fix (alias XSS included) is made **here**, in `receiver/`.
+> - **The self-hotspot is retired (v3.27, proven).** A **travel router owns the LAN** now — the "P25 Appliance - AP" logon task is dropped. So the hotspot items (**T2-D/E/F**, the on-screen hotspot badge in T3-L, the captive-portal decision, the `-Profile Public` firewall note in T4-P) describe the **pre-v3.27 self-hotspot model**; kept as the record, but the hotspot is **no longer the field path**, and the open cold-boot *hotspot* proofs (T2-D(b), T2-F) are **moot** under the router model.
+> The non-hotspot Tier-1/Tier-3 work (durable logging, respawn/backoff, device-lost alarms, power/USB hardening) is all live and still applies.
+
 **The one-sentence picture (reviewers agreed):** the sealed receiver engine is the hardened part; the **appliance wrapper is the soft underbelly** — and because a field box fails with nobody watching, the highest leverage is making failures *recorded and recoverable* instead of silent, then removing the single points of silent death.
 
 **Ownership:** most fixes are **OURS** (this repo's appliance layer). A few touch the **SEALED receiver** (sibling `PC-P25-Receiver-and-GPS-Map-Plotter`) and must be done there, then re-synced into `receiver/` — marked **[SEALED]**.

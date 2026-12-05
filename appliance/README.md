@@ -1,6 +1,10 @@
 # Appliance layer
 
-Everything in this folder wraps the **sealed** receiver in `../receiver/` to turn a dedicated Windows box into a hands-off appliance. **No file here edits the decode engine** — the engine is the proven receiver, untouched; this layer is Wi-Fi, boot, OS hardening, and self-healing around it.
+Everything in this folder wraps the receiver in `../receiver/` to turn a dedicated Windows box into a hands-off appliance. No file here touches the decode engine — this layer is Wi-Fi, boot, OS hardening, and self-healing around it. (That's organization, not a privilege wall: every file in this repo, `receiver/` included, is editable here — see CLAUDE.md. "Sealed" is retired wording.)
+
+> **⚠ RE-GROUNDING (2026-12-05) — read before the build-order below.** Two things postdate this doc:
+> - **Network: a travel router owns the LAN now (v3.27, proven).** The box's own hotspot was retired (the "P25 Appliance - AP" logon task is dropped). So the "box hosts its own hotspot / DHCP at `192.168.137.1`" lines below, and the loopback-adapter one-time step, describe the **pre-v3.27 self-hotspot model** — kept as the record, no longer the field path. (The `wifi/` code is retained as a fallback.) See CLAUDE.md's v3.27 section + the master diagram.
+> - **Status: the build-order below is largely DONE/PROVEN** (autostart, OS hardening, self-healing, kiosk) — it reads as a to-do list, but the appliance boots hands-off end to end through v3.27. The live state is CLAUDE.md's Current-state.
 
 The guiding principle (full doctrine in `../docs/Running It as an Appliance.pdf`): **shrink the state space.** A shared PC has endless wildcards — other apps grabbing the sound card, power events, updates. A dedicated box removes them so the one job always runs.
 
