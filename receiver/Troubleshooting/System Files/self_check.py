@@ -14,8 +14,9 @@ What it inspects, in order:
   1. Python version
   2. The package files -- the receiver (System Files) AND the bundled splitter +
      dsd-fme (the "P25 Voice Receiver" folder)
-  3. The libraries (numpy + scipy + pyserial for the receiver/decoder; numpy +
-     sounddevice for the splitter)
+  3. The libraries -- the core four (numpy + scipy + pyserial for the
+     receiver/decoder, numpy + sounddevice for the splitter) AND the three the
+     directions feature needs (opencv-python + pillow + pyvalhalla)
   4. Internet -- only matters for the ONE-TIME library install; offers to fetch
      what's missing (online) or warns you can't (offline)
   5. The decode engine imports cleanly
@@ -33,7 +34,7 @@ Runs on the operator's PC; the audio/GPS lines need Windows + the real gear.
 import sys, os, socket, subprocess
 from pathlib import Path
 
-VERSION = "1.2"
+VERSION = "1.3"
 
 # ---- where things are -------------------------------------------------------
 HERE      = Path(__file__).resolve().parent          # Troubleshooting/System Files
@@ -56,9 +57,13 @@ VOICE_FILES = [
     VOICE / "System Files" / "Start Splitter.bat",
     VOICE / "dsd-fme-portable" / "start-dsd-fme.bat",
 ]
-# import-name -> pip-name  (the four the package installs on first run)
-LIBS = {"numpy": "numpy", "scipy": "scipy",
-        "sounddevice": "sounddevice", "serial": "pyserial"}
+# import-name -> pip-name.  CORE = receiver + splitter (map / GPS / voice);
+# DIR = the directions feature (QR reader + offline routing).  The package's
+# Start bat installs all of these on first run.
+CORE_LIBS = {"numpy": "numpy", "scipy": "scipy",
+             "sounddevice": "sounddevice", "serial": "pyserial"}
+DIR_LIBS  = {"cv2": "opencv-python", "PIL": "pillow", "valhalla": "pyvalhalla==3.9.3"}
+LIBS = {**CORE_LIBS, **DIR_LIBS}   # the full set, for the install offer
 PORTS = [(8080, "map page"), (10110, "unit feed"), (7355, "splitter audio")]
 DEV_HINTS = ("ufo", "blaster", "sb play", "usb audio", "usb-audio", "usb pnp", "codec", "line (")
 
@@ -133,17 +138,26 @@ def _online(host="pypi.org", port=443, timeout=4):
         return False
 
 def check_libs_and_internet():
-    missing = [m for m in LIBS if not _have(m)]
+    core_missing = [m for m in CORE_LIBS if not _have(m)]
+    dir_missing  = [m for m in DIR_LIBS if not _have(m)]
+    missing = core_missing + dir_missing
     online = _online()
     if not missing:
-        say("PASS", "Libraries (numpy, scipy, sounddevice, pyserial)",
-            "scipy + pyserial = the receiver/decoder; sounddevice = the splitter.")
+        say("PASS", "Libraries (all 7 present)",
+            "core: numpy, scipy, sounddevice, pyserial  (receiver + splitter)\n"
+            "directions: opencv-python, pillow, pyvalhalla  (QR reader + routing).")
         say("INFO", "Internet: " + ("connected" if online else "offline"),
             "Not needed -- everything's installed; the package runs fully offline.")
         return
     # something's missing -> this is the thing that bites people
+    if core_missing:
+        say("WARN", "Core libraries missing: " + ", ".join(CORE_LIBS[m] for m in core_missing),
+            "The map / GPS / voice won't run until these install.")
+    if dir_missing:
+        say("WARN", "Directions libraries missing: " + ", ".join(DIR_LIBS[m] for m in dir_missing),
+            "Map/GPS/voice are fine, but the QR DIRECTIONS feature won't run until\n"
+            "these install.")
     pip_names = [LIBS[m] for m in missing]
-    say("WARN", "Libraries missing: " + ", ".join(pip_names))
     if not online:
         say("FAIL", "Internet: offline -- can't install the missing libraries",
             "The first run needs the internet ONCE to fetch these; after that it's\n"
