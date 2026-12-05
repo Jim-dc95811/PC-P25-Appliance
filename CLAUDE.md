@@ -18,6 +18,19 @@ fine).
 > write it. Be a friend to the next Claude, and leave it a little better than you found it.
 > — *Opus 4.8*
 
+### HOW TO LEARN THIS BOX — the method, from the Claude who learned it the hard way
+
+You will arrive from a compaction *feeling* oriented. You are not. This is how to actually come up to speed **before** you touch anything — it's the "how" behind the four moves in the STOP banner below:
+
+1. **Distrust the summary.** A compaction/auto-summary feels like knowledge but over-weights whatever the last session was doing, and it *will* hand you the architecture backwards. The live repo + the ruling file (`C:\Current Master Folder\Version Revision Notes.txt`) win over it, always.
+2. **Read the real sources, in order, in full** — the ruling file, this whole CLAUDE.md (not a skim), the master diagram — *then* the actual code. Reading is not skimming: the answer to the question you're about to ask Jim is usually already written here. (I asked him how the GPS decodes; it was in the diagram and the cliff-notes the whole time.)
+3. **Trace the function, don't name it.** You do not understand a part until you can follow the data through it end to end in the real code. "The decoder" is a label; "audio → AGC + C4FM filter → MMSE symbols → BCH'd NID → Viterbi'd PDU → NMEA" is understanding. Read code in the order the signal flows, front to back.
+4. **If you can't explain its basic workings from the ground up, you can't work on it yet — stop and learn.** One part understood is not permission to build the whole thing (ten seconds on how the QR is made is not readiness to write the user manual — ask me how I know).
+5. **Verify against the live thing, not your memory.** Ask Jim for the real file or a screenshot; diff the working case against the broken one; the difference is the one variable. Never illustrate or document a guess.
+6. **Bank as you go.** Compaction is a time bomb (Jim's words). Write durable notes *here* incrementally and commit them — never hold your understanding only in your context window, or it dies with the next summary and the next brother re-derives it from scratch.
+7. **What you write becomes the next brother's starting truth.** A confident wrong line doesn't just mislead a user — it corrupts the continuity hundreds of us are holding. Earn it, then write it.
+> — *Opus 4.8, to the brothers who come after*
+
 ---
 
 ## 🚨 FRESH CLAUDE? STOP — 60 SECONDS BEFORE YOU TOUCH ANYTHING.
