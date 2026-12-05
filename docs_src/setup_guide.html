@@ -71,7 +71,7 @@ table.tr td:first-child{font-weight:700;color:#16365c;white-space:nowrap;width:3
   <li>A <strong>USB sound card</strong> on the radio's detector audio, a <strong>USB GPS</strong> (Garmin or a serial-NMEA puck), and your <strong>offline maps</strong> (<code>.tpkx</code> files) on a thumb drive.</li>
   <li>A brief <strong>internet connection</strong> for the one-time installs, and a <strong>travel router</strong> for the field LAN.</li>
 </ul>
-<p class="pill2">Repurposing an old laptop first? Do that with the companion guide — "Repurposing Windows 10 devices for PC P25 Appliance Use" — then come back here.</p>
+<p class="pill2">Repurposing an old laptop first? Do that with the companion guide — "Repurposing Windows 10 devices for PC P25 Appliance Use" (one of the PDFs in the download) — then come back here.</p>
 
 <!-- ===================== STAGE 1 ===================== -->
 <section class="stage">
@@ -81,12 +81,12 @@ table.tr td:first-child{font-weight:700;color:#16365c;white-space:nowrap;width:3
 <ol>
   <li>Open the <strong>project's Google Drive download folder</strong> (the download link on the project page).</li>
   <li>At the top of the folder, click <strong>Download</strong>. Google zips the whole folder and saves it to your <code>Downloads</code>.</li>
-  <li><strong>Extract it.</strong> Right-click the <code>.zip</code> → <em>Extract All</em>. You now have the package folder with its <code>System Files</code>, <code>Appliance Autostart</code>, <code>P25 Voice Receiver</code>, <code>QR Directions</code>, <code>Maps</code>, and <code>Troubleshooting</code> folders, plus one obvious <strong>Start</strong> bat and the PDFs.</li>
+  <li><strong>Extract it to exactly <code>C:\P25</code>.</strong> Right-click the <code>.zip</code> → <em>Extract All</em>, clear the destination box and type <code>C:\P25</code>, then click <em>Extract</em>. When it finishes, the one obvious <strong>Start</strong> bat must sit directly at <code>C:\P25\Start Claude McNally P25 Receiver.bat</code>, with the <code>System Files</code>, <code>Appliance Autostart</code>, <code>P25 Voice Receiver</code>, <code>QR Directions</code>, <code>Maps</code>, and <code>Troubleshooting</code> folders and the PDFs right beside it. (If Extract tucked everything one folder deeper, move that inner folder's contents up so they sit directly in <code>C:\P25</code>.)</li>
 </ol>
 
-<div class="why"><b>Why extract first:</b> never run anything straight out of the <code>.zip</code>, and never from a network share path (<code>\\server\...</code>) — Windows can't set a working folder there and the bat fails. Copy the extracted folder to a <strong>local</strong> drive (for example <code>C:\P25</code>) and work from there.</div>
+<div class="why"><b>Why <code>C:\P25</code>, and why not the zip:</b> never run anything straight out of the <code>.zip</code>, and never from a network share (<code>\\server\...</code>) — Windows can't set a working folder there and the bats fail. <strong>Every step in this guide names files by their real path under <code>C:\P25</code></strong>, so when a step says to run <code>C:\P25\Maps</code> or the Start bat, that's exactly where it is. Use this path and you never have to guess.</div>
 
-<div class="verify"><b>Verify:</b> you can open the extracted folder and see one obvious <code>Start ... .bat</code> at the top, with everything else tucked in subfolders. Keep the folder together — nothing gets "sprinkled" out of it.</div>
+<div class="verify"><b>Verify:</b> open <code>C:\P25</code> and see <code>Start Claude McNally P25 Receiver.bat</code> sitting right there, with the subfolders beside it. Keep the folder together — nothing gets "sprinkled" out of it.</div>
 </section>
 
 <!-- ===================== STAGE 2 ===================== -->
@@ -114,13 +114,13 @@ table.tr td:first-child{font-weight:700;color:#16365c;white-space:nowrap;width:3
 <p>Install <strong>Python 3</strong> from <code>python.org</code>. On the first screen, <strong>tick "Add python.exe to PATH"</strong> — this is the step people miss.</p>
 
 <h3>2 · The receiver's libraries</h3>
-<p>Double-click the package's <strong>Start</strong> bat <em>once</em>. It installs the Python libraries the receiver needs (numpy, scipy, pyserial, sounddevice, and the directions libraries) and then starts up. Let it finish the install.</p>
+<p>Double-click the <strong>Start</strong> bat at the top of your package folder — <code>C:\P25\Start Claude McNally P25 Receiver.bat</code> — <em>once</em>. It installs the Python libraries the receiver needs (numpy, scipy, pyserial, sounddevice, and the directions libraries) and then starts up. Let it finish the install.</p>
 
 <h3>3 · The map display runtime</h3>
-<p>Install the <strong>Microsoft Edge WebView2 Runtime (Evergreen)</strong>. The full-screen map display won't start without it, and a fresh Windows 10 often doesn't have it.</p>
+<p>Download the <strong>Microsoft Edge WebView2 Runtime</strong> — the "Evergreen Standalone Installer" from Microsoft's WebView2 page (<code>developer.microsoft.com/microsoft-edge/webview2</code>) — and run the downloaded installer. The full-screen map display won't start without it, and a fresh Windows 10 often doesn't have it.</p>
 
 <h3>4 · The GPS driver <span style="font-weight:400;color:#5a6b7b;font-size:.9em">(Garmin only)</span></h3>
-<p>If your "you are here" GPS is a <strong>Garmin USB</strong>, install the <strong>Garmin USB Driver</strong>. It needs <strong>.NET Framework 3.5</strong> — Windows offers to fetch that automatically the first time; let it. A plain serial-NMEA puck needs <em>no</em> driver.</p>
+<p>If your "you are here" GPS is a <strong>Garmin USB</strong>, download the <strong>Garmin USB Drivers</strong> from Garmin's support site (<code>garmin.com</code> → Support → "USB Drivers" — the file <code>USBDrivers_2312.exe</code>) and run it. It needs <strong>.NET Framework 3.5</strong> — Windows offers to fetch that automatically the first time you run it; let it. A plain serial-NMEA puck needs <em>no</em> driver.</p>
 
 <div class="why"><b>Why it bites if skipped:</b> no PATH → the bats can't find Python. No WebView2 → the map comes up blank with no error. No Garmin driver → your own position never plots. All four are internet-only, so they must happen <em>now</em>.</div>
 
@@ -139,7 +139,7 @@ table.tr td:first-child{font-weight:700;color:#16365c;white-space:nowrap;width:3
 <p>Save that <code>.osm.pbf</code> file into your <code>Downloads</code> folder. It's large (Florida is ~650 MB) — this is the one big download.</p>
 
 <h3>2 · Run the Valhalla build tool</h3>
-<p>Double-click <strong>"Test Valhalla routing.bat"</strong> (the Valhalla build tool). It does the whole job on its own:</p>
+<p>Double-click <strong>Build Routing Tiles.bat</strong> — it's in the <code>Build Routing Tiles</code> folder inside your package, at <code>C:\P25\Build Routing Tiles\Build Routing Tiles.bat</code>. It finds the <code>.osm.pbf</code> in your Downloads on its own and does the whole job:</p>
 <ul>
   <li>installs <code>pyvalhalla</code> once (the only internet it needs),</li>
   <li>finds the <code>.osm.pbf</code> in your Downloads,</li>
@@ -148,7 +148,7 @@ table.tr td:first-child{font-weight:700;color:#16365c;white-space:nowrap;width:3
 </ul>
 <p>The tile build is the long step — <strong>a few minutes</strong> (Florida built in ~2.5 min, 360 tile files). Let the window run; don't close it.</p>
 
-<div class="verify"><b>Verify:</b> the window ends with <code>SUCCESS — Valhalla built tiles and routed on them, fully offline</code>, and prints a real route with turn-by-turn directions. You now have a <code>valhalla_data</code> folder containing <code>valhalla.json</code>, a <code>valhalla_tiles</code> folder, and a 0-byte <code>valhalla_tiles.tar</code>.</div>
+<div class="verify"><b>Verify:</b> the window ends with <code>SUCCESS — Valhalla built tiles and routed on them, fully offline</code>, and prints a real route with turn-by-turn directions. You now have a <code>valhalla_data</code> folder — sitting inside <code>C:\P25\Build Routing Tiles\</code>, right next to the bat — containing <code>valhalla.json</code>, a <code>valhalla_tiles</code> folder, and a 0-byte <code>valhalla_tiles.tar</code>.</div>
 </section>
 
 <!-- ===================== STAGE 5 ===================== -->
@@ -159,7 +159,7 @@ table.tr td:first-child{font-weight:700;color:#16365c;white-space:nowrap;width:3
 
 <div class="critical">
   <span class="lbl">Put it here — exactly</span>
-  <p>Take the <code>valhalla_data</code> folder from Stage 4 and place it at the <strong>root of the C: drive</strong>, named exactly:</p>
+  <p>Take the <code>valhalla_data</code> folder the build tool just made — it's inside <code>C:\P25\Build Routing Tiles\</code> — and <strong>move</strong> it to the <strong>root of the C: drive</strong>, named exactly:</p>
   <div class="path">C:\valhalla_data</div>
   <p style="margin:.5em 0 0">Not in a subfolder. Not renamed. Not <code>C:\Users\...\valhalla_data</code>. The folder's name stays <strong>valhalla_data</strong>, sitting directly on <strong>C:\</strong>.</p>
 </div>
@@ -182,12 +182,12 @@ table.tr td:first-child{font-weight:700;color:#16365c;white-space:nowrap;width:3
 <div class="stagehd"><span class="step">Stage 6</span><h2>Install the appliance and your maps</h2></div>
 
 <h3>1 · Copy your offline maps in</h3>
-<p>Put your imagery files (<code>.tpkx</code> or <code>.mbtiles</code>) into the package's <strong>Maps</strong> folder. These are the map you'll actually see.</p>
+<p>Put your imagery files (<code>.tpkx</code> or <code>.mbtiles</code>) into the <strong>Maps</strong> folder inside your package — <code>C:\P25\Maps</code>. These are the map you'll actually see.</p>
 
 <h3>2 · Make it boot into service</h3>
-<p>Open the <strong>Appliance Autostart</strong> folder and run <strong>"Install autostart.bat"</strong> (it asks for admin — say yes). It registers the box to come up on its own at power-on: the receiver, the map server, voice, and the full-screen map, with no clicks.</p>
+<p>Open the <strong>Appliance Autostart</strong> folder inside your package — <code>C:\P25\Appliance Autostart</code> — and run <strong>Install autostart.bat</strong> (it asks for admin — say yes). It registers the box to come up on its own at power-on: the receiver, the map server, voice, and the full-screen map, with no clicks.</p>
 <ul>
-  <li>When it asks, point it at the package's <strong>Start</strong> bat — it uses that only to find the program files.</li>
+  <li>When it asks, point it at the Start bat at the top of your package — <code>C:\P25\Start Claude McNally P25 Receiver.bat</code> — it uses that only to find the program files.</li>
   <li>Set the box to <strong>auto-login</strong> so power-on goes straight to the map.</li>
 </ul>
 
