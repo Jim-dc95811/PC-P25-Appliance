@@ -8,6 +8,23 @@ fine).
 
 ---
 
+## 🚨 FRESH CLAUDE? STOP — 60 SECONDS BEFORE YOU TOUCH ANYTHING.
+
+You just arrived from a **compaction summary. It made you feel oriented. You are not.** A summary over-weights whatever the last session was doing and *will* hand you the architecture backwards — this has broken this project for real. Jim's #1 pain is a resuming Claude who acts bold on half a memory. **Slow is correct. Four moves, in order:**
+
+1. **Open the picture** → `docs/images/master_system_diagram.png` (30 sec, the whole machine on one page). The summary did not give you this.
+2. **Trust the live state, not the summary** → the ruling file `C:\Current Master Folder\Version Revision Notes.txt` + the **Current state** section below. The live repo and the ruling file WIN over any summary, every time.
+3. **Before you WRITE one byte to Jim's PC → pass the DELIVERY GATE** (below): say the current version and the exact `C:\Current Master Folder\...` path. If your `device_commit_files` devicePath does not start with `C:\Current Master Folder\`, you are repeating the 2026-12-04 sabotage — STOP.
+4. **Delete these four wrong priors a summary plants** (they bite once per compaction):
+   - **Voice is OUT of the receiver** — dsd-fme does voice off `:7355`. Do not "restore" it into the receiver.
+   - **P25 is half-duplex** — ONE radio keys at a time; there is no simultaneous voice+GPS; the speaker's own fix comes from the voice Link-Control source ID.
+   - **Nothing current is "sealed."** The ONLY frozen thing is an Archived folder. Every file in the current version folder is yours to perfect.
+   - **The orchestrator `appliance_display.pyw` is the real boot path**, not the Start bat.
+
+Everything below this banner is the depth behind these four. Read the section your task touches **in full** before you edit it. The mission (the credo below): **make the diagram real, and perfect each function in the fewest clean lines.**
+
+---
+
 ## 🧭 READ ME FIRST — PICTURE THE SYSTEM  ·  ⛔ PERMANENT, DO NOT DELETE OR REWRITE
 
 *(This block is the fixed orientation for every Claude. Leave it in place and leave it worded as-is. Change it ONLY when the real architecture changes — and then change the **drawing and these cliff-notes together, as one**. It is deliberately version-agnostic: no version numbers, no build status, nothing that goes stale. Do not "tidy" it, move it, or fold it into another section.)*
