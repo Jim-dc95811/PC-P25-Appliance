@@ -34,7 +34,7 @@ Runs on the operator's PC; the audio/GPS lines need Windows + the real gear.
 import sys, os, socket, subprocess
 from pathlib import Path
 
-VERSION = "1.3"
+VERSION = "1.4"
 
 # ---- where things are -------------------------------------------------------
 HERE      = Path(__file__).resolve().parent          # Troubleshooting/System Files
@@ -364,6 +364,65 @@ def check_ports():
             "app has the port. Close the other copy (or reboot) before starting it.")
 
 # ---- run --------------------------------------------------------------------
+# ---- directions: route_engine + pyvalhalla + the tiles, and the QR reader -----
+def check_directions():
+    """One probe covers the three ways directions dies: route_engine.py missing,
+    pyvalhalla not installed, or no Valhalla tiles. Plus the QR reader script."""
+    qr = PKG_ROOT / "QR Directions" / "GMDS_QR_Receiver_v1_0_1_Gold_Hotfix.py"
+    if qr.is_file():
+        say("PASS", "QR directions reader present")
+    else:
+        say("FAIL", "QR directions reader MISSING",
+            "The 'QR Directions' folder/script didn't copy -- dispatch-QR scanning\n"
+            "won't work. Re-extract the whole package.")
+    if not (ENGINE / "route_engine.py").is_file():
+        say("FAIL", "Directions: route_engine.py missing",
+            "The map server can't route without it. Re-extract the package.")
+        return
+    sys.path.insert(0, str(ENGINE))
+    try:
+        import route_engine
+        re = route_engine.RouteEngine()
+        if getattr(re, "available", False):
+            say("PASS", "Offline routing ready", "tiles via %s" % re.config_path)
+        else:
+            say("WARN", "Directions routing is OFF",
+                "%s\nThe map / GPS / voice run fine, but turn-by-turn won't draw.\n"
+                "Fix (needs the internet once + a USB copy): pip install pyvalhalla==3.9.3,\n"
+                "and copy the Valhalla tiles to C:\\valhalla_data." % getattr(re, "_err", "unknown"))
+    except Exception as e:
+        say("WARN", "Directions routing probe failed", str(e))
+    finally:
+        try: sys.path.remove(str(ENGINE))
+        except ValueError: pass
+
+# ---- WebView2 Runtime: the full-screen display needs it (silent breaker) -------
+def check_webview2():
+    """P25Display.exe (the full-screen map) needs the Edge WebView2 Runtime; a
+    fresh Win10 often lacks it and the display comes up BLANK with no error."""
+    GUID = r"{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+    try:
+        import winreg
+    except Exception:
+        say("INFO", "WebView2 Runtime", "Can't check here (not Windows)."); return
+    probes = (
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\%s" % GUID),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\EdgeUpdate\Clients\%s" % GUID),
+        (winreg.HKEY_CURRENT_USER,  r"SOFTWARE\Microsoft\EdgeUpdate\Clients\%s" % GUID),
+    )
+    for hive, sub in probes:
+        try:
+            with winreg.OpenKey(hive, sub) as k:
+                pv, _ = winreg.QueryValueEx(k, "pv")
+                if pv and pv != "0.0.0.0":
+                    say("PASS", "WebView2 Runtime present", "version %s" % pv); return
+        except OSError:
+            pass
+    say("FAIL", "WebView2 Runtime NOT found",
+        "The full-screen map display needs it, and a fresh Win10 often lacks it --\n"
+        "the display comes up BLANK with no error. Install it while ONLINE\n"
+        "(go.microsoft.com/fwlink/p/?LinkId=2124703) BEFORE you freeze the box.")
+
 def main():
     print("=" * 64)
     print("  Claude McNally's PC P25 Receiver -- Self-Check   v%s" % VERSION)
@@ -371,7 +430,8 @@ def main():
     print("  Package: %s" % PKG_ROOT)
     rule()
     for fn in (check_python, check_files, check_libs_and_internet,
-               check_engine, check_audio, check_gps, check_ports):
+               check_engine, check_directions, check_webview2,
+               check_audio, check_gps, check_ports):
         try:
             fn()
         except Exception as e:

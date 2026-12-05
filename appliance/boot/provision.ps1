@@ -38,11 +38,11 @@ reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power" /v Hiberbo
 Write-Host "      power pinned (a reboot makes the USB change fully take hold)."
 Write-Host ""
 Write-Host "[2/4] Installing the decoder's Python packages (needs internet, one time)..."
-Write-Host "      numpy, scipy, sounddevice, pyserial"
+Write-Host "      numpy, scipy, sounddevice, pyserial, opencv-python, pillow, pyvalhalla"
 if (Get-Command py -ErrorAction SilentlyContinue) {
-  & py -3 -m pip install --upgrade numpy scipy sounddevice pyserial
+  & py -3 -m pip install --upgrade numpy scipy sounddevice pyserial opencv-python pillow pyvalhalla==3.9.3
 } elseif (Get-Command python -ErrorAction SilentlyContinue) {
-  & python -m pip install --upgrade numpy scipy sounddevice pyserial
+  & python -m pip install --upgrade numpy scipy sounddevice pyserial opencv-python pillow pyvalhalla==3.9.3
 } else {
   Write-Host "      WARNING: Python not found on PATH. Install Python 3 and re-run --"
   Write-Host "      without numpy/scipy/sounddevice/pyserial the box shows a map but"

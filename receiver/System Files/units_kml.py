@@ -61,7 +61,7 @@ import os, sqlite3, struct, zipfile
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.14"
+VERSION = "1.15"
 
 # ---- where we read from / serve to ----
 BRIDGE_HOST = "127.0.0.1"     # the bridge's NMEA feed (same box)
@@ -100,6 +100,31 @@ _route_engine = None         # a route_engine.RouteEngine, set in __main__ (None
 _route       = None          # cached {coords, steps, miles, minutes}
 _route_key   = None          # the (from, to) the cache was computed for
 _route_lock  = threading.Lock()
+_route_compute_lock = threading.Lock()   # only ONE Valhalla route computes at a time (its Actor isn't thread-safe)
+
+DEST_PATH = Path(__file__).with_name("destination.json")   # active destination, persisted so a respawn keeps it
+
+def _save_destination(d):
+    """Persist (or clear) the active destination. Fleet units re-populate on
+    their own after a map-server respawn; the destination can't (no QR to
+    re-send), so keep it on disk and reload it on startup."""
+    try:
+        if d:
+            DEST_PATH.write_text(json.dumps(d))
+        elif DEST_PATH.exists():
+            DEST_PATH.unlink()
+    except OSError:
+        pass
+
+def _load_destination():
+    try:
+        d = json.loads(DEST_PATH.read_text())
+        if isinstance(d, dict) and "lat" in d and "lon" in d:
+            return {"lat": float(d["lat"]), "lon": float(d["lon"]),
+                    "label": str(d.get("label", ""))[:80]}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
 # ---------- offline maps: served straight off whatever removable drive is plugged in ----------
 # .tpkx is Esri Compact Cache V2 (exactly what mb2tpkx / ArcGIS Earth use) and .mbtiles is SQLite;
@@ -682,13 +707,20 @@ def _current_route():
     # round FROM to ~1 m so GPS jitter doesn't recompute; TO is exact.
     key = (round(frm[0], 5), round(frm[1], 5), round(to[0], 6), round(to[1], 6))
     with _route_lock:
-        if key == _route_key and _route is not None:
-            return _route
-    r = eng.route(frm, to)
-    with _route_lock:
-        _route = r
-        _route_key = key if r else None
-    return r
+        if key == _route_key:
+            return _route          # cache hit -- including a cached "no route" (None)
+    # The Valhalla Actor is NOT thread-safe (one shared actor_t) and every client
+    # polls /route.json, so two concurrent eng.route() calls could crash the map
+    # server. Serialize the compute and re-check the cache inside it.
+    with _route_compute_lock:
+        with _route_lock:
+            if key == _route_key:
+                return _route
+        r = eng.route(frm, to)
+        with _route_lock:
+            _route = r
+            _route_key = key       # negative-cache too: an unroutable dest won't recompute every poll
+        return r
 
 # A self-contained live map for any phone/tablet browser. No internet, no app, no CDN:
 # it polls /units.json every few seconds and plots the units on a scaled grid.
@@ -823,6 +855,7 @@ class _H(BaseHTTPRequestHandler):
             if d.get("clear"):
                 with _dest_lock:
                     _destination = None
+                _save_destination(None)
                 print("[dest] destination cleared", flush=True)
                 return self._json(200, {"ok": True, "cleared": True})
             lat = float(d["lat"]); lon = float(d["lon"])
@@ -830,6 +863,7 @@ class _H(BaseHTTPRequestHandler):
                 return self._json(400, {"ok": False, "error": "bad coord"})
             with _dest_lock:
                 _destination = {"lat": lat, "lon": lon, "label": str(d.get("label", ""))[:80]}
+            _save_destination(_destination)
             print(f"[dest] destination set: {lat:.6f}, {lon:.6f}", flush=True)
             return self._json(200, {"ok": True, "lat": lat, "lon": lon})
         except (ValueError, KeyError, TypeError, OSError) as e:
@@ -986,6 +1020,9 @@ if __name__ == "__main__":
             print(f"[route] routing OFF - {_route_engine._err}", flush=True)
     except Exception as _e:
         print(f"[route] routing OFF - {_e}", flush=True)
+    _destination = _load_destination()
+    if _destination:
+        print(f"[dest] restored destination: {_destination['lat']:.6f}, {_destination['lon']:.6f}", flush=True)
     if args.selfpos:
         try:
             _la, _lo = [float(x) for x in args.selfpos.split(",")]

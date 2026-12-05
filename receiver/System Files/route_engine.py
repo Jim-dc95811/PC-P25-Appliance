@@ -57,6 +57,9 @@ class RouteEngine:
             # ignore any stale absolute tile_dir baked in at build time -- the
             # folder then works at ANY location (C:\valhalla_data, package, etc.).
             config.setdefault("mjolnir", {})["tile_dir"] = str(Path(cfg).parent / "valhalla_tiles")
+            # also drop any stale absolute tile_extract (the 0-byte build .tar) so a
+            # box built elsewhere doesn't fail Actor init and silently lose routing.
+            config["mjolnir"].pop("tile_extract", None)
             self._actor = Actor(config)
             self.available = True
             self.config_path = cfg

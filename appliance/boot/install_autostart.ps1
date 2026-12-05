@@ -1,6 +1,7 @@
 # Install the appliance autostart: two scheduled tasks that fire at logon so the
-# box comes up on its own -- the hotspot, then the full-screen map display.
-#   Task 1  "P25 Appliance - AP"        elevated, hidden, runs stand_up_ap.ps1 -NoPause
+# box comes up on its own -- power/USB hardening, then the full-screen map.
+# (v3.27 HOTSPOT-UNDO: the tablet no longer runs its own Wi-Fi/ICS -- a real
+#  router owns the LAN; any old 'P25 Appliance - AP' task is removed on install.)
 #   Task 2  "P25 Appliance - Receiver"  normal user, +15s, runs the display
 #                                       orchestrator (appliance_display.pyw):
 #                                       it starts the receiver's map server +
@@ -28,19 +29,16 @@ if ($Remove) {
   Read-Host "Press Enter to close"; exit
 }
 
-# ---- locate stand_up_ap.ps1 and appliance_display.pyw (next to me, or in the repo) ----
+# ---- locate appliance_display.pyw and harden_power.ps1 (next to me, or in the repo) ----
 $here = $PSScriptRoot; if (-not $here) { $here = (Get-Location).Path }
 function Find-File($name, $rels) {
   foreach ($r in $rels) { $p = Join-Path $here $r; if (Test-Path $p) { return (Resolve-Path $p).Path } }
   return $null
 }
-$apScript = Find-File "stand_up_ap.ps1" @("stand_up_ap.ps1", "..\wifi\stand_up_ap.ps1")
-if (-not $apScript) { throw "Could not find stand_up_ap.ps1 next to this installer or in ..\wifi" }
 $orchSrc = Find-File "appliance_display.pyw" @("appliance_display.pyw", "..\kiosk\appliance_display.pyw")
 if (-not $orchSrc) { throw "Could not find appliance_display.pyw next to this installer or in ..\kiosk" }
 $hardenSrc = Find-File "harden_power.ps1" @("harden_power.ps1", "..\hardening\harden_power.ps1")
 if (-not $hardenSrc) { throw "Could not find harden_power.ps1 next to this installer or in ..\hardening" }
-Say ("AP script    : " + $apScript)
 Say ("Display      : " + $orchSrc)
 Say ("Harden       : " + $hardenSrc)
 
@@ -65,13 +63,7 @@ Copy-Item $orchSrc (Join-Path $dest "appliance_display.pyw") -Force
 $orch = Join-Path $dest "appliance_display.pyw"
 Say ("Installed to : " + $orch)
 
-# ---- copy the AP script to that same stable location and point the task THERE,
-#      so moving or deleting the setup folder doesn't silently kill the hotspot on
-#      the next boot (T2-F). After this the setup folder is disposable. ----
-$apDest = Join-Path $dest "stand_up_ap.ps1"
-if ((Resolve-Path $apScript).Path -ne $apDest) { Copy-Item $apScript $apDest -Force }
-$apScript = $apDest
-Say ("AP script    : " + $apScript + "  (stable copy)")
+# ---- v3.27 HOTSPOT-UNDO: no AP script is staged or run (a router owns the LAN). ----
 
 # ---- copy the re-harden script to the same stable location (T3-M) ----
 $hardenDest = Join-Path $dest "harden_power.ps1"
@@ -101,13 +93,10 @@ $user = "$env:USERDOMAIN\$env:USERNAME"
 $set  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
           -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero)
 
-# ---- Task 1: stand up the AP (elevated, hidden, at logon) ----
-$act1  = New-ScheduledTaskAction -Execute "powershell.exe" `
-          -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}" -NoPause' -f $apScript)
-$trg1  = New-ScheduledTaskTrigger -AtLogOn -User $user
-$prin1 = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
-Register-ScheduledTask -TaskName $AP_TASK -Action $act1 -Trigger $trg1 -Principal $prin1 -Settings $set -Force | Out-Null
-Say ("Installed : " + $AP_TASK + "   (elevated, at logon)")
+# ---- v3.27 HOTSPOT-UNDO: do NOT register a hotspot task. Remove any left by a
+#      prior (<=v3.26) install so a stale hotspot can't fire at the next boot. ----
+try { Unregister-ScheduledTask -TaskName $AP_TASK -Confirm:$false; Say ('Removed stale hotspot task: ' + $AP_TASK) }
+catch { Say ('No prior hotspot task to remove (' + $AP_TASK + ')') }
 
 # ---- Task 2: the full-screen display orchestrator (normal user, at logon +15s) ----
 $act2  = New-ScheduledTaskAction -Execute $pythonw -Argument ('"{0}" "{1}"' -f $orch, $sysFiles)
@@ -131,9 +120,11 @@ Say ""
 Say "=================================================="
 Say " Autostart installed. On the next logon the box will:"
 Say "   1. re-assert the power/USB hardening (elevated, no window)"
-Say "   2. stand up the P25-MAP hotspot (elevated, no window)"
-Say "   3. 15s later start the receiver (map server + decoder)"
+Say "   2. 15s later start the receiver (map server + decoder)"
 Say "      and show the map FULL-SCREEN -- no control window, no tab."
+Say ""
+Say " NETWORK: the tablet no longer runs a hotspot. A real router owns the LAN --"
+Say " reserve the tablet at 192.168.8.2 (gateway 192.168.8.1). Map: http://192.168.8.2:8080/"
 Say ""
 Say " TEST IT: reboot (or log off and back on) and watch it"
 Say "          come up to the full-screen map on its own."

@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Claude McNally's P25 Receiver v3.28</title>
+<title>Claude McNally's P25 Receiver v3.29</title>
 <link rel="stylesheet" href="/leaflet.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -87,7 +87,7 @@ html,body{height:100%;background:#0b0f14;color:#e6eef6;font-family:-apple-system
 #routebox .rm{color:#8fa6ba;font-size:11.5px}
 </style></head><body>
 <div id="map"></div>
-<div id="bar"><span id="title">McNALLY P25 &middot; v3.28</span><span id="mapname"></span>
+<div id="bar"><span id="title">McNALLY P25 &middot; v3.29</span><span id="mapname"></span>
 <span id="status"><button id="blank">&#9723; Blank</button><button id="follow">&#128205; Follow</button><button id="alias">&#127991; Alias</button><button id="maps">&#128506; Maps</button><button id="phone">&#128241; Phone</button><span id="nac"></span><span id="clock">--:--:--</span><span id="count">0 units</span><i id="dot"></i></span></div>
 <div id="menu"></div>
 <div id="amenu"></div>
@@ -281,17 +281,21 @@ pollDest(); setInterval(pollDest,2000);
 // ---- Route (offline directions): MY POSITION -> destination, computed on the box
 // (Valhalla, option B). Polls /route.json for the drawn line + the written turns.
 // Additive & isolated: no route -> nothing shown; it never moves the view.
-var routeLine=null;
+var routeLine=null, routeHidden=false, lastRouteSig="";
 function clearRoute(){
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
   var rb=document.getElementById("routebox"); rb.style.display="none"; rb.innerHTML="";
+  routeHidden=false; lastRouteSig="";     // a cleared destination re-arms the panel for the next route
 }
-function hideRoute(){ document.getElementById("routebox").style.display="none"; }
+function hideRoute(){ routeHidden=true; document.getElementById("routebox").style.display="none"; }
 function pollRoute(){
   fetch("/route.json",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
     if(!d || !d.ok || !d.coords || !d.coords.length){ clearRoute(); return; }
+    var sig=d.miles+","+d.minutes+","+d.coords.length;
+    if(sig!==lastRouteSig){ lastRouteSig=sig; routeHidden=false; }   // a new/changed route re-shows the panel
     if(routeLine){ routeLine.setLatLngs(d.coords); }
     else { routeLine=L.polyline(d.coords,{color:"#ffd23c",weight:5,opacity:.9}).addTo(map); }
+    if(routeHidden){ return; }                                       // operator dismissed the turn list; keep the gold line, hide the panel
     var h='<div class="rhdr"><b>'+d.miles+' mi</b> &middot; '+d.minutes+' min'
          +'<span class="rx" onclick="hideRoute()">&times;</span></div><ol class="rsteps">';
     (d.steps||[]).forEach(function(s){
