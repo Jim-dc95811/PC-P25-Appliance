@@ -8,6 +8,28 @@ older entries settle here.
 
 ---
 
+## 2026-12-01..03 — Offline driving directions: design + proof (moved from CLAUDE.md)
+
+The directions feature, in full design detail (CLAUDE.md keeps only the live status).
+
+**The idea:** an operator picks a destination; the command map draws the route to it — the road line *and* turn-by-turn ("drive 3.6 mi, turn left onto US-301 N") — computed on the box, fully offline. Turns the appliance from "where everyone is" into "where everyone is *and the way to the incident*."
+
+**The key insight (why it's clean):** run the routing engine ON the box, and the "a phone can't be on the no-internet hotspot and pull LTE at once" problem evaporates. The only thing that crosses from the online phone to the offline box is the destination coordinate, and it crosses as a QR the camera reads — an optical air gap. Phone stays online, box stays fully offline.
+
+**The 5 stages:** (1) operator right-clicks the spot in Google Maps → copies decimal `lat,lon`; (2) MacroDroid wraps it into a QR on the phone screen; (3) optical air gap — phone held to the tablet camera; (4) tablet camera + OpenCV decode → `lat,lon`; (5) coordinate → Valhalla (offline) → road line + turns → drawn on `map.html`, origin = MY POSITION.
+
+**ARCHITECTURE — OPTION B (decided 2026-12-03):** the map server (`:8080`, units_kml) owns the destination AND the routing. The QR reader's only job: read the QR, parse lat/lon, POST it to `:8080/destination`. The map server stores it, routes with Valhalla, serves pin + route line + turns; `map.html` polls one place and composites. Why B not A: the map server is the only place that already has all three things a route needs — live positions, the Valhalla engine, and the map. One source of truth; the QR reader stays a dumb isolated POSTer (a camera hang never touches the map). This retired the earlier option-A `:8090` Directions Capture companion.
+
+**The GMDS QR Receiver (Jim's proven "Gold" reader, reused):** opens the Windows tablet camera (OpenCV) and robust-decodes a QR off a bright phone screen (`decode_qr_robust`: gamma / CLAHE / Otsu + exposure Darker/Brighter + dup-suppression — the genuinely hard, already-solved part), parses MacroDroid JSON (`name`+`message`), `extract_decimal_coordinates` pulls lat,lon three ways (labeled / `X,Y` / `X Y`). Google Maps' copied `30.398317, -81.929422` already matches `PAIR_COORD_RE`. For the appliance the ONLY change was redirecting its old Google-Earth KML output to a `~6-line` POST to `:8080/destination` → it became reader v1.1 (Google-Earth output removed).
+
+**Valhalla on Windows via pyvalhalla (proven 2026-12-03):** `pip install pyvalhalla` (3.9.3) — prebuilt Win64 wheel, no Docker/compiler; MIT engine + ODbL OSM data. Build tiles once from a Geofabrik `.osm.pbf`: `python -m valhalla valhalla_build_tiles -c valhalla.json <extract>.osm.pbf`. Route: `Actor(config).route({"locations":[{lat,lon},{lat,lon}],"costing":"auto","units":"miles"})` → `trip.legs[0].shape` (encoded polyline, **precision 6** = ÷1,000,000, NOT Google's 1e5) + `maneuvers[]` (`instruction`/`length`/`time`/`begin_shape_index`) + `trip.summary`. ⚠ `get_config` resolves tile_dir AND tile_extract with `strict=True`, so BOTH paths must exist before the call — make the dir + an empty placeholder tar first. Florida `.pbf` → whole-state tiles in 2.5 min; routed Bramble Hedge Lane → SE Jacksonville = 28.4 mi, 32 min, 626-point line + 17 real turns (US 301, US 90, I-10 E, I-95 S, Philips Hwy). Tiles are portable data: build once, copy anywhere — they live at `C:\valhalla_data` on the box, and `route_engine.py` self-corrects the tile_dir to wherever `valhalla.json` sits.
+
+**Chunks, all PROVEN on Jim's PC 2026-12-03:** 1a map+pin (`POST /destination` + `GET /destination.json`, pin on real Z20 imagery) · 1b live camera (GMDS reader POSTs a live Dispatch-QR-Broadcaster code → pin) · 2 destination→route (`route_engine.py` + `GET /route.json`, MY POSITION → destination, gold line + turn panel). Chunk 3 = the v3.28 fold-in.
+
+**Honest gaps:** no geocoding (typed address → point is a later module; v1 routes to the copied coordinate / tapped pin); no live traffic offline (road path + typical speeds). Cosmetic: Valhalla renders interstate shields as "( 10" not "I-10" — WONTFIX (Jim 2026-12-05: a glance-and-go visual aid, one char on one I-10 ramp; I-95/US/SR all fine).
+
+---
+
 ## 2026-11-29 — GPS troubleshooting + T2-E (shared password, unique SSID)
 
 - **GPS regression was the tablet's internal u-blox, not our hardening.** MY POSITION (and apparently audio) went blank after a reboot. The receiver's `nmea_gps.find_port` probes EVERY COM port and locks onto the first streaming NMEA; the tablet's built-in u-blox "GPS/GNSS Location Sensor" (`VID_1546`, on its own virtual COM port) won that race, so the real Garmin (a serial-NMEA puck via a USB-serial adapter, shows as a generic `USB Serial Device (COMx)`) never got read. **Disabling the internal u-blox in Device Manager + restart restored both GPS and audio.** Landmine recorded in CLAUDE.md. (Diagnostic double-clicks delivered to `C:\Shared\Check GPS` and `C:\Shared\Read GPS`.)
