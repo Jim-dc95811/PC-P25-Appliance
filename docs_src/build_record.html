@@ -1,0 +1,224 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>PC P25 Receiver — Build Record</title>
+<style>
+@page{size:Letter;margin:0.75in 0.8in}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#24323f;
+ font-size:10.6pt;line-height:1.55;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.eyebrow{display:inline-block;border:1.5px solid #c6952a;color:#c6952a;font-weight:800;
+ font-size:8.5pt;letter-spacing:.14em;padding:.4em 1em;border-radius:20px;margin:0 0 1.1em}
+h1{font-size:30pt;font-weight:800;color:#16365c;margin:.05em 0 .2em;line-height:1.08}
+h1 .g{color:#2b6fe0}
+.sub{color:#5a6b7b;font-size:11.5pt;margin:0 0 .25em}
+.rule{border:0;border-top:4px solid #2b6fe0;width:120px;margin:.5em 0 1.3em}
+h2{font-size:17pt;font-weight:800;color:#16365c;margin:1.4em 0 .5em;line-height:1.15}
+h2 .g{color:#2b6fe0}
+h3{font-size:12pt;font-weight:700;color:#2b6fe0;margin:1.3em 0 .35em}
+p,li{margin:.5em 0}
+strong{color:#16365c;font-weight:700}
+em{color:#33475b}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef1f4;color:#294058;
+ padding:.08em .34em;border-radius:3px;font-size:.84em}
+ul{padding-left:1.3em;margin:.4em 0}
+li{margin:.34em 0}
+.status{background:#16365c;color:#eaf1fb;border-radius:10px;padding:1em 1.3em;margin:1.3em 0}
+.status h4{color:#fff;font-size:9pt;letter-spacing:.12em;font-weight:800;margin:0 0 .7em}
+.status .row{margin:.42em 0;font-size:10pt;color:#d7e3f4}
+.status .tag{display:inline-block;min-width:4.6em;font-weight:800;font-size:8.3pt;letter-spacing:.03em}
+.status .done{color:#7fe0a4}
+.status .next{color:#ffd27f}
+.status b{color:#fff}
+.pre{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f4f6f9;border:1px solid #e1e6ea;
+ border-radius:6px;padding:.75em .9em;font-size:8.8pt;color:#33475b;white-space:pre-wrap;line-height:1.5;margin:.7em 0}
+.box{background:#f3f6f9;border:1px solid #e1e6ea;border-radius:8px;padding:.75em 1em;margin:.9em 0;break-inside:avoid}
+.box .ttl{font-weight:800;color:#2b6fe0;margin:0 0 .25em}
+.note{border-left:4px solid #c6952a;background:#fdf8ee;padding:.6em .95em;margin:1em 0;border-radius:0 5px 5px 0;font-size:10pt}
+.callout{border-left:4px solid #1b7a46;background:#f0f8f3;padding:.6em .95em;margin:1em 0;border-radius:0 5px 5px 0}
+.chip{display:inline-block;font-size:7.8pt;font-weight:800;letter-spacing:.05em;padding:.15em .6em;
+ border-radius:11px;text-transform:uppercase;vertical-align:middle;margin-left:.4em}
+.c-done{background:#e4f4ea;color:#1b7a46;border:1px solid #bfe3cc}
+.c-next{background:#fbf3e4;color:#9a6b1a;border:1px solid #ecd9b0}
+.pcard{border:1px solid #dfe5ea;border-radius:8px;padding:.6em .95em .7em;margin:.7em 0;break-inside:avoid}
+.pcard .hd{font-weight:800;color:#2b6fe0;font-size:11pt}
+.pcard .hd .mini{font-size:7.6pt;font-weight:800;letter-spacing:.04em;padding:.12em .55em;border-radius:10px;
+ background:#e4f4ea;color:#1b7a46;border:1px solid #bfe3cc;margin-right:.55em;text-transform:uppercase;vertical-align:middle}
+.pcard p{margin:.3em 0 0;font-size:9.8pt}
+.pb{break-before:page}
+figure{margin:1em 0}
+figcaption{font-size:9pt;color:#5a6b7b;font-style:italic;margin-top:.4em}
+svg{max-width:100%;height:auto}
+.foot{color:#8595a4;font-size:8.3pt;border-top:1px solid #e1e6ea;padding-top:.6em;margin-top:2.2em}
+</style></head><body>
+
+<span class="eyebrow">PC P25 RECEIVER · BUILD RECORD</span>
+<h1>Offline Driving <span class="g">Directions</span></h1>
+<p class="sub">What it is, how it's wired, and everything proven so far. &nbsp;·&nbsp; updated 2026-12-05</p>
+<hr class="rule">
+
+<p><strong>Where the versions stand:</strong> <strong>v3.27 = PROVEN on the box (2026-12-05)</strong> — it shipped the <strong>hotspot-undo</strong> (a real router owns the LAN), the <strong>dsd-socket fix</strong>, and a <strong>hardening pass</strong>. The <strong>offline driving directions</strong> feature this record describes lands at <strong>v3.28</strong>, with its pieces already proven standalone.</p>
+
+<p>v3.28 adds <strong>offline turn-by-turn directions</strong> to the command map. A dispatcher sends a destination as a QR; the box turns it into a <strong>drawn route and a written turn-by-turn list</strong> on the crew's own offline imagery — computed entirely on the box, <strong>no internet, no cloud</strong>. It turns the appliance from "where everyone is" into "where everyone is <em>and the way to the incident.</em>"</p>
+
+<div class="status">
+<h4>STATUS AT A GLANCE</h4>
+<div class="row"><span class="tag done">PROVEN</span> <b>v3.27</b> on the box — hotspot-undo + the dsd-socket fix + the hardening pass.</div>
+<div class="row"><span class="tag done">DECIDED</span> Architecture = <b>Option B</b> (the map server owns the destination and the routing).</div>
+<div class="row"><span class="tag done">PROVEN</span> <b>Valhalla routing</b> runs offline on the box — real route, real turn-by-turn.</div>
+<div class="row"><span class="tag done">PROVEN</span> <b>Chunk 1a</b> — a destination drops a pin on the right spot of the 52 GB Z20 imagery.</div>
+<div class="row"><span class="tag done">PROVEN</span> <b>Chunk 1b</b> — a live Dispatch QR, read through the camera, drops the pin. Capture→map is live.</div>
+<div class="row"><span class="tag done">PROVEN</span> <b>Chunk 2</b> — a dropped destination draws the full route + turn-by-turn on the offline imagery.</div>
+<div class="row"><span class="tag next">NEXT</span> <b>Chunk 3</b> — fold the proven pieces into the appliance as the <b>v3.28</b> cut.</div>
+</div>
+
+<h3>The 5-stage chain</h3>
+<ul>
+<li><strong>1. Copy the spot</strong> — dispatcher right-clicks the destination in Google Maps; copies the decimal lat/lon.</li>
+<li><strong>2. Make the QR</strong> — MacroDroid on the phone wraps the coordinate into a QR on the screen.</li>
+<li><strong>3. Optical air gap</strong> — the phone is held to the box's camera; the coordinate crosses as <strong>light only</strong>.</li>
+<li><strong>4. Camera reads it</strong> — the box decodes the QR to lat/lon (proven GMDS kernel).</li>
+<li><strong>5. Route &amp; show</strong> — the box routes from a position to it (Valhalla) and draws the line + turns on the map.</li>
+</ul>
+<p>The only thing that ever crosses from the online world is the <strong>destination coordinate</strong>, as a QR. The phone stays online; <strong>the box stays fully offline.</strong></p>
+
+<!-- ======================= NEW: v3.27 shipped ======================= -->
+<h2 class="pb">v3.27 — <span class="g">shipped &amp; proven</span> <span class="chip c-done">on the box 2026-12-05</span></h2>
+<p>v3.27 is the version the directions feature folds into at v3.28. It is proven on the box (Jim: "3.27 is a success") and carried three things, each cut and tested under the sanctified-folder rule.</p>
+
+<h3>Hotspot-undo — a real router owns the LAN</h3>
+<p>The tablet's own Wi-Fi hotspot, ICS and loopback are retired; a <strong>real router owns the LAN</strong>. <code>install_autostart.ps1</code> drops the "P25 Appliance - AP" logon task (the Receiver and Harden tasks stay). The tablet runs plain DHCP; the router pins it by <strong>DHCP reservation → 192.168.8.2</strong> (gateway 192.168.8.1), so the map/QR address is <code>http://192.168.8.2:8080/</code>. The router's WAN takes an optional Starlink for the units while the box itself stays offline. Everything downstream was already router-ready: the map server binds <code>0.0.0.0:8080</code>, and the Phone QR is dynamic (it finds the tablet's real IP at request time).</p>
+
+<h3>The dsd-socket fix — the dead-voice boot, solved</h3>
+<p>dsd-fme opens its TCP input on <code>127.0.0.1:7355</code> <strong>once and never retries</strong>. On a slow box it fired before the splitter had bound the port, so it printed <em>"ERROR opening socket"</em> and sat dead at In Level 0% — while GPS and the map came up fine (they self-wait and reconnect). The fix is at the right layer: <code>start-dsd-fme.bat</code> now <strong>waits for :7355 to be LISTENING before launching dsd</strong>, and relaunches on a feed drop but stops cleanly on a user quit — so the race is impossible no matter the boot order.</p>
+
+<h3>The hardening pass — a four-agent audit, applied</h3>
+<ul>
+<li><strong>splitter.py</strong> — bind <code>:7355</code> <em>before</em> opening the sound card; non-interactive card acquisition (a <code>--pick</code> flag for the console chooser) so a headless boot can't hang on a prompt; the whole capture loop wrapped so no error can exit it; re-scan backoff.</li>
+<li><strong>traveler_pc.py / combo_core.py</strong> — a silent-feed watchdog on <code>:7355</code>; the accept loop survives a transient error; <code>ComboDecoder.reset()</code> on reconnect; a bounded segment queue; a tighter broadcast timeout.</li>
+<li><strong>units_kml.py</strong> — <code>_H.timeout = 15</code>; the <code>:10110</code> reader catches <em>all</em> exceptions (not just <code>OSError</code>) so it can't die; the mbtiles handle is closed on error.</li>
+<li><strong>appliance_display.pyw</strong> — the <code>dec_args</code> respawn NameError fixed; the splitter now has a respawn (it had none, so its death killed voice <em>and</em> fleet); each watch-loop check in its own try with errors logged; an hourly NMEA-log trim.</li>
+</ul>
+<div class="note"><strong>Why this nearly went wrong — and why there is now a DELIVERY GATE.</strong> The first pass at this work scattered the fixes into loose <code>C:\Shared</code> folders and GitHub instead of the master v3.27 folder, so for an hour none of it reached the box Jim deploys from. The lesson is encoded at the top of <code>CLAUDE.md</code>: every change lands <em>only</em> inside <code>C:\Current Master Folder\&lt;version folder&gt;</code>, built from that folder's exact bytes — never from the possibly-stale repo, never into <code>C:\Shared</code>.</div>
+
+<!-- ======================= Option B ======================= -->
+<h2 class="pb">The directions architecture — <span class="g">Option B</span></h2>
+<p>The <strong>map server</strong> (<code>:8080</code>, <code>units_kml.py</code>) <strong>owns the destination and the routing</strong>. The QR reader has one job: read a QR, parse the lat/lon, and <strong>POST it to <code>:8080/destination</code></strong>. The map server stores it, computes the route with Valhalla, and serves the <strong>pin + route line + written turns</strong>. The browser (<code>map.html</code>) polls one place and stacks the layers.</p>
+
+<div class="box"><p class="ttl">Why Option B, not a separate server</p>
+<p>The map server is the <strong>only</strong> place that already holds all three things a route needs — the live positions, the Valhalla engine, and the map. So the destination belongs there, not in a separate <code>:8090</code> companion with the browser as middleman. One source of truth; the QR reader stays a dumb, isolated POSTer, so a camera hang can never touch the map. (This retires the earlier option-A <code>:8090</code> companion.)</p></div>
+
+<h3>The data flow</h3>
+<div class="pre">camera → QR reader parses lat/lon → POST :8080/destination → map server stores it
+     → Valhalla routes (position → destination) → serves pin + route + turns
+     → browser polls :8080 → draws the layers over your imagery</div>
+<p>Everything the box serves is in <strong>real-world GPS coordinates</strong>, so the imagery, the route, the pin and the units all line up on their own.</p>
+
+<!-- ======================= stacked layers ======================= -->
+<h2 class="pb">How the map gets built — <span class="g">stacked layers</span></h2>
+<p>Nothing is fused into one picture on the box. The map server hands out a few <strong>separate streams</strong>; the browser <strong>stacks them like transparencies</strong>. Because every layer is placed by real-world GPS coordinate (drawn in the same Web Mercator grid), they line up automatically — no stitching, no alignment step.</p>
+
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-label="The box serves imagery, route, units and pin as separate layers; the browser stacks them by coordinate">
+<defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><polygon points="0,0 9,4 0,8" fill="#2b6fe0"/></marker></defs>
+<!-- left: what the box serves -->
+<text x="20" y="28" font-size="11" font-weight="700" fill="#16365c">WHAT THE BOX SERVES (:8080)</text>
+<rect x="20" y="42" width="220" height="34" rx="5" fill="#eef1f4" stroke="#d7dde3"/>
+<text x="32" y="63" font-size="11" fill="#294058">imagery tiles — from your .tpkx</text>
+<rect x="20" y="86" width="220" height="34" rx="5" fill="#e9f0fb" stroke="#c6d8f0"/>
+<text x="32" y="107" font-size="11" fill="#1b4a74">/route — the road line (Valhalla)</text>
+<rect x="20" y="130" width="220" height="34" rx="5" fill="#e4f4ea" stroke="#bfe3cc"/>
+<text x="32" y="151" font-size="11" fill="#1b7a46">/units — live fleet + your position</text>
+<rect x="20" y="174" width="220" height="34" rx="5" fill="#fbf3e4" stroke="#ecd9b0"/>
+<text x="32" y="195" font-size="11" fill="#9a6b1a">/destination — the pin (from the QR)</text>
+<!-- arrow -->
+<line x1="250" y1="125" x2="330" y2="125" stroke="#2b6fe0" stroke-width="2.5" marker-end="url(#ar)"/>
+<text x="258" y="115" font-size="9" fill="#5a6b7b">stacked by</text>
+<text x="258" y="146" font-size="9" fill="#5a6b7b">coordinate</text>
+<!-- right: stacked -->
+<text x="360" y="28" font-size="11" font-weight="700" fill="#16365c">THE BROWSER STACKS THEM</text>
+<rect x="400" y="60" width="150" height="100" rx="6" fill="#eef5ee" stroke="#cfe0cf"/>
+<rect x="420" y="86" width="150" height="100" rx="6" fill="#eaf1fb" stroke="#c6d8f0"/>
+<rect x="440" y="112" width="150" height="100" rx="6" fill="#fff" stroke="#dfe5ea"/>
+<circle cx="505" cy="150" r="6" fill="#1b7a46"/>
+<circle cx="470" cy="178" r="6" fill="#1b7a46"/>
+<path d="M475 185 L515 150" stroke="#c6952a" stroke-width="3" fill="none"/>
+<circle cx="515" cy="150" r="7" fill="#c6952a"/>
+<text x="360" y="250" font-size="10" font-weight="700" fill="#16365c">= one live map, every device</text>
+</svg>
+<figcaption>The map server serves imagery tiles, the route, the units and the pin as separate layers; the browser composites them by coordinate.</figcaption>
+</figure>
+
+<div class="note"><strong>The one real gotcha (proven):</strong> Valhalla encodes the road line at <strong>precision 6</strong> — decode by dividing by <strong>1,000,000</strong>, not Google's 100,000. Get it wrong and the line lands 10× off the road.</div>
+
+<!-- ======================= Valhalla proven ======================= -->
+<h2 class="pb">Proven — <span class="g">Valhalla routing offline on the box</span> <span class="chip c-done">done</span></h2>
+<p>Valhalla (MIT-licensed, OpenStreetMap data) is the offline routing engine. Installed and run on Jim's PC with real Florida map data — no internet, no cloud service.</p>
+<div class="box">
+<p><strong>Install</strong> &nbsp; <code>pip install pyvalhalla</code> (3.9.3, Python 3.14, Windows wheel)</p>
+<p><strong>Map data</strong> &nbsp; Geofabrik <code>florida-*.osm.pbf</code> (632 MB, downloaded once on the PC)</p>
+<p><strong>Tile build</strong> &nbsp; the whole state of Florida in <strong>2.5 minutes</strong> (360 tile files)</p>
+<p><strong>Test route</strong> &nbsp; Bramble Hedge Lane → SE Jacksonville</p>
+<p><strong>Distance</strong> 28.4 miles &nbsp;·&nbsp; <strong>Drive time</strong> ~32 min &nbsp;·&nbsp; <strong>Route calc</strong> 187 ms &nbsp;·&nbsp; <strong>Line</strong> 626 points (precision 6, landed exactly on start/end)</p>
+</div>
+<h3>The written turn-by-turn it produced (real road names)</h3>
+<div class="pre">Drive east on Bramble Hedge Lane · 0.1 mi  Turn right onto US 301 · 5.0 mi
+Turn left to stay on US 301 · 1.7 mi  Turn left onto US 90 · 7.5 mi
+Turn right onto Chaffee Road South · 0.5 mi  Take the I-10 East ramp · 9.5 mi
+Take the I-95 South exit · keep right · 2.1 mi  ... (17 steps total) ...
+Your destination is on the left.</div>
+<p>Both halves — the drawn line and the written turns — come back from a single offline calculation.</p>
+
+<!-- ======================= Chunks ======================= -->
+<h2 class="pb">Proven — <span class="g">the three chunks</span></h2>
+<p>Each chunk was proven standalone before anything touched the shipped appliance — the same discipline that proved Valhalla before we trusted it.</p>
+
+<div class="pcard"><div class="hd"><span class="mini">done</span>Chunk 1a — map + pin (Option B)</div>
+<p><code>units_kml.py</code> gained <code>POST /destination</code> + <code>GET /destination.json</code> (mirroring <code>/units.json</code>), and <code>map.html</code>'s destination-pin now polls the same origin. Serving the 52 GB <code>1s zoom20 ghy.tpkx</code> off the Seagate drive, a posted coordinate dropped the pin <strong>exactly on Bramble Hedge Lane</strong> on the real Z20 imagery. Jim: "exactly correct." Proven 2026-12-03.</p></div>
+
+<div class="pcard"><div class="hd"><span class="mini">done</span>Chunk 1b — the live camera</div>
+<p>Jim's proven <strong>GMDS QR Receiver</strong> (his tkinter/OpenCV reader that robust-decodes a QR off a bright phone screen) got a ~6-line <code>post_to_map_server()</code> that POSTs <code>{lat, lon, label}</code> to <code>127.0.0.1:8080/destination</code> — the decode kernel left verbatim. A live Dispatch QR, read through the camera, dropped the gold DESTINATION pin on the offline Z20 imagery at Bryceville. Jim: "1b is proven good." Proven 2026-12-03.</p></div>
+
+<div class="pcard"><div class="hd"><span class="mini">done</span>Chunk 2 — destination → route</div>
+<p>A clean <code>route_engine.py</code> (the proven Valhalla call + precision-6 decode, bolted in as a sealed kernel) + <code>GET /route.json</code> on the map server. When a destination is set and MY POSITION is known, it routes MY POSITION → destination, caches by (from, to), and serves <code>{coords, steps, miles, minutes}</code>. <code>map.html</code> draws the gold line + a turn-by-turn panel and never moves the view. On the box: the full Bryceville → SE Jacksonville route (28.4 mi, 32 min, 17 turns) over the real imagery. Jim: "loving it!" Proven 2026-12-03.</p></div>
+
+<div class="pcard"><div class="hd"><span class="mini" style="background:#fbf3e4;color:#9a6b1a;border-color:#ecd9b0">next</span>Chunk 3 — fold into v3.28</div>
+<p>Wire the proven pieces into the appliance under the sanctified-folder rules: the map-server endpoints + <code>route_engine.py</code>, the route-draw in <code>map.html</code>, the GMDS QR reader as a box process, and the Valhalla tiles built/shipped on the box. Clear the three pre-cut unknowns first — pyvalhalla on the tablet, the Florida tiles onto the tablet, and the QR reader auto-started as a box process — then clean up the "( 10" → "I-10" instruction text.</p></div>
+
+<!-- ======================= Win10 deploy ======================= -->
+<h2 class="pb">Deploying to a fresh <span class="g">Windows 10</span> box</h2>
+<p>"PC P25 — giving new life to old Windows 10 laptops." Windows 10's end-of-support leaves a lot of capable laptops surplus. A frozen, offline, single-purpose appliance is their ideal second life: it never needs updates <em>because</em> it's airgapped (the very thing that makes unpatched EOL Win10 risky on the open internet is designed out here), no cloud, near-zero cost, and the decode load is light enough for old hardware.</p>
+<h3>The governing rule</h3>
+<p><strong>Everything that needs the internet must happen BEFORE the freeze.</strong> A frozen, offline box can't fetch anything later — so do all the one-time-online steps during setup, then cut the cord.</p>
+<h3>The order that matters</h3>
+<ul>
+<li><strong>1. OOBE, offline → local ADMIN account.</strong> At the network screen click "I don't have internet" → "Continue with limited setup." The first local account is automatically the administrator on Win10 — a cloud-free local admin, no Microsoft account or PIN (which also sidesteps the SMB/sign-in gremlins).</li>
+<li><strong>2. Reach the desktop → connect the internet → do ALL the one-time installs:</strong> Python 3 (python.org, tick Add to PATH — winget is often absent on a fresh Win10, so the Start bat falls back to python.org); run the Start bat once (pulls numpy / scipy / pyserial + the splitter's sounddevice); install the <strong>Evergreen WebView2 Runtime</strong>; install the <strong>Garmin USB driver</strong> (the 2015 installer needs .NET Framework 3.5 — let Windows fetch it on demand while you're still online).</li>
+<li><strong>3. Install autostart → reboot → prove</strong> the full-screen appliance → set auto-login + the router ".2" reservation for the new box's MAC.</li>
+<li><strong>4. THEN freeze</strong> — disable Windows Update. Belt-and-suspenders: a router firewall rule blocking the box's reserved IP (192.168.8.2) from the WAN zone makes it LAN-only — it still serves <code>:8080</code> to every device but can't phone out.</li>
+<li><strong>5. v3.28-ready (optional, same online window):</strong> <code>pip install pyvalhalla</code> + copy the Valhalla tiles by USB (portable data).</li>
+</ul>
+<div class="note"><strong>The one that bites if skipped: WebView2.</strong> A fresh Win10 may not have the runtime, and the full-screen display (<code>P25Display.exe</code>) needs it — invisible until the display won't come up. Install the free Evergreen WebView2 Runtime during the online window, before freezing. <strong>And before any of this:</strong> the built-in "Reset this PC" often fails on old hardware (component-store corruption) — the ladder out, and the proven Rufus USB-clean-install bypass, are in the separate field guide <em>Repurposing Windows 10 devices for PC P25 Appliance Use</em>.</div>
+
+<!-- ======================= Technical reference ======================= -->
+<h2 class="pb">Technical reference &amp; <span class="g">landmines</span></h2>
+<h3>The route call (for Chunk 2)</h3>
+<p>Request: <code>{"locations":[FROM,TO],"costing":"auto","units":"miles"}</code>. Response: <code>trip.legs[0].shape</code> (precision-6 polyline), <code>maneuvers[]</code> (<code>instruction</code> / <code>length</code> / <code>time</code> / <code>begin_shape_index</code>), and <code>trip.summary</code>.</p>
+<h3>Landmines (each cost a cycle once)</h3>
+<ul>
+<li><strong>Polyline precision 6.</strong> Valhalla uses ÷1,000,000, not Google's ÷100,000. Proven correct against real coords.</li>
+<li><code>get_config</code> <strong>resolves tile_dir AND tile_extract with <code>strict=True</code></strong> — both paths must EXIST before you call it. Make the tile dir + an empty placeholder tar first, or it throws <code>FileNotFoundError</code>.</li>
+<li><strong>The map file never moves.</strong> The <code>.tpkx</code> imagery is served straight off the drive it lives on; no copying (proven serving 52 GB off E:).</li>
+<li><strong>The OSM <code>.pbf</code> is built on the box.</strong> Geofabrik is blocked from the sandbox and 632 MB exceeds the bridge limit, so tiles are built where the file is. Tiles are portable data — build once, copy anywhere.</li>
+<li><strong>Windows <code>.bat</code> gotcha:</strong> an unescaped <code>)</code> inside an <code>if (…)</code> block closes the block early and the file mis-parses. Escape it <code>^)</code> or keep parens out of blocks.</li>
+<li><strong>dsd-fme opens its TCP input once, no retry</strong> (the v3.27 dead-voice bug). Fix at the launcher: wait for <code>:7355</code> LISTENING before launching, and relaunch on a feed drop. The same "fix at the right layer, not the symptom" rule applies to the hardening pass above.</li>
+</ul>
+<h3>House rules honored</h3>
+<ul>
+<li><strong>Reuse proven engines, build clean plumbing.</strong> The GMDS decode functions and the <code>.tpkx</code> tile reader are sealed kernels bolted in verbatim; the endpoints and UI are clean new code — no patchwork.</li>
+<li><strong>Prove each piece standalone</strong> before it touches the shipped appliance.</li>
+<li><strong>Every change lands only in the master version folder</strong>, built from that folder's exact bytes (the DELIVERY GATE in CLAUDE.md).</li>
+</ul>
+<div class="callout"><strong>Drawing status (2026-12-04):</strong> the official master system diagram now shows the router-owned LAN and box-local voice. Still owed: update the drawing + CLAUDE.md cliff-notes from the directions option-A pin to option-B (QR → POST :8080 → route line + turns) when v3.28 folds in.</div>
+
+<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; Build Record &nbsp;·&nbsp; updated 2026-12-05 &nbsp;·&nbsp; source: docs_src/build_record.html</p>
+
+</body></html>

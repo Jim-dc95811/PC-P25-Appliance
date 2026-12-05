@@ -1,0 +1,204 @@
+================================================================================
+PC P25 APPLIANCE  --  DOCUMENT LIST  (the deliverable-doc ledger)
+================================================================================
+
+WHY THIS FILE EXISTS
+--------------------
+Jim's standing instruction (2026-12-05): "keep a document list and track these,
+don't create them and forget them." Over this project we have produced many
+PDFs, guides and diagrams. They were getting made, handed over, and then LOST --
+no record of where each one lives, what version it is, or (the painful one)
+where its editable SOURCE is. So a later session re-reads a stale PDF, or has to
+REBUILD a doc from scratch because the source vanished into a dead scratchpad.
+
+This ledger ends that. Every deliverable doc is listed here with: what it is,
+where the file lives, its version/date, where its SOURCE is (so it can be
+edited, not rebuilt), and when it was last updated.
+
+THE RULE (read before touching any doc)
+---------------------------------------
+1. When you CREATE a doc, add a row here in the same session. No orphans.
+2. When you UPDATE a doc, bump its "Last updated" here and, if it ships in the
+   package, follow the sanctified-folder version rule (see Version Revision
+   Notes.txt) -- the doc rides inside the version folder.
+3. SOURCE is the most important column. If a doc has no committed source, it
+   CANNOT be edited later, only rebuilt from the rendered PDF -- flag it so the
+   next session knows to recreate the source the next time it touches that doc.
+4. "Package" docs live inside the current version folder and are copied forward
+   with every version clone. "Repo" docs live in the GitHub repo. "Downloads/
+   Drive" docs are narrative/public hand-outs, not shipped in the package.
+5. Keep the authoritative copy of THIS file in C:\Current Master Folder (next to
+   Version Revision Notes.txt); mirror it to the repo at docs/DOCUMENT_LIST.md.
+
+Legend for SOURCE:  [committed] = editable source in the repo  ·
+                    [none]      = no source; rebuild from the PDF if edited  ·
+                    [self]      = the file IS its own source (markdown/txt)
+
+================================================================================
+A. RULING / CONTINUITY  (not shipped; govern the project)
+================================================================================
+
+- Version Revision Notes.txt
+    What : THE ruling file. Full version history + the standing sanctified-
+           folder rule. Authoritative; wins over any other prose.
+    Lives: C:\Current Master Folder\Version Revision Notes.txt
+    Ver  : tracks the project (CURRENT VERSION line at top)  ·  Source: [self]
+    Last : 2026-12-05 (v3.27 proven; dsd fix + hardening logged)
+
+- Document List.txt  (this file)
+    What : the deliverable-doc ledger.
+    Lives: C:\Current Master Folder\Document List.txt  (+ repo docs/DOCUMENT_LIST.md)
+    Ver  : living  ·  Source: [self]
+    Last : 2026-12-05 (created)
+
+- CLAUDE.md
+    What : AI continuity + the resume protocol + THE DELIVERY GATE + landmines.
+    Lives: repo root (/home/claude/pc-p25-appliance/CLAUDE.md)
+    Ver  : living  ·  Source: [self]
+    Last : 2026-12-05 (v3.27 proven; delivery gate)
+
+- JOURNAL.md
+    What : dated build history (reference, not required reading).
+    Lives: repo root  ·  Ver: living  ·  Source: [self]
+    Last : see file
+
+- README.md
+    What : repo front page.
+    Lives: repo root  ·  Ver: living  ·  Source: [self]
+
+================================================================================
+B. PACKAGE DOCS  (ship inside C:\Current Master Folder\Claude McNally P25
+   Receiver v3.27\ ; copied forward with every version clone)
+================================================================================
+
+- Claude McNally P25 Receiver User Guide.md  /  .pdf
+    What : the end-user operating guide (how to run the receiver + map).
+    Lives: package root (both the .md and the rendered .pdf)
+    Ver  : current package  ·  Source: [self] (the .md; PDF rendered from it)
+    Last : 2026-11-30 era  ·  Note: PDF is a Chromium print of the .md.
+
+- Build It With Your AI - P25 Receiver v2.6.pdf
+    What : the "hand this to your AI and build the box together" guide.
+    Lives: package root
+    Ver  : filename still says v2.6  ·  Source: [none committed]
+    Last : 2026-11-30 era
+    FLAG : filename is STALE (v2.6) -- bump to the current version next time it
+           is touched, and recreate a committed source then.
+
+- Audio_Capture_Engineering_Reference.pdf
+    What : the WASAPI exclusive-capture deep dive (the 4 bugs, the level
+           science, self-healing capture §9).
+    Lives: package root  ·  Ver: v2.6-era
+    Source: [none committed]  (CLAUDE.md references docs_src/audio_capture_
+            reference.html, but it is NOT in the repo -- rebuild if edited)
+    Last : 2026-11-30 era
+
+- Hardware & Setup Reference.pdf
+    What : hardware wiring + setup reference (UFO202, Garmin, hub).
+    Lives: package root  ·  Ver: v2.6-era  ·  Source: [none committed]
+    Last : 2026-11-30 era
+
+- Software & Security Assessment.pdf
+    What : the IT/security deployment review (components, 4 deps, 3 LAN ports,
+           zero outbound, ranked risks).
+    Lives: package root  ·  Ver: v2.6-era
+    Source: [none committed]  (CLAUDE.md references docs_src/security_review.html
+            -- NOT in the repo; rebuild if edited)
+    Last : 2026-11-30 era
+
+- Running It as an Appliance.pdf
+    What : appliance-hardening doctrine + concrete Windows steps.
+    Lives: package root  ·  Ver: v2.6-era
+    Source: [none committed]  (CLAUDE.md references docs_src/appliance_
+            hardening.html -- NOT in the repo; rebuild if edited)
+    Last : 2026-11-30 era
+
+- Config A - Ethernet AP setup.pdf
+    What : the wired-AP (Config A) wiring + AP-mode setup sheet.
+    Lives: package root  ·  Ver: v3.26-era  ·  Source: [none committed]
+    Last : 2026-12-01
+
+================================================================================
+C. REPO DOCS  (in GitHub, not shipped in the package)
+================================================================================
+
+- docs/HARDENING_PLAN.md
+    What : the hardening work list (tiers T1..T4, what's done/open).
+    Lives: repo docs/  ·  Source: [self]
+
+- docs/REPURPOSING_WIN10_TRAPS.md
+    What : the Win10-refurb traps field guide (Reset-fails ladder, Rufus clean
+           install, Garmin driver, freeze). The markdown sibling of the public
+           "Repurposing Windows 10..." PDF (section E below).
+    Lives: repo docs/  ·  Source: [self]
+    Last : 2026-12-04
+
+- docs/The Appliance Build - Concept and Roadmap.pdf
+    What : the appliance concept + feature roadmap (living design doc).
+    Lives: repo docs/
+    Source: [committed] docs_src/appliance_roadmap.html  (render = Chromium
+            print of the HTML)
+    Last : 2026-11-29 era
+
+- docs/images/master_system_diagram.png   -- THE OFFICIAL PROJECT DRAWING
+    What : the whole machine on one page (router-owned LAN, box-local voice).
+           Mirrored in CLAUDE.md's permanent cliff-notes block -- change BOTH
+           together and re-render.
+    Lives: repo docs/images/
+    Source: [committed] docs_src/master_system_diagram.html
+            render = docs_src/render_master.py (Playwright, #card screenshot @2x)
+    Last : 2026-12-04 (router-owned network; directions still option-A pin --
+           owed update lands with v3.28)
+
+- Dispatch QR Broadcaster manual + diagram
+    What : the dispatch-side manual + its flow diagram (directions feature).
+    Lives: source only, repo docs_src/
+    Source: [committed] docs_src/dispatch_manual.html, docs_src/manual_diagram.html
+            + manual_diagram.png
+
+================================================================================
+D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
+================================================================================
+
+- v3.27_Build.pdf   (title inside: "Offline Driving Directions -- Build Record")
+    What : the narrative build record of the directions feature + the v3.27/
+           v3.28 plan (Valhalla routing, Chunk 1a/1b/2 proven, Option B, Win10
+           deploy, landmines).
+    Lives: Jim's Downloads + Google Drive
+    Ver  : dated 2026-12-03  ·  Source: [none committed]
+    Last : 2026-12-05 (REBUILT to add: v3.27 PROVEN on the box; v3.27 = hotspot-
+           undo + the dsd-socket fix + the hardening pass; Chunk 3 folds into
+           v3.28 not v3.26; a committed source now exists -- see below)
+    FLAG : rebuilt this session WITH a committed source at
+           docs_src/build_record.html (render recipe in that folder), so it can
+           be EDITED next time, not rebuilt blind.
+
+================================================================================
+E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
+================================================================================
+
+- Repurposing Windows 10 devices for PC P25 Appliance Use.pdf
+    What : the ~10-page public field guide for giving an old Win10 laptop a
+           second life as a frozen offline appliance. Version-agnostic (no
+           version number; no tonight-changes needed). Markdown sibling =
+           docs/REPURPOSING_WIN10_TRAPS.md (section C).
+    Lives: Jim's Downloads + Google Drive (shared download folder)
+    Ver  : 2026-12-04  ·  Source: [none committed] (styled HTML not in repo)
+    Last : 2026-12-04  ·  Note: current -- no changes needed from the v3.27 work.
+
+- (cross-repo) PC-P25-Receiver public site + download guides
+    What : the public GitHub-Pages site + Build/User guides for the FLAGSHIP
+           receiver product. These live in the SIBLING repo
+           PC-P25-Receiver-and-GPS-Map-Plotter, tracked there, not here.
+    Note : listed only as a pointer so this ledger is complete.
+
+================================================================================
+MAINTENANCE REMINDERS  (open doc chores, oldest first)
+================================================================================
+- "Build It With Your AI" PDF filename still says v2.6 -- bump + make a source.
+- Several package PDFs (Audio Capture, Hardware, Security, Appliance, Config A)
+  have NO committed source. Next time any one is edited, recreate its source in
+  docs_src/ and change its SOURCE flag here to [committed].
+- master_system_diagram still shows directions as the option-A :8090 pin; update
+  the drawing + CLAUDE.md cliff-notes to option B when v3.28 folds in.
+================================================================================
