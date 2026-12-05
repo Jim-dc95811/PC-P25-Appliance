@@ -77,13 +77,18 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
     Ver  : current package  ·  Source: [self] (the .md; PDF rendered from it)
     Last : 2026-11-30 era  ·  Note: PDF is a Chromium print of the .md.
 
-- Build It With Your AI - P25 Receiver v2.6.pdf
-    What : the "hand this to your AI and build the box together" guide.
-    Lives: package root
-    Ver  : filename still says v2.6  ·  Source: [none committed]
-    Last : 2026-11-30 era
-    FLAG : filename is STALE (v2.6) -- bump to the current version next time it
-           is touched, and recreate a committed source then.
+- Build It With Your AI - P25 Appliance v4.0.pdf
+    What : the "hand this to your AI and build the box together" guide, now
+           APPLIANCE-specific (dedicated box, splitter + dsd-fme, router-owned
+           LAN, the v4.0 map buttons). The old "...P25 Receiver v2.6.pdf" was the
+           FLAGSHIP product's guide (wrong Drive/GitHub links, browser-voice) that
+           had been copied into the appliance package -- REPLACED, not bumped.
+    Lives: package root + Downloads/Drive download
+    Ver  : v4.0 (2026-12-05)  ·  Source: [committed] docs_src/appliance_build_guide.html
+           (render: plain Chromium page.pdf, 5 pp, house style)
+    Last : 2026-12-05 (written appliance-specific; committed source created)
+    FLAG : Jim to DELETE the old "Build It With Your AI - P25 Receiver v2.6.pdf"
+           from the download folder (the bridge can't delete).
 
 - Audio_Capture_Engineering_Reference.pdf
     What : the WASAPI exclusive-capture deep dive (the 4 bugs, the level
@@ -208,10 +213,14 @@ E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
 MAINTENANCE REMINDERS  (open doc chores, oldest first)
 ================================================================================
 - User Guide (package, [self] .md) does not yet document the v4.0 buttons
-  (Clear / Min / Camera, the stale-linger dropdown, drop-a-stale-icon). Add them
-  once v4.0 is PROVEN on the box, then re-render the PDF. (Held until proven so
-  we don't document UI that testing might change.)
-- "Build It With Your AI" PDF filename still says v2.6 -- bump + make a source.
+  (Clear / Min / Camera, the stale-linger dropdown, drop-a-stale-icon). v4.0 is
+  now PROVEN, so this is clear to do -- add them + re-render the PDF next pass.
+- v4.0 Drive-download redo (2026-12-05): the Downloads copy now carries the v4.0
+  Dependency Manifest + Build Record + the new appliance Build-It-With-Your-AI,
+  and both the Manifest + Build Record were also added to the master package.
+  JIM still deletes, in the Downloads folder, before dragging up: the old
+  "Build It With Your AI - P25 Receiver v2.6.pdf", the "Exclusive Test" folder,
+  and "System Files\__pycache__".
 - Several package PDFs (Audio Capture, Hardware, Security, Appliance, Config A)
   have NO committed source. Next time any one is edited, recreate its source in
   docs_src/ and change its SOURCE flag here to [committed].

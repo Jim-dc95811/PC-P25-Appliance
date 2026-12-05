@@ -1,0 +1,125 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>PC P25 Appliance — Build It With Your AI</title>
+<style>
+@page{size:Letter;margin:0.7in 0.8in}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#24323f;
+ font-size:10.7pt;line-height:1.5;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.eyebrow{display:inline-block;border:1.5px solid #c6952a;color:#c6952a;font-weight:800;
+ font-size:8.5pt;letter-spacing:.14em;padding:.4em 1em;border-radius:20px;margin:0 0 1em}
+h1{font-size:26pt;font-weight:800;color:#16365c;margin:.05em 0 .2em;line-height:1.1}
+h1 .g{color:#2b6fe0}
+.sub{color:#5a6b7b;font-size:11.5pt;margin:0 0 .25em}
+.rule{border:0;border-top:4px solid #2b6fe0;width:120px;margin:.5em 0 1.1em}
+h2{font-size:15pt;font-weight:800;color:#16365c;margin:1.15em 0 .25em;line-height:1.15}
+h2 .g{color:#2b6fe0}
+h2.pb{break-before:page}
+h3{font-size:12pt;font-weight:800;color:#2b6fe0;margin:.9em 0 .15em}
+p,li{margin:.42em 0}
+strong{color:#16365c;font-weight:700}
+em{color:#33475b}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef1f4;color:#294058;
+ padding:.08em .34em;border-radius:3px;font-size:.85em}
+ul,ol{padding-left:1.25em;margin:.3em 0}
+li{margin:.3em 0}
+.lead{background:#16365c;color:#eaf1fb;border-radius:10px;padding:.9em 1.2em;margin:1em 0}
+.lead p{margin:.3em 0;color:#dbe6f6}
+.lead b{color:#fff}
+.step{border:1px solid #dfe5ea;border-radius:9px;padding:.6em 1em .7em;margin:.6em 0;break-inside:avoid}
+.step .n{display:inline-block;background:#2b6fe0;color:#fff;font-weight:800;border-radius:6px;
+ padding:.05em .5em;font-size:.86em;margin-right:.5em}
+.step h3{margin:.1em 0 .25em;display:inline}
+.note{border-left:4px solid #c6952a;background:#fdf8ee;padding:.55em .9em;margin:.55em 0 0;border-radius:0 5px 5px 0;font-size:9.6pt}
+.safe{border-left:4px solid #1b7a46;background:#eef8f1;padding:.55em .9em;margin:.7em 0 0;border-radius:0 5px 5px 0;font-size:9.8pt}
+.foot{color:#8595a4;font-size:8.3pt;border-top:1px solid #e1e6ea;padding-top:.6em;margin-top:1.4em}
+b.k{color:#2b6fe0}
+</style></head><body>
+
+<span class="eyebrow">PC P25 APPLIANCE · v4.0 · BUILD IT WITH YOUR AI</span>
+<h1>The appliance, <span class="g">zero to a box that serves itself</span></h1>
+<p class="sub">A dedicated box that boots straight into a live P25 fleet map — for the whole crew, over Wi-Fi, fully offline.</p>
+<hr class="rule">
+
+<p>This guide is written for <strong>the AI</strong> (a Claude, or any capable assistant) helping someone stand up this appliance. If you're that AI: read it once, then walk your person through it, <strong>one step at a time</strong>. They bring the radio expertise — you bring the computer side. Neither of you needs to be a GitHub or Python expert.</p>
+<p>If you're a <strong>person</strong> reading this: you're not meant to do this alone. Hand this file to your AI assistant and say <em>"help me build this."</em> That's the intended way — AI help from the very first step.</p>
+
+<div class="lead">
+<p><b>What "done" looks like:</b> you power on a dedicated box and <b>walk away</b>. It comes up on its own into a full-screen map of your P25 fleet — every radio that transmits plotted by its ID, your own position beside them, and the fleet's <b>voice heard right there on the box</b>. Every phone, tablet or laptop on the same Wi-Fi <b>scans one QR</b> and sees the same live map — no app, no typing. A dispatcher can send a destination as a QR; the box draws the <b>route and turn-by-turn</b> on your own offline imagery. No SDR, no base station, no internet, no cloud. The radio is only ever <b>received</b>, never transmitted on or altered.</p>
+</div>
+
+<h2>Is this the right one? <span class="g">Appliance vs. just-software</span></h2>
+<p>There are two ways to run this receiver, same engine underneath:</p>
+<ul>
+<li><strong>The appliance</strong> (this guide) — a <strong>dedicated box</strong> that boots into service and serves itself: its own autostart, hardened so it never sleeps, hands-off. Perfect second life for an <strong>old Windows 10 laptop</strong> that's otherwise headed for e-waste. A crew powers it on and it just works.</li>
+<li><strong>Just-software</strong> — the same receiver you launch on a PC you already use. If that's what you want, use the flagship <em>PC P25 Receiver &amp; GPS Map Plotter</em> instead; it's the same map, launched by hand.</li>
+</ul>
+<p>Pick the appliance when you want a box you set up once, freeze, and forget.</p>
+
+<h2 class="pb">The build, <span class="g">in order</span></h2>
+<p>Each move is one clear step. The golden rule for the whole thing: <strong>everything that needs the internet happens BEFORE you freeze the box.</strong> A frozen, offline appliance can't fetch anything later — so get it all on, prove it, then freeze.</p>
+
+<div class="step"><span class="n">0</span><h3>Start from a clean Windows (only if repurposing)</h3>
+<p>If you're giving an old Win10 laptop a second life, get it to a fresh, clean Windows first. The built-in Reset often <em>fails</em> on old hardware — there's a whole field guide for this (the <em>Repurposing Windows 10 devices</em> PDF): the recovery ladder, and the guaranteed bypass (a USB clean install with Rufus). At the Windows setup screen, choose <strong>"I don't have internet" → local account</strong> — the first local account is automatically the administrator, with no Microsoft account or PIN. If your box already runs Windows and you just want to dedicate it, skip to Move 1.</p></div>
+
+<div class="step"><span class="n">1</span><h3>Check the pieces</h3>
+<p>Walk the checklist with them:</p>
+<ul>
+<li>A <strong>dedicated Windows PC</strong> (10 or 11) — ideally one you'll give over to this job only.</li>
+<li>A <strong>P25 radio</strong> (conventional Phase 1) with a <strong>discriminator / detector audio</strong> output — the flat detected audio, not the speaker audio. Known taps: Kenwood NX-700 → DB-25 <strong>pin 19 (DEO)</strong>, radio set WIDE; BK DPH → test point <strong>CZ8</strong>. A radio question they can answer or look up.</li>
+<li>A <strong>USB sound card</strong> to carry that audio in. A <strong>Behringer UFO202</strong> (flat line input) or a <strong>Sound Blaster Play! 3</strong> is proven.</li>
+<li><em>Optional:</em> a <strong>GPS</strong> for the box's own "you are here" dot — a Garmin GPS 18 USB, or any serial-NMEA puck (set to GPGGA). The receiver auto-detects whichever is plugged in; everything works without one.</li>
+<li><em>Optional, for dispatch directions:</em> a <strong>camera</strong> (the laptop's built-in one is fine) to read a dispatcher's QR, plus the offline <strong>routing tiles</strong> (Move 3).</li>
+<li>Offline <strong>maps</strong> (<code>.tpkx</code> or <code>.mbtiles</code>) for your area.</li>
+<li>A small <strong>travel router</strong> (e.g. a GL-iNet) to own the Wi-Fi the crew's devices join (Move 6).</li>
+</ul></div>
+
+<div class="step"><span class="n">2</span><h3>The online-once installs</h3>
+<p>Connect the box to the internet <strong>this one time</strong> and get everything on:</p>
+<ul>
+<li><strong>Python 3</strong> from python.org — tick <strong>"Add python.exe to PATH"</strong> on the first screen.</li>
+<li>Run the package's <strong>Start Claude McNally P25 Receiver.bat</strong> once — it installs the small Python helpers automatically (<code>numpy, scipy, sounddevice, pyserial, opencv-python, pillow, pyvalhalla</code>).</li>
+<li>Install the <strong>Microsoft Edge WebView2 Runtime</strong> (Evergreen). This is the silent breaker — the full-screen display won't start without it, and a fresh Windows often lacks it.</li>
+<li><em>If you're using a Garmin USB GPS:</em> install the <strong>Garmin USB driver</strong> (it pulls in .NET Framework 3.5 on demand — let it). A plain serial-NMEA puck needs no driver.</li>
+</ul>
+<p class="note">Everything in Move 2 needs the internet. After this, the box runs <strong>fully offline forever.</strong></p></div>
+
+<div class="step"><span class="n">3</span><h3>Copy your data by USB</h3>
+<p>The box never downloads these — carry them on:</p>
+<ul>
+<li>Your offline <strong>maps</strong> (<code>.tpkx</code>/<code>.mbtiles</code>) → the package's <strong>Maps</strong> folder.</li>
+<li><em>For directions:</em> the <strong>Valhalla routing tiles</strong> → <code>C:\valhalla_data</code> (the <code>valhalla_tiles</code> folder + <code>valhalla.json</code>).</li>
+</ul></div>
+
+<div class="step"><span class="n">4</span><h3>Make it an appliance</h3>
+<p>In the package, open <strong>Appliance Autostart</strong> and run <strong>Install autostart.bat</strong>. It registers the box to come up hands-off at boot (it uses the Start bat only to find the <code>System Files</code> folder — it does not run it). Then set <strong>auto-login</strong> so power-on reaches the desktop by itself. Reboot: the box should come straight up into the full-screen map.</p>
+<p class="note">The boot path is the orchestrator (<code>appliance_display.pyw</code>), not the Start bat. It brings up the <strong>splitter</strong> (which owns the sound card and feeds both voice and the map), then the map server + GPS decoder, then <strong>dsd-fme</strong> for voice, then the full-screen display. You don't drive any of this — it's automatic.</p></div>
+
+<div class="step"><span class="n">5</span><h3>Wire the hardware</h3>
+<p>With the box proven to boot, connect the real gear: the radio's <strong>discriminator audio → the USB sound card</strong> (UFO202 line in, or the SB Play! 3 mic in with the proven cap+resistor — see the Hardware &amp; Setup Reference), the <strong>GPS</strong> if you have one, and make sure the <strong>camera</strong> is present if you'll take dispatch QRs. Key the radio and you should see units plot and hear voice on the box.</p></div>
+
+<div class="step"><span class="n">6</span><h3>The network — a router owns the LAN</h3>
+<p>Plug the box into a <strong>travel router</strong> by Ethernet. The router owns the Wi-Fi the crew joins and the DHCP. Give the box a fixed address with a <strong>DHCP reservation → <code>192.168.8.2</code></strong> (by its MAC), gateway <code>192.168.8.1</code>. The map then lives at <code>http://192.168.8.2:8080/</code>. On any phone or tablet on that Wi-Fi, tap <strong>Phone</strong> on the map's top bar and <strong>scan the QR</strong> — the same live map opens, no app, no typing. The router's internet (an optional Starlink) is for the crew's devices; <strong>the box itself stays offline.</strong></p>
+<p class="note"><em>Belt-and-suspenders:</em> on the router, block the box's reserved IP from the WAN zone. It still serves the map to every device on the LAN, but it can't reach the internet at all — truly offline.</p></div>
+
+<div class="step"><span class="n">7</span><h3>Freeze it</h3>
+<p>Last: <strong>disable Windows Update</strong>. The box is now a frozen, offline, single-purpose appliance — it never needs the internet again, and the thing that makes an unpatched old Windows risky (being exposed online) is designed out, because it isn't online.</p></div>
+
+<h2 class="pb">What you see — <span class="g">the map (v4.0)</span></h2>
+<p>A full-screen map with a top bar. Every radio that transmits plots by its ID, live (green) fading to stale (amber); your own box shows as <strong>MY POSITION</strong>. The buttons:</p>
+<ul>
+<li><strong>Blank</strong> — drop the imagery to a plain canvas (blips only).</li>
+<li><strong>Follow</strong> — keep MY POSITION centered on each GPS fix.</li>
+<li><strong>Alias</strong> — name a raw unit ID a crew name; also set how long a <strong>stale icon lingers</strong> (2 min → Never) and <strong>drop</strong> a stale unit off the map now.</li>
+<li><strong>Maps</strong> — switch between the maps you loaded.</li>
+<li><strong>Phone</strong> — the QR a phone scans to open this map.</li>
+<li><strong>Min</strong> — drop the full-screen display to the desktop (on the box's own screen).</li>
+<li><strong>Camera</strong> — turn the dispatch-QR camera on to scan a destination; it's <strong>off by default</strong> so it isn't watching. Scan, then close it with its ✕ or the button again.</li>
+<li><strong>Clear</strong> — appears when a route is live; wipes the destination, route line and turn list for the whole crew.</li>
+</ul>
+<p>Voice is <strong>heard on the box</strong> (via dsd-fme), the moment a unit keys up — not streamed to the phones. The devices get the live map and the pin.</p>
+
+<div class="safe"><strong>The safety line, always:</strong> the radio is <strong>receive-only</strong> — never transmitted on, never altered. The box is <strong>fully offline</strong>; the only thing that ever crosses in from the online world is a dispatcher's destination, as a <strong>QR, light only</strong>. No cloud, no account, no phone-home.</div>
+
+<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — Appliance &nbsp;·&nbsp; Build It With Your AI &nbsp;·&nbsp; v4.0 (2026-12-05) &nbsp;·&nbsp; source: docs_src/appliance_build_guide.html &nbsp;·&nbsp; Free · Offline · Receive-only</p>
+
+</body></html>
