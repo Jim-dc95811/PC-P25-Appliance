@@ -53,7 +53,7 @@ except Exception as exc:  # pragma: no cover - Windows Python normally includes 
     raise SystemExit(f"Tkinter is required: {exc}")
 
 APP_NAME = "GMDS QR Receiver"
-APP_VERSION = "1.1 (map)"
+APP_VERSION = "1.2 (map, camera toggle)"
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_CONFIG = SCRIPT_DIR / "GMDS_QR_Receiver_v1_0_1_Gold_Hotfix.ini"
 
@@ -184,6 +184,32 @@ def parse_macrodroid_qr(raw_text: str) -> Tuple[str, str]:
 # ---- CHUNK 1b: hand the decoded coordinate to the offline map server (option B) ----
 MAP_SERVER_URL = "http://127.0.0.1:8080/destination"
 
+# ---- v4.0: operator camera on/off. The map server (:8080) owns a single camera flag; the map's
+#      CAMERA button and this reader both read/write it, so the device is released (not watching)
+#      until the operator turns it on. Default OFF, fail closed. ----
+CAMERA_FLAG_URL = "http://127.0.0.1:8080/camera.json"
+CAMERA_SET_URL  = "http://127.0.0.1:8080/camera"
+_noproxy = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+def read_camera_flag() -> bool:
+    """Is the operator asking for the camera? Default OFF on any error (fail closed = not watching)."""
+    try:
+        with _noproxy.open(CAMERA_FLAG_URL, timeout=2) as r:
+            return bool(json.loads(r.read().decode("utf-8")).get("on", False))
+    except Exception:
+        return False
+
+def set_camera_flag(on: bool) -> bool:
+    """Write the shared flag (so closing the preview also turns the map's CAMERA button off)."""
+    try:
+        body = json.dumps({"on": bool(on)}).encode("utf-8")
+        req = urllib.request.Request(CAMERA_SET_URL, data=body, method="POST",
+                                     headers={"Content-Type": "application/json"})
+        _noproxy.open(req, timeout=3).read()
+        return True
+    except Exception:
+        return False
+
 def post_to_map_server(lat: float, lon: float, sender: str = "") -> bool:
     """Drop the destination pin on the offline map (:8080). Best-effort and fully
     isolated: any failure (server not running) is swallowed so the proven QR
@@ -258,15 +284,19 @@ class QRReceiverApp:
         self.fullscreen = config.fullscreen
         self.current_exposure = config.camera_exposure
         self._photo = None
+        self.cam_shown = False   # v4.0: start hidden (camera OFF/not watching) until the operator turns it on
 
         self.root.title(f"{APP_NAME} - Version {APP_VERSION}")
         self.root.geometry("1000x780")
         self.root.minsize(820, 650)
         self.root.configure(bg="#0b1728")
         self.root.attributes("-fullscreen", self.fullscreen)
-        self.root.bind("<Escape>", lambda _e: self.close())
+        # v4.0: the X and Escape HIDE the preview (and turn the shared flag off) rather than
+        # killing the reader -- it keeps running so the camera is ready the instant it's turned
+        # back on, and the orchestrator doesn't have to respawn it.
+        self.root.bind("<Escape>", lambda _e: self.hide_camera(post=True))
         self.root.bind("<F11>", self.toggle_fullscreen)
-        self.root.protocol("WM_DELETE_WINDOW", self.close)
+        self.root.protocol("WM_DELETE_WINDOW", lambda: self.hide_camera(post=True))
         self.root.report_callback_exception = self.report_callback_exception
 
         self.title_label = tk.Label(
@@ -366,7 +396,11 @@ class QRReceiverApp:
             )
             return
 
-        self.root.after(100, self.camera_loop)
+        # v4.0 default OFF: start hidden, camera released. The map's CAMERA button flips the
+        # /camera flag; sync_camera_flag() brings the preview up on demand and drops it on close.
+        self.root.withdraw()
+        self.root.after(100, self.camera_loop)        # loop runs but is gated on cam_shown
+        self.root.after(300, self.sync_camera_flag)   # watch the shared flag
 
     def toggle_fullscreen(self, _event=None) -> None:
         self.fullscreen = not self.fullscreen
@@ -442,6 +476,8 @@ class QRReceiverApp:
 
     def camera_loop(self) -> None:
         try:
+            if not self.cam_shown:
+                return                       # camera OFF -> don't open/read the device (finally reschedules)
             if not self.open_camera():
                 return
 
@@ -546,6 +582,50 @@ class QRReceiverApp:
             except Exception:
                 pass
             self.capture = None
+
+    # ---- v4.0: operator camera on/off, driven by the shared /camera flag ----
+    def show_camera(self) -> None:
+        """Bring the preview up ON TOP of the map, but positioned BELOW the map's top bar so the
+        CAMERA button stays visible/clickable (y offset clears the ~46px bar). Then start scanning."""
+        self.cam_shown = True
+        try:
+            self.fullscreen = False
+            self.root.attributes("-fullscreen", False)   # never cover the whole screen (the bar must show)
+            self.root.deiconify()
+            self.root.geometry("1000x760+40+74")         # top at y=74 -> clear of the map's top bar
+            self.root.attributes("-topmost", True)       # rise above the full-screen map while scanning
+            self.root.lift()
+        except Exception:
+            self.logger.exception("CAMERA_SHOW")
+        self.resume_scanning()
+
+    def hide_camera(self, post: bool = False) -> None:
+        """Drop the preview and release the camera (stop watching). post=True when the operator
+        closed it here (X / Escape), so the shared flag goes off too and the map button follows."""
+        self.cam_shown = False
+        self.release_camera()
+        try:
+            self.root.attributes("-topmost", False)
+            self.root.withdraw()
+        except Exception:
+            pass
+        if post:
+            set_camera_flag(False)
+
+    def sync_camera_flag(self) -> None:
+        """Poll the map server's camera flag and show/hide the preview to match. The flag is the
+        single source of truth, written by BOTH the map's CAMERA button and this reader's X."""
+        try:
+            on = read_camera_flag()
+            if on and not self.cam_shown:
+                self.show_camera()
+            elif (not on) and self.cam_shown:
+                self.hide_camera(post=False)   # flag already off (map button) -> just hide, don't re-POST
+        except Exception:
+            self.logger.exception("CAMERA_FLAG_SYNC")
+        finally:
+            if self.root.winfo_exists():
+                self.root.after(600, self.sync_camera_flag)
 
     def close(self) -> None:
         self.logger.info("STOP user_exit")

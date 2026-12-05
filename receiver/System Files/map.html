@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Claude McNally's P25 Receiver v3.29</title>
+<title>Claude McNally's P25 Receiver v4.0</title>
 <link rel="stylesheet" href="/leaflet.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -14,9 +14,12 @@ html,body{height:100%;background:#0b0f14;color:#e6eef6;font-family:-apple-system
 #mapname{color:#9fb3c8;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:32vw}
 #status{margin-left:auto;display:flex;align-items:center;gap:8px;color:#9fb3c8}
 #nac{color:#e3b23c;font-weight:700;font-size:12.5px;letter-spacing:.4px;white-space:nowrap}
-#maps,#alias,#phone{pointer-events:auto;cursor:pointer;background:#17344a;color:#bfe0ff;border:1px solid #255277;border-radius:7px;
+#maps,#alias,#phone,#cleardest,#min,#camera{pointer-events:auto;cursor:pointer;background:#17344a;color:#bfe0ff;border:1px solid #255277;border-radius:7px;
  padding:5px 10px;font-size:13px;font-weight:600;white-space:nowrap}
 #alias{background:#1f3a52}
+#camera.on{background:#1f6b3a;border-color:#3fae63;color:#eafff0}
+#cleardest{display:none}   /* context: shown only while a destination/route is live */
+#min{display:none}         /* shown only on the box's own full-screen display (WebView2) */
 #dot{width:9px;height:9px;border-radius:50%;background:#2ecc71;box-shadow:0 0 7px #2ecc71}
 #dot.bad{background:#e74c3c;box-shadow:0 0 7px #e74c3c}
 #menu{position:fixed;z-index:650;top:calc(44px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));
@@ -38,6 +41,10 @@ html,body{height:100%;background:#0b0f14;color:#e6eef6;font-family:-apple-system
 #asave{cursor:pointer;background:#1f6b3a;border:1px solid #3fae63;border-radius:7px;padding:7px 12px;font-size:13px;font-weight:700;color:#eafff0}
 #amsg{color:#7f98ad;font-size:12px;padding:5px 14px 0}
 #amenu .empty{color:#7f98ad;font-size:13px;padding:10px 14px;line-height:1.4}
+#amenu .cfgrow{justify-content:space-between}
+#amenu .clbl{color:#9fb3c8;font-size:13px;white-space:nowrap}
+#amenu select{flex:0 0 auto;background:#0b141c;color:#e6eef6;border:1px solid #27404f;border-radius:6px;padding:6px 8px;font-size:13px}
+#amenu .drop{flex:0 0 auto;cursor:pointer;background:#5a2d2d;border:1px solid #9c4a3f;color:#ffd9cf;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:700}
 #splash{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;align-items:center;justify-content:center;
  background:radial-gradient(120% 90% at 50% 18%,#15314a 0%,#0b0f14 72%);transition:opacity .6s ease;text-align:center;padding:20px}
 #splash.hide{opacity:0;pointer-events:none}
@@ -87,8 +94,8 @@ html,body{height:100%;background:#0b0f14;color:#e6eef6;font-family:-apple-system
 #routebox .rm{color:#8fa6ba;font-size:11.5px}
 </style></head><body>
 <div id="map"></div>
-<div id="bar"><span id="title">McNALLY P25 &middot; v3.29</span><span id="mapname"></span>
-<span id="status"><button id="blank">&#9723; Blank</button><button id="follow">&#128205; Follow</button><button id="alias">&#127991; Alias</button><button id="maps">&#128506; Maps</button><button id="phone">&#128241; Phone</button><span id="nac"></span><span id="clock">--:--:--</span><span id="count">0 units</span><i id="dot"></i></span></div>
+<div id="bar"><span id="title">McNALLY P25 &middot; v4.0</span><span id="mapname"></span>
+<span id="status"><button id="blank">&#9723; Blank</button><button id="follow">&#128205; Follow</button><button id="alias">&#127991; Alias</button><button id="maps">&#128506; Maps</button><button id="phone">&#128241; Phone</button><button id="cleardest">&#10005; Clear</button><button id="min">&#128469; Min</button><button id="camera">&#128247; Camera</button><span id="nac"></span><span id="clock">--:--:--</span><span id="count">0 units</span><i id="dot"></i></span></div>
 <div id="menu"></div>
 <div id="amenu"></div>
 <div id="phonebox"></div>
@@ -213,6 +220,8 @@ function update(d){
   document.getElementById("clock").textContent=d.server_time;
   document.getElementById("count").textContent=d.count+(d.count==1?" unit":" units");
   var nel=document.getElementById("nac"); if(nel) nel.textContent=d.nac?("NAC 0x"+d.nac):"";   // system NAC (hex), persists once heard
+  if(typeof d.camera==="boolean") setCamBtn(d.camera);        // keep the Camera button in sync with the real flag
+  if(typeof d.expire_s==="number") lastExpire=d.expire_s;     // current stale-linger, for the Alias dropdown
   var ban=document.getElementById("banner");
   if(d.alarm&&d.alarm.down){ban.style.display="block";ban.textContent="⚠ "+d.alarm.why;}
   else ban.style.display="none";
@@ -257,6 +266,38 @@ function setFollow(on){ followMe=on;
 }
 followBtn.onclick=function(e){ e.stopPropagation(); setFollow(!followMe); };
 try{ if(localStorage.getItem("mcn_follow")==="1") setFollow(true); }catch(e){}
+// ---- Clear / Done: wipe the destination + route for the WHOLE crew (not a per-screen hide).
+// Shown only while a destination is live (pollDest toggles it). POSTs the server-owned clear, which
+// removes destination.json so a respawn doesn't bring it back; every device's pin + line + turns go. ----
+var clearBtn=document.getElementById("cleardest");
+clearBtn.onclick=function(e){ e.stopPropagation();
+  clearDest(); clearRoute(); clearBtn.style.display="none";          // optimistic local wipe
+  fetch("/destination",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clear:true})}).catch(function(){});
+};
+// ---- MIN: drop the full-screen display to the desktop without Escape. A web page can't minimize the
+// native window, so we ask the WebView2 host (Program.cs handles it). On a phone/browser there is no
+// host -> the button stays hidden. ----
+var minBtn=document.getElementById("min");
+if(window.chrome && window.chrome.webview){
+  minBtn.style.display="";
+  minBtn.onclick=function(e){ e.stopPropagation(); try{ window.chrome.webview.postMessage("minimize"); }catch(_){} };
+}
+// ---- CAMERA: operator on/off for the QR-reader camera (default OFF, so it isn't watching). We flip
+// the server flag; the QR reader opens/closes the camera + its preview. The button reflects the real
+// flag every tick, so the preview's own ✕ (which also turns the flag off) keeps the button in sync. ----
+var camBtn=document.getElementById("camera"), camOn=false;
+function setCamBtn(on){ camOn=!!on; if(camOn) camBtn.classList.add("on"); else camBtn.classList.remove("on"); }
+camBtn.onclick=function(e){ e.stopPropagation();
+  var want=!camOn; setCamBtn(want);                                  // optimistic; the next tick confirms
+  fetch("/camera",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({on:want})}).catch(function(){});
+};
+var lastExpire=7200;   // current stale-linger (s); kept in sync from /units.json for the Alias dropdown
+var EXPIRE_OPTS=[[120,"2 min"],[300,"5 min"],[600,"10 min"],[900,"15 min"],[1800,"30 min"],[3600,"1 hr"],[7200,"2 hr"],[0,"Never"]];
+function expireSelectHtml(){
+  var h='<select id="expiresel">';
+  EXPIRE_OPTS.forEach(function(o){ h+='<option value="'+o[0]+'"'+(o[0]===lastExpire?" selected":"")+'>'+o[1]+'</option>'; });
+  return h+'</select>';
+}
 // ---- Destination (offline directions): poll the Directions Capture companion on THIS box and
 // show ONE destination pin. Fully additive and isolated: if the companion isn't running this
 // silently shows nothing and the map / units / GPS are unaffected. The companion serves the
@@ -274,8 +315,9 @@ function pollDest(){
           iconSize:[26,34],iconAnchor:[13,32]}),zIndexOffset:1000}).addTo(map);
         destMarker.bindTooltip(lab,{permanent:true,direction:"right",className:"ulbl dlbl",offset:[10,-14]});
       }
-    } else { clearDest(); }                      // destination cleared -> remove the pin
-  }).catch(function(){ clearDest(); });          // companion down -> no pin, map unaffected
+      clearBtn.style.display="";                  // a destination is live -> offer Clear/Done
+    } else { clearDest(); clearBtn.style.display="none"; }   // destination cleared -> remove the pin + Clear
+  }).catch(function(){ clearDest(); clearBtn.style.display="none"; });   // companion down -> no pin, map unaffected
 }
 pollDest(); setInterval(pollDest,2000);
 // ---- Route (offline directions): MY POSITION -> destination, computed on the box
@@ -319,14 +361,16 @@ function renderAlias(){
     fetch("/admin/aliases?token="+ATOKEN).then(function(r){return r.json()}).catch(function(){return {aliases:{}};}),
     fetch("/units.json",{cache:"no-store"}).then(function(r){return r.json()}).catch(function(){return {units:[]};})
   ]).then(function(res){
-    var al=(res[0]&&res[0].aliases)||{}, units=(res[1]&&res[1].units)||[], ids={};
-    units.forEach(function(u){ if(u.id!==SELF_ID) ids[u.id]=1; });   // fleet radios only (not MY POSITION)
+    var al=(res[0]&&res[0].aliases)||{}, units=(res[1]&&res[1].units)||[], ids={}, staleSet={};
+    units.forEach(function(u){ if(u.id!==SELF_ID) ids[u.id]=1; if(u.stale) staleSet[u.id]=1; });   // fleet radios only (not MY POSITION)
     Object.keys(al).forEach(function(k){ ids[k]=1; });               // keep names for units not heard right now
     var keys=Object.keys(ids).sort();
     var html='<h4>Name your units</h4>';
+    html+='<div class="row cfgrow"><span class="clbl">Stale icons linger</span>'+expireSelectHtml()+'</div>';
     keys.forEach(function(id){
+      var dz = staleSet[id] ? '<span class="drop" data-id="'+esc(id)+'" title="take this stale unit off the map now">drop</span>' : '';
       html+='<div class="row"><span class="uid">'+esc(id)+'</span>'+
-            '<input data-id="'+esc(id)+'" value="'+esc(al[id]||"")+'" placeholder="crew name" maxlength="64"></div>';
+            '<input data-id="'+esc(id)+'" value="'+esc(al[id]||"")+'" placeholder="crew name" maxlength="64">'+dz+'</div>';
     });
     html+='<div class="row addrow"><input class="newid" placeholder="unit ID" maxlength="24" inputmode="numeric">'+
           '<input class="newname" placeholder="crew name" maxlength="64"></div>';
@@ -334,6 +378,14 @@ function renderAlias(){
           '<div id="amsg">Type any unit ID above to name it before it ever transmits.</div>';
     box.innerHTML=html;
     var s=document.getElementById("asave"); if(s) s.onclick=saveAlias;
+    var sel=document.getElementById("expiresel");
+    if(sel) sel.onchange=function(){ var sec=parseInt(sel.value,10); lastExpire=sec;
+      fetch("/expire",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({seconds:sec})}).catch(function(){}); };
+    Array.prototype.forEach.call(document.querySelectorAll("#amenu .drop"),function(dz){
+      dz.onclick=function(ev){ ev.stopPropagation(); var id=dz.getAttribute("data-id");
+        fetch("/drop",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id})})
+          .then(function(){ tick(); renderAlias(); }).catch(function(){}); };
+    });
   });
 }
 function saveAlias(){

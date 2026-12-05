@@ -61,7 +61,7 @@ import os, sqlite3, struct, zipfile
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.15"
+VERSION = "1.16"   # v4.0: live stale-linger (EXPIRE_S), drop-a-unit-now, and the camera on/off flag
 
 # ---- where we read from / serve to ----
 BRIDGE_HOST = "127.0.0.1"     # the bridge's NMEA feed (same box)
@@ -125,6 +125,29 @@ def _load_destination():
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None
+
+# ---- box settings persisted across respawns: the stale-linger time (EXPIRE_S, set live from the
+#      Alias panel) and the QR-reader camera on/off (default OFF so it isn't watching). One small file;
+#      both the map page and the QR reader read the camera flag, so it has a single home. ----
+SETTINGS_PATH = Path(__file__).with_name("settings.json")
+_camera_on = False            # QR-reader camera: OFF until the operator turns it on
+
+def _save_settings():
+    try:
+        SETTINGS_PATH.write_text(json.dumps({"expire_s": EXPIRE_S, "camera_on": _camera_on}))
+    except OSError:
+        pass
+
+def _load_settings():
+    global EXPIRE_S, _camera_on
+    try:
+        s = json.loads(SETTINGS_PATH.read_text())
+        if isinstance(s, dict):
+            if "expire_s" in s:
+                EXPIRE_S = max(0, int(s["expire_s"]))
+            _camera_on = bool(s.get("camera_on", False))
+    except (OSError, ValueError, TypeError):
+        pass
 
 # ---------- offline maps: served straight off whatever removable drive is plugged in ----------
 # .tpkx is Esri Compact Cache V2 (exactly what mb2tpkx / ArcGIS Earth use) and .mbtiles is SQLite;
@@ -681,6 +704,7 @@ def _units_payload():
     return {"server_time": time.strftime("%H:%M:%S"),
             "alarm": {"down": down, "why": why},
             "speaker": sp, "nac": nac,
+            "expire_s": EXPIRE_S, "camera": _camera_on,
             "count": len(out), "units": out}
 
 def _current_route():
@@ -790,6 +814,8 @@ class _H(BaseHTTPRequestHandler):
         if path == "/route.json":
             r = _current_route()
             return self._json(200, dict(r, ok=True) if r else {"ok": False})
+        if path == "/camera.json":
+            return self._json(200, {"on": _camera_on})   # the QR reader polls this to open/close the camera
         if path == "/units.json":
             body = json.dumps(_units_payload()).encode("utf-8")
             self.send_response(200)
@@ -843,7 +869,54 @@ class _H(BaseHTTPRequestHandler):
             return self._admin(read=False)
         if p == "/destination":
             return self._set_destination()
+        if p == "/expire":
+            return self._set_expire()
+        if p == "/drop":
+            return self._drop_unit()
+        if p == "/camera":
+            return self._set_camera()
         self.send_error(404)
+
+    def _post_json(self):
+        n = int(self.headers.get("Content-Length", 0))
+        if n <= 0 or n > 4096:
+            return {}
+        return json.loads(self.rfile.read(n).decode("utf-8"))
+
+    def _set_expire(self):
+        """Live stale-linger: how long a unit lingers after it goes stale (0 = never). Persisted."""
+        global EXPIRE_S
+        try:
+            sec = max(0, int(self._post_json().get("seconds", EXPIRE_S)))
+            EXPIRE_S = sec
+            _save_settings()
+            print(f"[cfg] stale-linger EXPIRE_S = {sec}s", flush=True)
+            return self._json(200, {"ok": True, "expire_s": sec})
+        except (ValueError, TypeError) as e:
+            return self._json(400, {"ok": False, "error": str(e)})
+
+    def _drop_unit(self):
+        """Pull one unit off the map now (for a currently-stale icon). It returns on its own if the
+        radio transmits again -- which is correct; a stale unit by definition hasn't, so it stays gone."""
+        try:
+            uid = str(self._post_json().get("id", ""))
+            with _lock:
+                had = _units.pop(uid, None) is not None
+            print(f"[cfg] drop unit {uid}: {'removed' if had else 'not present'}", flush=True)
+            return self._json(200, {"ok": True, "dropped": had})
+        except (ValueError, TypeError) as e:
+            return self._json(400, {"ok": False, "error": str(e)})
+
+    def _set_camera(self):
+        """Operator on/off for the QR-reader camera (default OFF). The reader polls /camera.json."""
+        global _camera_on
+        try:
+            _camera_on = bool(self._post_json().get("on", False))
+            _save_settings()
+            print(f"[cfg] camera {'ON' if _camera_on else 'OFF'}", flush=True)
+            return self._json(200, {"ok": True, "on": _camera_on})
+        except (ValueError, TypeError) as e:
+            return self._json(400, {"ok": False, "error": str(e)})
 
     def _set_destination(self):
         try:
@@ -1020,6 +1093,8 @@ if __name__ == "__main__":
             print(f"[route] routing OFF - {_route_engine._err}", flush=True)
     except Exception as _e:
         print(f"[route] routing OFF - {_e}", flush=True)
+    _load_settings()   # restore the stale-linger time + camera on/off across a respawn
+    print(f"[cfg] stale-linger {EXPIRE_S}s (0=never), camera {'ON' if _camera_on else 'OFF'}", flush=True)
     _destination = _load_destination()
     if _destination:
         print(f"[dest] restored destination: {_destination['lat']:.6f}, {_destination['lon']:.6f}", flush=True)
