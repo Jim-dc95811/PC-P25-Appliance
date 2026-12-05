@@ -52,4 +52,10 @@ modulation — 4-level FSK, **4800 symbols/s** (9600 b/s). It is NOT 48 kHz. 48 
 - **X2 —** voice vs destination lines both read gold-ish — make the legend colors distinct.
 
 ---
-*Status: logged, NOT yet corrected. Batch-fix all at once after Jim's review of C1–C3.*
+*Status: CORRECTED 2026-12-05 (Jim: "get those edits in now"). R1–R5 applied to L2 + L3; L1
+left as-is (makes no marker-color claims; its air gap is an honest simplification = C1 kept).
+C2 added (L2 box's-own-display note). C3 reworded ("proven kernel bolted in", not "sealed").
+Marker colors verified against `map.html` L129: GREEN #2ecc71 live fleet · AMBER #f1c40f stale
+· SELF #17c3b2 teal = MY POSITION. Corrected PDFs delivered to Jim's Downloads ("… (corrected)").
+Still open: the `setup_guide.html` opener (wrong cell-phone dispatch) rides with the setup-guide
+rebuild, not this batch.*

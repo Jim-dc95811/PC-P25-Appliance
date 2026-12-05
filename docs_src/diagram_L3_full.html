@@ -16,7 +16,7 @@ text{font-family:-apple-system,"Segoe UI",Arial,sans-serif}
 <h1>Radio sound → P25 Tier-1 GPS → <span class="g">a live offline map</span> — every file, every port</h1>
 <p class="sub">The complete engineering path as it runs in v4.0. The box decodes the fleet's GPS off the air (OP25-lineage C4FM decode), folds in your own GPS, and serves it as the NMEA feed the map reads. Nothing is relayed by a cooperating base.</p>
 
-<svg viewBox="0 0 1240 806" role="img" aria-label="Full technical signal path: radio detector audio to sound card to splitter on 7355, to dsd-fme voice and the traveler_pc decode pipeline (frontend, fsk4_demod, framer, bch_nid, pdu_blocks) producing NMEA on 10110, into units_kml map server on 8080 serving KML and JSON and tpkx tiles and Valhalla routes, out through the router to phones.">
+<svg viewBox="0 0 1240 806" role="img" aria-label="Full technical signal path: radio detector audio to sound card to splitter on 7355, to dsd-fme voice and the traveler_pc decode pipeline (frontend, fsk4_demod, framer, bch_nid, pdu_blocks) producing NMEA on 10110, into units_kml map server on 8080 serving JSON and tpkx tiles and Valhalla routes, out through the router to phones.">
 <defs>
 <marker id="d" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#5a6b7b"/></marker>
 <marker id="db" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#2b6fe0"/></marker>
@@ -26,20 +26,20 @@ text{font-family:-apple-system,"Segoe UI",Arial,sans-serif}
 </defs>
 
 <!-- ===== DISPATCH (online, separate) ===== -->
-<rect x="30" y="34" width="690" height="92" rx="12" fill="#fff7ec" stroke="#e3b23c" stroke-width="1.8" stroke-dasharray="6 4"/>
+<rect x="30" y="34" width="594" height="92" rx="12" fill="#fff7ec" stroke="#e3b23c" stroke-width="1.8" stroke-dasharray="6 4"/>
 <text x="44" y="52" font-size="9.5" font-weight="800" fill="#b5851f" letter-spacing="1">A0 · DISPATCH — online, a different PC (never networked to the box)</text>
 <g font-size="9.5">
 <rect x="46" y="62" width="150" height="50" rx="8" fill="#fff" stroke="#c99a35"/><text x="121" y="82" text-anchor="middle" font-weight="700">Google Maps</text><text x="121" y="100" text-anchor="middle" fill="#7a5f23" font-size="8.5">right-click → copy lat,lon</text>
 <rect x="246" y="62" width="170" height="50" rx="8" fill="#fff" stroke="#c99a35"/><text x="331" y="80" text-anchor="middle" font-weight="700">QR Broadcaster</text><text x="331" y="98" text-anchor="middle" fill="#7a5f23" font-size="8.5" class="mono">qr_svg encoder → 1 QR</text>
 <rect x="466" y="62" width="150" height="50" rx="8" fill="#fff" stroke="#c99a35"/><text x="541" y="80" text-anchor="middle" font-weight="700">Teams</text><text x="541" y="98" text-anchor="middle" fill="#7a5f23" font-size="8.5">screen-shared to crews</text>
-<rect x="636" y="62" width="70" height="50" rx="8" fill="#fff" stroke="#c99a35"/><text x="671" y="84" text-anchor="middle" font-size="18">📱</text><text x="671" y="104" text-anchor="middle" font-size="7.5" fill="#7a5f23">crew screen</text>
+<text x="671" y="52" text-anchor="middle" font-size="7.5" font-weight="800" fill="#7489a0" letter-spacing=".5">CREW · online</text><rect x="636" y="62" width="70" height="50" rx="8" fill="#fff" stroke="#16365c"/><text x="671" y="84" text-anchor="middle" font-size="18">📱</text><text x="671" y="104" text-anchor="middle" font-size="7.5" fill="#5a6b7b">crew's phone</text>
 <path d="M196 87 L244 87" stroke="#c6952a" stroke-width="2" marker-end="url(#do)"/>
 <path d="M416 87 L464 87" stroke="#c6952a" stroke-width="2" marker-end="url(#do)"/>
 <path d="M616 87 L634 87" stroke="#c6952a" stroke-width="2" marker-end="url(#do)"/>
 </g>
 <!-- air gap down to camera -->
-<path d="M671 126 C 671 150, 320 150, 196 196" fill="none" stroke="#c6952a" stroke-width="2.4" stroke-dasharray="2 7" marker-end="url(#do)"/>
-<text x="470" y="150" font-size="9" fill="#9a7a3a" font-style="italic">the QR, as light — the only thing that ever crosses the air gap</text>
+<path d="M666 124 C 320 152, 30 180, 30 400 C 30 470, 40 502, 76 512" fill="none" stroke="#c6952a" stroke-width="2.2" stroke-dasharray="2 7" marker-end="url(#do)"/>
+<text x="362" y="150" text-anchor="middle" font-size="9" fill="#9a7a3a" font-style="italic">the QR, as light — the only thing that ever crosses the air gap → into the box's camera</text>
 
 <!-- ===== THE BOX frame ===== -->
 <rect x="24" y="168" width="1192" height="596" rx="14" fill="#f5f8fb" stroke="#b9c9db" stroke-width="1.4"/>
@@ -49,9 +49,9 @@ text{font-family:-apple-system,"Segoe UI",Arial,sans-serif}
 <!-- A: radio -> card -> splitter -->
 <rect x="40" y="206" width="104" height="58" rx="9" fill="#fff" stroke="#16365c" stroke-width="1.8"/><text x="92" y="230" text-anchor="middle" font-weight="800" font-size="10">📻 RADIO</text><text x="92" y="247" text-anchor="middle" fill="#5a6b7b" font-size="8">P25, off the air</text><text x="92" y="258" text-anchor="middle" fill="#5a6b7b" font-size="8">RX-only</text>
 <path d="M144 235 L172 235" stroke="#5a6b7b" stroke-width="2" marker-end="url(#d)"/><text x="158" y="228" text-anchor="middle" font-size="7.5" fill="#5a6b7b">detector audio</text>
-<rect x="174" y="206" width="110" height="58" rx="9" fill="#fff" stroke="#16365c" stroke-width="1.8"/><text x="229" y="228" text-anchor="middle" font-weight="800" font-size="9.5">USB sound card</text><text x="229" y="244" text-anchor="middle" fill="#5a6b7b" font-size="8">C4FM, voice+GPS</text><text x="229" y="256" text-anchor="middle" fill="#5a6b7b" font-size="8">one feed, 48 kHz</text>
+<rect x="174" y="206" width="110" height="58" rx="9" fill="#fff" stroke="#16365c" stroke-width="1.8"/><text x="229" y="228" text-anchor="middle" font-weight="800" font-size="9.5">USB sound card</text><text x="229" y="244" text-anchor="middle" fill="#5a6b7b" font-size="8">C4FM, voice+GPS</text><text x="229" y="256" text-anchor="middle" fill="#5a6b7b" font-size="8">one feed (detector audio)</text>
 <path d="M284 235 L312 235" stroke="#5a6b7b" stroke-width="2" marker-end="url(#d)"/>
-<rect x="314" y="200" width="150" height="72" rx="9" fill="#fff" stroke="#16365c" stroke-width="2"/><text x="389" y="222" text-anchor="middle" font-weight="800" font-size="10.5">SPLITTER</text><text x="389" y="238" text-anchor="middle" fill="#5a6b7b" font-size="8" class="mono">splitter.py · WASAPI excl.</text><text x="389" y="252" text-anchor="middle" fill="#5a6b7b" font-size="8">owns the card, fans PCM</text><text x="389" y="266" text-anchor="middle" font-weight="800" fill="#2b6fe0" font-size="9" class="mono">tcp 127.0.0.1:7355</text>
+<rect x="314" y="200" width="150" height="72" rx="9" fill="#fff" stroke="#16365c" stroke-width="2"/><text x="389" y="222" text-anchor="middle" font-weight="800" font-size="10.5">SPLITTER</text><text x="389" y="238" text-anchor="middle" fill="#5a6b7b" font-size="8" class="mono">splitter.py · WASAPI excl.</text><text x="389" y="252" text-anchor="middle" fill="#5a6b7b" font-size="8">fans C4FM @ 48 kHz PCM</text><text x="389" y="266" text-anchor="middle" font-weight="800" fill="#2b6fe0" font-size="9" class="mono">tcp 127.0.0.1:7355</text>
 
 <!-- B voice -->
 <rect x="508" y="188" width="166" height="52" rx="9" fill="#fdf7ea" stroke="#c6952a" stroke-width="1.8"/><text x="591" y="208" text-anchor="middle" font-weight="800" fill="#8a6414" font-size="10">🔊 dsd-fme — VOICE</text><text x="591" y="225" text-anchor="middle" fill="#7a5f23" font-size="8">plays the fleet out loud on the box</text><text x="591" y="236" text-anchor="middle" fill="#9a7a3a" font-size="7.5" font-style="italic">reads :7355 · not streamed</text>
@@ -59,7 +59,7 @@ text{font-family:-apple-system,"Segoe UI",Arial,sans-serif}
 
 <!-- B decode group -->
 <rect x="508" y="256" width="690" height="150" rx="10" fill="#fff" stroke="#2b6fe0" stroke-width="1.6"/>
-<text x="520" y="274" font-size="9" font-weight="800" fill="#1d4e9e">B · traveler_pc.py — reads :7355 · OTA P25 Tier-1 GPS decode (OP25 lineage, sealed)</text>
+<text x="520" y="274" font-size="9" font-weight="800" fill="#1d4e9e">B · traveler_pc.py — reads :7355 · OTA P25 Tier-1 GPS decode (OP25 lineage, proven kernel bolted in)</text>
 <path d="M464 250 C 485 262, 490 300, 506 300" fill="none" stroke="#5a6b7b" stroke-width="2" marker-end="url(#d)"/>
 <rect x="520" y="286" width="86" height="86" rx="8" fill="#eef4fb" stroke="#16365c"/><text x="563" y="320" text-anchor="middle" font-size="8.5" font-weight="800">combo_core</text><text x="563" y="334" text-anchor="middle" font-size="7.5" fill="#5a6b7b">band-ratio gate:</text><text x="563" y="345" text-anchor="middle" font-size="7.5" fill="#5a6b7b">capture a key-up</text><text x="563" y="360" text-anchor="middle" font-size="7" fill="#8595a4">half-duplex: GPS</text><text x="563" y="369" text-anchor="middle" font-size="7" fill="#8595a4">OR voice, not both</text>
 <path d="M606 329 L624 329" stroke="#5a6b7b" stroke-width="1.8" marker-end="url(#d)"/>
@@ -89,12 +89,11 @@ text{font-family:-apple-system,"Segoe UI",Arial,sans-serif}
 <rect x="300" y="512" width="560" height="228" rx="12" fill="#eef4fb" stroke="#2b6fe0" stroke-width="2"/>
 <text x="318" y="534" font-size="10.5" font-weight="800" fill="#1d4e9e">G · units_kml.py — MAP SERVER  <tspan class="mono" font-size="10">:8080</tspan></text>
 <g font-size="9" fill="#2a4a6a">
-<text x="320" y="556">• <tspan font-weight="700">StreamParser</tspan> pairs each $GGA (position) + $PP25 (id) → a live unit</text>
-<text x="320" y="576">• <tspan font-weight="700">build_kml</tspan> → NetworkLink <tspan class="mono">units.kml</tspan> for ArcGIS Earth (opens <tspan class="mono">/open.kml</tspan> once, refreshes 3 s)</text>
-<text x="320" y="596">• <tspan class="mono">/units.json</tspan> → the browser map (<tspan class="mono">map.html</tspan>): green fleet · blue LOOKOUT · alarms</text>
-<text x="320" y="616">• <tspan font-weight="700">_Tpkx</tspan> direct byte-seek → <tspan class="mono">/m/&lt;slug&gt;/tiles</tspan>  (every .tpkx/.mbtiles, no default)</text>
-<text x="320" y="636">• <tspan font-weight="700">route_engine</tspan> (Valhalla, offline) → <tspan class="mono">/route.json</tspan>  from LOOKOUT → destination</text>
-<text x="320" y="656">• operator POSTs: <tspan class="mono">/destination /expire /drop /camera /admin/aliases</tspan></text>
+<text x="320" y="558">• <tspan font-weight="700">StreamParser</tspan> pairs each $GGA (position) + $PP25 (id) → a live unit</text>
+<text x="320" y="580">• <tspan class="mono">/units.json</tspan> → the browser map (<tspan class="mono">map.html</tspan>): green live fleet · amber stale · teal LOOKOUT · alarms</text>
+<text x="320" y="602">• <tspan font-weight="700">_Tpkx</tspan> direct byte-seek → <tspan class="mono">/m/&lt;slug&gt;/tiles</tspan>  (every .tpkx/.mbtiles, no default)</text>
+<text x="320" y="624">• <tspan font-weight="700">route_engine</tspan> (Valhalla, offline) → <tspan class="mono">/route.json</tspan>  from LOOKOUT → destination</text>
+<text x="320" y="646">• operator POSTs: <tspan class="mono">/destination /expire /drop /camera /admin/aliases</tspan></text>
 </g>
 <rect x="320" y="674" width="520" height="50" rx="8" fill="#fff" stroke="#9db6d0"/><text x="332" y="693" font-size="8.5" font-weight="800" fill="#16365c">P25Display.exe</text><text x="332" y="706" font-size="8" fill="#5a6b7b">our lean WebView2 host — full-screen map, no browser, no fallback (fail loud)</text><text x="332" y="718" font-size="7.5" fill="#8595a4">a local client of :8080 · the box's own screen</text>
 <path d="M633 490 L600 510" stroke="#2b6fe0" stroke-width="2" marker-end="url(#db)"/><text x="648" y="505" font-size="8" fill="#2b6fe0">feed</text>
@@ -121,5 +120,5 @@ text{font-family:-apple-system,"Segoe UI",Arial,sans-serif}
 <text x="40" y="789" font-size="9" fill="#d7e3f4"><tspan font-weight="800" fill="#fff">PORTS</tspan>  ·  <tspan class="mono" fill="#9fd0ff">:7355</tspan> splitter PCM (dsd-fme + decoder read it)  ·  <tspan class="mono" fill="#9fd0ff">:10110</tspan> NMEA feed  ·  <tspan class="mono" fill="#9fd0ff">:8080</tspan> map server (tiles · units · route)   —   the only thing that ever enters the box is a QR, read as light.</text>
 </svg>
 
-<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter · System overview, layer 3 of 3 (the full signal path) · v4.0 · 2026-12-05 · decode engine is the OP25/P25-GPS-Decode lineage (C4FM off the air), sealed; no cooperating base.</p>
+<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter · System overview, layer 3 of 3 (the full signal path) · v4.0 · 2026-12-05 · decode engine is the OP25/P25-GPS-Decode lineage (C4FM off the air), a proven kernel bolted in; no cooperating base.</p>
 </body></html>
