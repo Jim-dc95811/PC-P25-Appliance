@@ -185,8 +185,11 @@ GPS 18 USB) speaks Garmin's own binary protocol through Garmin's driver, which a
 does **not** have (and the setup script installs Python libraries, not Windows drivers). Plugged
 in while online, Windows Update usually fetches it on its own; if not, install Garmin's official
 **USB Drivers** package once:
-`https://www8.garmin.com/support/download_details.jsp?id=591` (file `USBDrivers_2312.exe`).
-Confirm it appears in Device Manager under **Garmin Devices** — not as a COM port, and not as an
+`https://www8.garmin.com/support/download_details.jsp?id=591` (file `USBDrivers_2312.exe`). That
+2015 installer needs **.NET Framework 3.5**, which a fresh Windows 10 doesn't include — Windows
+offers to fetch it on demand the first time you run the installer, so let it (a Microsoft
+component, and you're already online; one more reason this belongs in the online window).
+Confirm the GPS then appears in Device Manager under **Garmin Devices** — not as a COM port, and not as an
 Unknown device — and that the box's own position actually plots, **before you freeze**. (A plain
 serial-NMEA puck needs no driver; Windows sees it as a COM port.) Don't bundle a vendor's
 installer in the package — it's the owner's to install from the vendor; link to the official
