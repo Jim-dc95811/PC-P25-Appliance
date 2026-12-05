@@ -62,8 +62,14 @@ figcaption{color:#6b7a89;font-size:8.6pt;margin-top:.35em;font-style:italic}
  box-shadow:0 2px 6px #0000001a;font-family:"Segoe UI",Arial,sans-serif}
 .mk .bar{background:linear-gradient(#f4f6f8,#e7ebef);border-bottom:1px solid #cdd5dd;
  padding:.35em .7em;font-size:9pt;color:#3a4756;display:flex;align-items:center;gap:.5em}
-.mk .bar .dots{display:flex;gap:4px}.mk .bar .dots i{width:9px;height:9px;border-radius:50%;display:inline-block}
-.mk .bar .dots .r{background:#ff5f57}.mk .bar .dots .y{background:#febc2e}.mk .bar .dots .g{background:#28c840}
+.mk .bar .ttl{order:1}
+.mk .bar .dots{order:2;margin-left:auto;display:flex;gap:11px;align-items:center}
+.mk .bar .dots i{display:inline-block;color:#7a8794;font-family:"Segoe UI",Arial,sans-serif;font-size:10pt;line-height:1}
+.mk .bar .dots .r::after{content:"\2014"}.mk .bar .dots .y::after{content:"\25A1"}.mk .bar .dots .g::after{content:"\2715"}
+.whatis{border:1.5px solid #cfe0f5;background:#f6faff;border-radius:11px;padding:1em 1.2em 1.1em;margin:.2em 0 1.1em}
+.whatis .eb2{color:#2457a8;font-size:9pt;letter-spacing:.12em;font-weight:800;text-transform:uppercase;margin:0 0 .3em}
+.whatis svg{display:block;max-width:600px;margin:.2em auto .1em}
+.whatline{font-size:11pt;line-height:1.55;margin:.5em 0 0}
 .mk .bar .ttl{font-weight:600}
 .mk .body{background:#fff;padding:.9em 1.1em;font-size:9.4pt;color:#2b3a47}
 .mk .addr{background:#fff;border:1px solid #d6dde4;border-radius:5px;padding:.25em .55em;margin:.1em 0 .7em;
@@ -96,12 +102,57 @@ figcaption{color:#6b7a89;font-size:8.6pt;margin-top:.35em;font-style:italic}
 <p class="sub">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — from the Google&nbsp;Drive download, through the Valhalla routing tiles, to a working offline box you can trust.</p>
 <hr class="rule">
 
+<div class="whatis">
+  <div class="eb2">What this is</div>
+  <svg viewBox="0 0 680 232" role="img" aria-label="A dispatcher's Google Maps click becomes a QR on Teams; the box's camera reads it as light and draws directions on a live crew map fed by a P25 radio, fully offline.">
+    <!-- DISPATCH phone -->
+    <text x="78" y="33" text-anchor="middle" font-family="Segoe UI,Arial" font-size="11" font-weight="800" fill="#c6952a" letter-spacing="1">DISPATCH</text>
+    <rect x="38" y="44" width="80" height="126" rx="12" fill="#fff" stroke="#16365c" stroke-width="2"/>
+    <rect x="48" y="58" width="60" height="76" rx="3" fill="#f3f6f9" stroke="#c9d2db"/>
+    <g fill="#16365c">
+      <rect x="54" y="64" width="15" height="15"/><rect x="57.5" y="67.5" width="8" height="8" fill="#f3f6f9"/>
+      <rect x="87" y="64" width="15" height="15"/><rect x="90.5" y="67.5" width="8" height="8" fill="#f3f6f9"/>
+      <rect x="54" y="96" width="15" height="15"/><rect x="57.5" y="99.5" width="8" height="8" fill="#f3f6f9"/>
+      <rect x="76" y="64" width="4" height="4"/><rect x="76" y="73" width="4" height="4"/><rect x="76" y="86" width="4" height="4"/>
+      <rect x="88" y="88" width="4" height="4"/><rect x="96" y="96" width="4" height="4"/><rect x="80" y="100" width="4" height="4"/>
+      <rect x="88" y="104" width="4" height="4"/><rect x="96" y="86" width="4" height="4"/>
+    </g>
+    <circle cx="78" cy="148" r="5" fill="none" stroke="#9fb0c0" stroke-width="1.5"/>
+    <text x="78" y="188" text-anchor="middle" font-family="Segoe UI,Arial" font-size="10.5" fill="#24323f">on the Teams screen</text>
+    <!-- light gap -->
+    <path d="M122 92 Q 228 56 316 72" fill="none" stroke="#c6952a" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+    <path d="M316 72 l-11 -2 m11 2 l-6 9" fill="none" stroke="#c6952a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M238 52 l8 0 l-5 9 l9 0 l-15 17 l5 -13 l-7 0 z" fill="#e8b23a" stroke="#c6952a" stroke-width="1"/>
+    <text x="220" y="104" text-anchor="middle" font-family="Segoe UI,Arial" font-size="9.5" fill="#6b7a89">the QR, as light</text>
+    <!-- THE BOX -->
+    <text x="446" y="33" text-anchor="middle" font-family="Segoe UI,Arial" font-size="11" font-weight="800" fill="#16365c" letter-spacing="1">THE BOX</text>
+    <rect x="322" y="44" width="248" height="124" rx="14" fill="#fff" stroke="#16365c" stroke-width="2"/>
+    <circle cx="446" cy="55" r="4.5" fill="#16365c"/>
+    <rect x="340" y="66" width="212" height="86" rx="4" fill="#e7eef4" stroke="#c9d2db"/>
+    <g stroke="#cdd8e0" stroke-width="1" fill="none"><path d="M340 98 H552 M340 126 H552 M402 66 V152 M472 66 V152"/></g>
+    <path d="M362 140 C 420 120, 452 96, 520 82" fill="none" stroke="#c6952a" stroke-width="3.5" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <circle cx="412" cy="112" r="6" fill="#39b36a" stroke="#fff" stroke-width="2"/>
+    <circle cx="464" cy="96" r="6" fill="#39b36a" stroke="#fff" stroke-width="2"/>
+    <circle cx="386" cy="130" r="6" fill="#36b7e0" stroke="#fff" stroke-width="2"/>
+    <g transform="translate(520 82)"><path d="M0 2 C -8 2 -11 -5 -6 -11 C -2 -15 4 -15 6 -11 C 11 -5 8 2 0 2 Z" fill="#e8b23a"/><circle cx="0" cy="-7" r="2.6" fill="#16365c"/></g>
+    <text x="446" y="147" text-anchor="middle" font-family="Segoe UI,Arial" font-size="8.5" fill="#5a6b7b">your crew · you · directions</text>
+    <!-- radio + offline -->
+    <line x1="398" y1="168" x2="398" y2="186" stroke="#16365c" stroke-width="1.6"/>
+    <rect x="352" y="186" width="92" height="33" rx="5" fill="#fff" stroke="#16365c" stroke-width="1.6"/>
+    <text x="398" y="207" text-anchor="middle" font-family="Segoe UI,Arial" font-size="10.5" font-weight="700" fill="#16365c">P25 radio</text>
+    <text x="456" y="207" text-anchor="start" font-family="Segoe UI,Arial" font-size="9.5" fill="#6b7a89">&#8594; voices out loud</text>
+    <rect x="486" y="178" width="84" height="22" rx="11" fill="#eef7f0" stroke="#39b36a"/>
+    <text x="528" y="193" text-anchor="middle" font-family="Segoe UI,Arial" font-size="8.5" font-weight="800" fill="#1b7a46" letter-spacing="1">FULLY OFFLINE</text>
+  </svg>
+  <p class="whatline"><b>Plug a radio into this box, and it shows your whole crew on a live map and plays their voices out loud.</b> When dispatch needs you somewhere, they click a spot in Google&nbsp;Maps and a QR code appears on the Teams screen. Hold that QR up to the box's camera, and it draws the directions to that spot — <b>all with no internet, cell, or cloud.</b></p>
+</div>
+
 <p class="lead">This guide takes a <strong>dedicated Windows box</strong> from empty to a working, fully-offline P25 appliance: a live fleet map, your own position, the fleet's voice out loud, and offline turn-by-turn directions — no internet, no cell, no cloud once it's running.</p>
 
 <div class="status">
   <h4>How to use this guide</h4>
   <p><b>Every screen you'll meet is drawn here.</b> When you reach a step, hold your screen up against the picture beside it — same window, same box to tick, same button. If yours doesn't match, you're not there yet. Nothing in here asks you to guess.</p>
-  <p style="margin-top:.5em"><b>If you can find a file in File Explorer and double-click it, you can do this.</b> There is <b>no command line</b> and <b>nothing to type at a prompt</b> — every step is a double-click, a right-click, a tick-box, or dropping a file into a folder. It's written out for the least-experienced user; if you already know Windows, skim the pictures and skip ahead.</p>
+  <p style="margin-top:.5em"><b>If you can find a file in File Explorer and double-click it, you can do this.</b> There is <b>no command line</b>, and <b>almost nothing to type</b> — the only typing in the whole setup is your state's number, once, in Stage&nbsp;4. Every other step is a double-click, a right-click, a tick-box, or dropping a file into a folder. It's written out for the least-experienced user; if you already know Windows, skim the pictures and skip ahead.</p>
   <p style="margin-top:.5em"><b>Do the stages in order, and don't pass a green CHECKPOINT until it's true.</b> The box forgives a lot, but the one connected window in Stage&nbsp;3 is the only time it ever needs the internet — get everything in that window before you unplug.</p>
 </div>
 
@@ -258,7 +309,7 @@ The Start bat's black window reached <b>Starting the map receiver…</b> with no
 <p>In the same Google&nbsp;Drive folder, there's a separate <strong>Build Routing Tiles</strong> folder (it's a standalone tool, not part of the main package). Download it and extract it anywhere handy — <code>C:\P25\Build Routing Tiles</code> keeps everything in one place.</p>
 
 <h3>2 · Run it &amp; pick your state</h3>
-<p>Double-click <strong>Build Routing Tiles.bat</strong>. It lists every state with a number — type your state's number and press Enter:</p>
+<p>Double-click <strong>Build Routing Tiles.bat</strong>. A black window opens with a list of states — <em>that's normal, not an error</em>, and the only thing you do in it is <strong>type your state's number and press Enter</strong>:</p>
 
 <figure class="shot"><img src="setup_img/builder_menu.png" alt="Build Routing Tiles state menu">
 <figcaption>Pick your state by number — here, Florida is 10.</figcaption></figure>
