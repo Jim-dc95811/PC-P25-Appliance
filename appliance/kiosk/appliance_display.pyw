@@ -308,7 +308,19 @@ def main():
     #    boot. Its proven launcher, own minimized console. A reader of :7355 too;
     #    not respawned (voice extra -- the map core is splitter + server + decoder).
     def _delayed_dsd():
-        time.sleep(8)
+        # dsd-fme opens :7355 ONCE at startup and does NOT retry, so a blind delay
+        # loses the race on a slower box (the splitter hadn't bound :7355 yet ->
+        # "ERROR opening socket", dead voice). Wait until the feed is actually
+        # listening before launching it -- exactly what the manual launcher
+        # (Start P25 Voice Receiver.bat) does. Launch anyway after the timeout so a
+        # genuinely-dead splitter still fails loud in dsd's own window.
+        deadline = time.time() + 45
+        while time.time() < deadline and not feed_up():
+            time.sleep(1)
+        if feed_up():
+            log("dsd-fme: splitter feed 127.0.0.1:7355 is up - launching voice decoder.")
+        else:
+            log("dsd-fme: splitter feed :7355 never came up in 45s - launching anyway.")
         launch_console_min("DSD-FME Voice", dsd_dir, "start-dsd-fme.bat")
     threading.Thread(target=_delayed_dsd, daemon=True).start()
 
