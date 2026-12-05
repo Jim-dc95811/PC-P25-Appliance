@@ -99,17 +99,47 @@ the next failure.
 
 ---
 
-## The guaranteed bypass: USB clean install
+## The guaranteed bypass: USB clean install (the proven path)
 
 When both resets fail and the repairs don't take, **stop using the built-in reset.** Make a
-bootable Windows 10 USB and install from it:
+bootable Windows 10 USB and install from it. **Rufus** is the proven tool — it even fetches the
+official Microsoft ISO for you; Microsoft's **Media Creation Tool** is the alternative.
 
-1. On any working PC, download Microsoft's **Media Creation Tool** → create Windows 10 install
-   media on an 8 GB+ USB stick.
-2. Boot the problem box from the USB (boot-menu key, commonly **F9 / F12 / Esc** on HP).
-3. Choose **Install now** → when asked for a key, click **"I don't have a product key"** →
-   pick the **same edition** the box shipped with (Home vs Pro) → delete the old Windows
-   partitions → install.
+**Build the stick (on any working PC):**
+
+1. Get **Rufus** (portable, from rufus.ie) and an **8 GB+ USB stick** — it gets wiped, so move
+   anything off it first. (A 128 GB stick is fine; overkill is harmless.)
+2. Open Rufus → **Device** = your stick. Beside **Boot selection**, click the **▼ → DOWNLOAD**
+   → **Windows 10 → 22H2 → your language → x64 → Download** (pulls the genuine Microsoft ISO),
+   or **SELECT** an ISO you already have.
+3. **Match the partition scheme to the TARGET machine's firmware — the one setting that matters.**
+   On the target box: `Win+R → msinfo32 → "BIOS Mode"`:
+   - **UEFI** (almost every box from ~2013 on) → **Partition scheme GPT**, **Target UEFI (non CSM)**.
+   - **Legacy** (genuinely old) → **Partition scheme MBR**, **Target BIOS (or UEFI-CSM)**.
+   Rufus auto-flips to GPT/UEFI the moment a Win10 ISO loads — correct for modern hardware; only
+   change it for a legacy box. (File system auto-sets to **NTFS** because Windows' `install.wim`
+   is >4 GB — leave it. If a legacy box's boot menu can't see a GPT/UEFI stick, it's a 2-minute
+   re-flash to MBR.)
+4. Click **START**. Two dialogs are normal, not errors:
+   - **"Revoked UEFI bootloader detected" → OK.** This appears on *every* genuine current
+     Microsoft ISO (post-"BlackLotus" revocation) — not malware, the ISO is fine. Its only
+     effect: if the target has **Secure Boot ON**, first boot from the stick may show a
+     **"Security Violation"** screen. Fix in 30 s — temporarily turn **Secure Boot OFF** in the
+     target's BIOS, install, then turn it back on.
+   - **"Windows User Experience" (Customize installation?).** For an appliance, tick
+     **Create a local account** (name it, e.g. `p25`) **and Disable data collection (Skip
+     privacy questions)** → **OK.** This bakes in a clean **local admin** and skips the whole
+     Microsoft-account OOBE push — exactly the no-MS-account / no-PIN box the appliance wants
+     (and it designs out the SMB/sign-in gremlin). Leave the boxes unticked for a stock OOBE.
+5. Wait for the Status bar to read **DONE** (green).
+
+**Install from it:**
+
+6. Boot the problem box from the USB (boot-menu key, commonly **F9**, or **Esc** for the startup
+   menu, on HP).
+7. **Install now** → when asked for a key, click **"I don't have a product key"** → pick the
+   **same edition** the box shipped with (Home vs Pro) → **delete the old Windows partitions** →
+   install.
 
 Why this always works: **USB setup runs its own installation environment**, so it bypasses the
 broken WinRE and the corrupt on-disk store entirely. Bonus for an appliance: you get a
