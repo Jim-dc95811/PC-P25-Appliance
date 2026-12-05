@@ -18,7 +18,7 @@ h1{position:absolute;font-weight:800;line-height:1.08;letter-spacing:-.5px}
 .legend{position:absolute;display:flex;gap:30px;align-items:center;font-size:19px;color:#45586c;font-weight:600}
 .legend .it{display:flex;align-items:center;gap:9px}
 .legend .sw{width:34px;height:5px;border-radius:3px}
-.note{position:absolute;font-size:19px;color:#5f7082;font-weight:500}
+.note{position:absolute;font-size:19px;color:#5f7082;font-weight:500;line-height:1.5}
 .note b{color:#17304f;font-weight:800}
 /* ---- panels ---- */
 .panel{position:absolute;border-radius:28px}
@@ -35,7 +35,7 @@ h1{position:absolute;font-weight:800;line-height:1.08;letter-spacing:-.5px}
 .t-grey{background:#eef1f5}.t-orange{background:#fbe9d7}
 .nm{font-size:23px;font-weight:800;color:#17304f;line-height:1.1}
 .tag{font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;margin-top:2px}
-.tg-blue{color:#2f80ed}.tg-gold{color:#bb8a2c}.tg-orange{color:#e0872f}
+.tg-blue{color:#2f80ed}.tg-gold{color:#bb8a2c}.tg-orange{color:#e0872f}.tg-grey{color:#6b7a89}
 .ds{font-size:16.5px;color:#5f7082;line-height:1.32;margin-top:5px}
 .ds b{color:#17304f}
 .port{font-weight:800;color:#2f6bbf}
@@ -71,7 +71,7 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <div class="it"><span class="sw" style="background:#ef8a3c"></span>destination &middot; by QR</div>
     <div class="it"><span class="sw" style="background:#93a1b0"></span>audio in</div>
   </div>
-  <div class="note" style="left:1640px;top:372px">audio shared on <b>127.0.0.1:7355</b></div>
+  <div class="note" style="left:1420px;top:352px;width:870px;text-align:right">the box is <b>DHCP</b> &middot; router reserves it <b>192.168.8.2</b> by MAC &middot; map on <b>:8080</b><br>audio shared on <b>127.0.0.1:7355</b></div>
 
   <!-- ===================== PANELS ===================== -->
   <div class="panel disp" style="left:150px;top:440px;width:1180px;height:210px"></div>
@@ -141,31 +141,37 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <div class="ds">owns the sound card &middot; serves <span class="port">:7355</span> to every reader</div>
   </div>
   <!-- decoder -->
-  <div class="node" style="left:1250px;top:1092px;width:300px">
+  <div class="node" style="left:1120px;top:1040px;width:300px">
     <div class="hd"><div class="ic t-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div><div><div class="nm">Decoder</div><div class="tag tg-blue">the brain</div></div></div>
     <div class="ds">turns the radio into unit <b>positions</b>; adds your GPS</div>
   </div>
   <!-- directions capture -->
-  <div class="node" style="left:730px;top:1280px;width:300px">
+  <div class="node" style="left:730px;top:1300px;width:300px">
     <div class="hd"><div class="ic t-orange"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e0872f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="12.5" r="3.4"/></svg></div><div><div class="nm">Directions Capture</div><div class="tag tg-orange">the destination</div></div></div>
     <div class="ds">decodes the QR &middot; serves it on <span class="port o">:8090</span></div>
   </div>
   <!-- map server -->
-  <div class="node" style="left:1120px;top:1380px;width:310px">
+  <div class="node" style="left:1120px;top:1320px;width:310px">
     <div class="hd"><div class="ic t-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg></div><div class="nm">Map server</div></div>
     <div class="ds">tiles + live overlay + the pin &middot; <span class="port">:8080</span></div>
   </div>
 
   <!-- Ethernet egress -->
-  <div class="node" style="left:1468px;top:1100px;width:170px">
+  <div class="node" style="left:1490px;top:1040px;width:170px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="10" rx="1.5"/><path d="M8 17v3M12 17v3M16 17v3"/><path d="M9 7V5h6v2"/></svg></div><div class="nm" style="font-size:21px">Ethernet</div></div>
-    <div class="ds">the box's wired out</div>
+    <div class="ds">the box's wired out &middot; <b>DHCP</b></div>
   </div>
 
-  <!-- Router (AP mode) -->
-  <div class="node" style="left:1700px;top:1100px;width:188px">
+  <!-- Router -->
+  <div class="node" style="left:1720px;top:1040px;width:200px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="6" rx="1.5"/><path d="M7 16h.01M11 16h.01"/><path d="M12 13V9M8.5 9.3a4 4 0 0 1 7 0"/></svg></div><div class="nm" style="font-size:21px">Router</div></div>
-    <div class="ds">AP mode &middot; DHCP off</div>
+    <div class="ds">owns the LAN &middot; reserves the box <b>.8.2</b> by MAC</div>
+  </div>
+
+  <!-- Starlink (optional WAN) -->
+  <div class="node" style="left:1715px;top:1312px;width:210px;border-style:dashed;border-color:#b7c3d0;background:#fbfcfe">
+    <div class="hd"><div class="ic t-grey"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6b7a89" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c0-7 5-12 12-12"/><circle cx="6.5" cy="17.5" r="2"/><path d="M12 8l5-5M16 4l1 4 4 1"/></svg></div><div><div class="nm" style="font-size:21px">Starlink</div><div class="tag tg-grey">optional &middot; WAN</div></div></div>
+    <div class="ds">internet for the units &middot; screen-share the map on Teams &mdash; the box stays offline</div>
   </div>
 
   <!-- ===================== RIGHT OUTPUTS ===================== -->
@@ -186,18 +192,19 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
   <!-- ===================== ARROW LABELS ===================== -->
   <div class="alab orange" style="left:548px;top:536px">copy</div>
   <div class="alab orange" style="left:900px;top:536px">share</div>
-  <div class="alab orange sm" style="left:1238px;top:706px">optical<br>air gap</div>
-  <div class="alab grey" style="left:200px;top:862px">detector audio<br>voice + GPS, one feed</div>
-  <div class="alab grey" style="left:460px;top:910px">digitized C4FM<br>48 kHz PCM</div>
-  <div class="alab gold" style="left:1180px;top:968px">DC4FM</div>
-  <div class="alab blue" style="left:1118px;top:1082px">DC4FM</div>
-  <div class="alab green" style="left:452px;top:1216px">your fix &middot; NMEA</div>
-  <div class="alab orange sm" style="left:1035px;top:1332px">pin</div>
-  <div class="alab blue" style="left:1392px;top:1298px">positions</div>
-  <div class="alab grey" style="left:452px;top:1516px">maps</div>
-  <div class="alab blue" style="left:1876px;top:1252px">over Wi-Fi</div>
-  <div class="alab blue sm" style="left:1500px;top:1330px">:8080 map</div>
-  <div class="alab blue sm" style="left:1556px;top:1038px">Ethernet cable</div>
+  <div class="alab orange sm" style="left:1238px;top:744px">optical<br>air gap</div>
+  <div class="alab grey" style="left:214px;top:864px">detector audio<br>voice + GPS, one feed</div>
+  <div class="alab grey" style="left:420px;top:980px">digitized C4FM<br>48 kHz PCM</div>
+  <div class="alab gold" style="left:1150px;top:930px">DC4FM</div>
+  <div class="alab blue" style="left:1030px;top:1086px">DC4FM</div>
+  <div class="alab green" style="left:560px;top:1206px">your fix &middot; NMEA</div>
+  <div class="alab orange sm" style="left:1055px;top:1336px">pin</div>
+  <div class="alab blue" style="left:1288px;top:1232px">positions</div>
+  <div class="alab grey" style="left:640px;top:1500px">maps</div>
+  <div class="alab blue sm" style="left:1446px;top:1244px">:8080 map</div>
+  <div class="alab blue sm" style="left:1628px;top:1006px">Ethernet cable</div>
+  <div class="alab blue" style="left:1934px;top:1228px">over Wi-Fi</div>
+  <div class="alab grey sm" style="left:1836px;top:1224px">WAN</div>
 
   <!-- ===================== FOOT ===================== -->
   <div class="foot" style="left:70px;top:1676px"><b>The box stays fully offline:</b> the only thing that ever crosses from the online world is a QR, read as light &mdash; no internet, no cell, no cloud.</div>
@@ -212,41 +219,50 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
       <marker id="ao" markerWidth="11" markerHeight="11" refX="7.5" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ef8a3c"/></marker>
       <marker id="agy" markerWidth="11" markerHeight="11" refX="7.5" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#93a1b0"/></marker>
     </defs>
-    <!-- dispatch mini-flow -->
-    <path d="M484 558 H560" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
-    <path d="M880 558 H960" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
-    <!-- Teams -> crew phone (shown in the meeting) -->
+
+    <!-- dispatch mini-flow: Google Maps -> QR Broadcaster -> Teams -->
+    <path d="M484 558 H556" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
+    <path d="M880 558 H956" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
+    <!-- Teams -> crew phone -->
     <path d="M1120 602 L1082 668" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
-    <!-- optical air gap: crew phone -> Camera (dashed beam) -->
-    <path d="M1074 764 L1095 786" stroke="#ef8a3c" stroke-width="4" fill="none" stroke-dasharray="3 11" stroke-linecap="round" marker-end="url(#ao)"/>
-    <!-- Radio -> Audio -->
-    <path d="M199 816 V922" stroke="#93a1b0" stroke-width="3.5" fill="none" marker-end="url(#agy)"/>
-    <!-- Audio -> Splitter -->
-    <path d="M328 970 C520 1000 600 1050 726 1065" stroke="#93a1b0" stroke-width="3.5" fill="none" marker-end="url(#agy)"/>
-    <!-- Splitter -> dsd-fme (voice) -->
-    <path d="M1026 1030 C1180 1010 1260 960 1344 945" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
-    <!-- dsd-fme -> Voice on box -->
-    <path d="M1496 882 V828" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+    <!-- optical air gap: crew phone -> Camera -->
+    <path d="M1074 768 L1095 788" stroke="#ef8a3c" stroke-width="4" fill="none" stroke-dasharray="3 11" stroke-linecap="round" marker-end="url(#ao)"/>
+
+    <!-- Radio -> Audio interface -->
+    <path d="M199 847 V918" stroke="#93a1b0" stroke-width="3.5" fill="none" marker-end="url(#agy)"/>
+    <!-- Audio interface -> Splitter -->
+    <path d="M328 985 C520 1012 610 1048 726 1058" stroke="#93a1b0" stroke-width="3.5" fill="none" marker-end="url(#agy)"/>
+
+    <!-- Splitter -> dsd-fme (voice, arcs above the decoder) -->
+    <path d="M1005 1008 C1150 958 1255 946 1344 945" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+    <!-- dsd-fme -> Voice on the box -->
+    <path d="M1496 882 V851" stroke="#c6972f" stroke-width="3.5" fill="none" marker-end="url(#ag)"/>
+
     <!-- Splitter -> Decoder (DC4FM) -->
-    <path d="M1026 1068 C1110 1085 1185 1120 1246 1150" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
-    <!-- GPS -> Decoder (NMEA) -->
-    <path d="M328 1250 C690 1288 990 1210 1246 1178" stroke="#26a65b" stroke-width="3.5" fill="none" marker-end="url(#agr)"/>
-    <!-- Camera -> Directions Capture (down the corridor the decoder vacated) -->
-    <path d="M1097 912 C1125 1045 1135 1190 985 1282" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
-    <!-- Directions Capture -> Map server -->
-    <path d="M1030 1360 C1070 1380 1090 1400 1116 1410" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
-    <!-- Decoder -> Map server (positions) -->
-    <path d="M1340 1252 C1358 1300 1368 1345 1360 1380" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
-    <!-- Offline maps -> Map server (maps) -->
-    <path d="M328 1468 C720 1540 1020 1470 1120 1440" stroke="#93a1b0" stroke-width="3.5" fill="none" marker-end="url(#agy)"/>
+    <path d="M1026 1066 C1062 1078 1090 1094 1116 1102" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- GPS -> Decoder (NMEA), clean low lane into the decoder's bottom-left -->
+    <path d="M328 1240 C680 1262 980 1210 1156 1170" stroke="#26a65b" stroke-width="3.5" fill="none" marker-end="url(#agr)"/>
+    <!-- Camera -> Directions Capture (down the corridor between Splitter and Decoder) -->
+    <path d="M1097 897 C1092 1070 1082 1240 952 1300" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
+
+    <!-- Directions Capture -> Map server (pin) -->
+    <path d="M1030 1368 C1062 1370 1090 1371 1116 1372" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
+    <!-- Decoder -> Map server (positions, straight down) -->
+    <path d="M1270 1167 V1316" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- Offline maps -> Map server (maps, along the bottom) -->
+    <path d="M328 1490 C720 1545 1000 1505 1176 1448" stroke="#93a1b0" stroke-width="3.5" fill="none" marker-end="url(#agy)"/>
+
     <!-- Map server -> Ethernet -->
-    <path d="M1360 1380 C1408 1288 1452 1214 1500 1170" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <path d="M1430 1346 C1460 1258 1482 1192 1508 1150" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
     <!-- Ethernet -> Router (cable) -->
-    <path d="M1638 1144 H1694" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
-    <!-- Router -> devices (Wi-Fi fan-out) -->
-    <path d="M1888 1120 C1935 1012 1950 908 1976 876" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
-    <path d="M1890 1144 C1920 1142 1950 1140 1976 1138" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
-    <path d="M1888 1168 C1935 1278 1950 1382 1976 1410" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <path d="M1660 1092 H1716" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <!-- Starlink -> Router (WAN, dashed) -->
+    <path d="M1820 1308 V1151" stroke="#93a1b0" stroke-width="3.5" fill="none" stroke-dasharray="4 9" stroke-linecap="round" marker-end="url(#agy)"/>
+
+    <!-- Router -> devices (Wi-Fi fan-out, from the router's right edge) -->
+    <path d="M1920 1078 C1948 1000 1958 908 1976 870" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <path d="M1922 1092 C1945 1105 1958 1120 1976 1132" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
+    <path d="M1920 1106 C1948 1226 1958 1352 1976 1404" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
   </svg>
 
 </div>
