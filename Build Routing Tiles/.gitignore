@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+routing_tiles_build_log.txt
+valhalla_data/
