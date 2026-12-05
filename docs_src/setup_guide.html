@@ -81,12 +81,12 @@ table.tr td:first-child{font-weight:700;color:#16365c;white-space:nowrap;width:3
 <ol>
   <li>Open the <strong>project's Google Drive download folder</strong> (the download link on the project page).</li>
   <li>At the top of the folder, click <strong>Download</strong>. Google zips the whole folder and saves it to your <code>Downloads</code>.</li>
-  <li><strong>Extract it to exactly <code>C:\P25</code>.</strong> Right-click the <code>.zip</code> → <em>Extract All</em>, clear the destination box and type <code>C:\P25</code>, then click <em>Extract</em>. When it finishes, the one obvious <strong>Start</strong> bat must sit directly at <code>C:\P25\Start Claude McNally P25 Receiver.bat</code>, with the <code>System Files</code>, <code>Appliance Autostart</code>, <code>P25 Voice Receiver</code>, <code>QR Directions</code>, <code>Maps</code>, and <code>Troubleshooting</code> folders and the PDFs right beside it. (If Extract tucked everything one folder deeper, move that inner folder's contents up so they sit directly in <code>C:\P25</code>.)</li>
+  <li><strong>Extract it to exactly <code>C:\P25</code>.</strong> Right-click the <code>.zip</code> and choose <em>Extract All</em>. In the box that asks where to put the files, type <code>C:\P25</code> and click <em>Extract</em>. If Windows tucks everything into a subfolder, move those files up one level so the Start bat sits directly in <code>C:\P25</code>.</li>
 </ol>
 
 <div class="why"><b>Why <code>C:\P25</code>, and why not the zip:</b> never run anything straight out of the <code>.zip</code>, and never from a network share (<code>\\server\...</code>) — Windows can't set a working folder there and the bats fail. <strong>Every step in this guide names files by their real path under <code>C:\P25</code></strong>, so when a step says to run <code>C:\P25\Maps</code> or the Start bat, that's exactly where it is. Use this path and you never have to guess.</div>
 
-<div class="verify"><b>Verify:</b> open <code>C:\P25</code> and see <code>Start Claude McNally P25 Receiver.bat</code> sitting right there, with the subfolders beside it. Keep the folder together — nothing gets "sprinkled" out of it.</div>
+<div class="verify"><b>Verify:</b> open <code>C:\P25</code>. You should see <code>Start Claude McNally P25 Receiver.bat</code> sitting right there, with the <code>System Files</code>, <code>Appliance Autostart</code>, <code>P25 Voice Receiver</code>, <code>QR Directions</code>, <code>Maps</code> and <code>Troubleshooting</code> folders — and the PDFs — beside it. Keep the folder together; nothing gets "sprinkled" out of it.</div>
 </section>
 
 <!-- ===================== STAGE 2 ===================== -->
