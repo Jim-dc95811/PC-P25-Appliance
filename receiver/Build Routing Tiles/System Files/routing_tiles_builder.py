@@ -24,10 +24,13 @@ import sys, os, json, time, shutil, traceback, urllib.request
 from pathlib import Path
 from datetime import datetime
 
-STAGE = Path(r"C:\valhalla_data")            # the final home the appliance reads
-BUILD = Path(r"C:\valhalla_data.building")   # temp build dir (same drive -> instant finalize)
-OSM_DIR = BUILD / "_osm"                      # the downloaded .pbf lives here, deleted after
 HERE = Path(__file__).resolve().parent
+STAGE = Path(r"C:\valhalla_data")            # the final home the appliance reads
+# Build in a NORMAL folder beside the tool (exactly like the proven 12/3 build),
+# then move the finished folder to C:\valhalla_data. A dotted folder at the drive
+# root (valhalla_data.building) crashes valhalla's path handling -- do not use one.
+BUILD = HERE.parent / "valhalla_data"        # e.g. ...\Build Routing Tiles\valhalla_data
+OSM_DIR = BUILD / "_osm"                      # the downloaded .pbf lives here, deleted after the build
 LOG = HERE.parent / "routing_tiles_build_log.txt"
 
 GEOFABRIK = "https://download.geofabrik.de/north-america/us/{slug}-latest.osm.pbf"
@@ -179,6 +182,8 @@ def download(url, dest):
                     sys.stdout.write(f"\r   downloading... {done/1e6:6.0f} MB")
                 sys.stdout.flush()
     print()
+    if total and done < total:
+        raise IOError(f"download incomplete: got {done} of {total} bytes (connection dropped)")
     say(f"   downloaded {done/1e6:.0f} MB in {(time.time()-t0)/60:.1f} min")
 
 def test_route(actor, cap):
