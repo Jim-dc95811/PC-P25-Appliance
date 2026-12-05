@@ -105,7 +105,7 @@ A resuming Claude read the compaction summary, *felt* oriented, skipped actually
 - **Every version folder carries an `Appliance Autostart` subfolder** (`Install autostart.bat` + `install_autostart.ps1` + `stand_up_ap.ps1` + `appliance_display.pyw`) so the box can be re-pointed to that version without hunting for the installer. Carry it into every new `vX.Y`.
 - The visible/running version is the tell for which build is live; it must **always equal the folder name**. This rule exists because the box kept saying one version on the outside and another the moment it ran.
 
-Current live version: **v4.0** — `C:\Current Master Folder\Claude McNally P25 Receiver v4.0` — **BUILDING (2026-12-05): a six-item field-UX pass** (see the Current-state block below). Last **PROVEN** build: **v3.29** (2026-12-05 — the routing/self-check hardening; full on-box pass). v4.0 is a clone of proven v3.29 + the UX edits; build it from the v4.0 folder's bytes, then Jim proves it on the box before it's called proven. (v3.28 — the full offline-directions Dispatch System — is proven and now history; v3.28/v3.29 both re-archive once v4.0 settles.)
+Current live version: **v4.0** — `C:\Current Master Folder\Claude McNally P25 Receiver v4.0` — **PROVEN ON THE BOX 2026-12-05** (Jim: "4.0 is rock solid, all changes took, no errors no fouls no strikes"). A six-item field-UX pass on proven v3.29 (see the Current-state block below). v3.28 + v3.29 → Archive (Jim's move). Public download (Drive / README) advances to v4.0.
 
 ### How to cut a new version — the exact mechanical steps (what actually works over the bridge)
 
@@ -197,7 +197,7 @@ JOURNAL.md           dated build history (reference)
 
 ## Current state — the NOW  *(keep this short; move dated detail to JOURNAL.md)*
 
-**2026-12-05 — v4.0 BUILDING: a six-item field-UX pass on proven v3.29 (Jim's "leaping to 4.0").** Clone of proven v3.29 + six operator-facing edits. NONE proven on the box yet — this is the build; Jim tests, then it's proven. The six (all from Jim's live use):
+**2026-12-05 — v4.0 PROVEN ON THE BOX: a six-item field-UX pass on proven v3.29 (Jim: "rock solid, all changes took, no errors no fouls no strikes").** Clone of proven v3.29 + six operator-facing edits, all proven on the box. (One fix found in testing: MIN + Clear were hidden with a CSS `#id{display:none}` rule and "shown" with `style.display=""`, which just reverts to the CSS `none` — fixed to an explicit `display:inline-block`. Same session → still v4.0.) The six (all from Jim's live use):
   1. **Clear route / Done** button (map top bar, blue cluster, context — only while a route is live) → `POST /destination {"clear":true}` (backend handler already exists) wipes pin + gold line + turns for the whole crew and deletes `destination.json`. The existing panel **✕** stays a per-screen *hide* (hides the turn list, keeps the line); Clear is the shared wipe.
   2. **MIN** button (top bar) → drop to desktop without Escape. It posts `minimize` to the WebView2 host — and `Program.cs` **already handles that exact message** (it's how Escape minimizes), so **NO Program.cs change and NO exe rebuild**: the button reuses the existing host handler. Shown only on the box's own display (`window.chrome.webview` present); hidden on phones/browsers.
   3. **Stale-linger dropdown** (under the **Alias** panel) — how long a unit's icon lingers after it goes stale: **2 min → Never** (maps to `units_kml.py` `EXPIRE_S`, `0`=never), set live + persisted, read each sweep.
