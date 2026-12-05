@@ -279,7 +279,7 @@ clearBtn.onclick=function(e){ e.stopPropagation();
 // host -> the button stays hidden. ----
 var minBtn=document.getElementById("min");
 if(window.chrome && window.chrome.webview){
-  minBtn.style.display="";
+  minBtn.style.display="inline-block";   // explicit value: overrides the #min{display:none} base rule
   minBtn.onclick=function(e){ e.stopPropagation(); try{ window.chrome.webview.postMessage("minimize"); }catch(_){} };
 }
 // ---- CAMERA: operator on/off for the QR-reader camera (default OFF, so it isn't watching). We flip
@@ -315,7 +315,7 @@ function pollDest(){
           iconSize:[26,34],iconAnchor:[13,32]}),zIndexOffset:1000}).addTo(map);
         destMarker.bindTooltip(lab,{permanent:true,direction:"right",className:"ulbl dlbl",offset:[10,-14]});
       }
-      clearBtn.style.display="";                  // a destination is live -> offer Clear/Done
+      clearBtn.style.display="inline-block";       // a destination is live -> offer Clear/Done (explicit: beats #cleardest{display:none})
     } else { clearDest(); clearBtn.style.display="none"; }   // destination cleared -> remove the pin + Clear
   }).catch(function(){ clearDest(); clearBtn.style.display="none"; });   // companion down -> no pin, map unaffected
 }
