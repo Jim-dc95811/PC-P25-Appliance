@@ -1,0 +1,235 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>PC P25 Appliance - Setup Guide</title>
+<style>
+@page{size:Letter;margin:0.7in 0.8in}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#24323f;
+ font-size:10.7pt;line-height:1.5;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.eyebrow{display:inline-block;border:1.5px solid #c6952a;color:#c6952a;font-weight:800;
+ font-size:8.5pt;letter-spacing:.14em;padding:.4em 1em;border-radius:20px;margin:0 0 1.1em;text-transform:uppercase}
+h1{font-size:30pt;font-weight:800;color:#16365c;margin:.05em 0 .18em;line-height:1.06}
+h1 .g{color:#2b6fe0}
+.sub{color:#5a6b7b;font-size:12pt;margin:0 0 .4em}
+.rule{border:0;border-top:4px solid #2b6fe0;width:120px;margin:.5em 0 1.1em}
+h2{font-size:16pt;font-weight:800;color:#16365c;margin:0 0 .25em;line-height:1.12}
+h2 .n{color:#2b6fe0}
+h3{font-size:11.5pt;color:#16365c;margin:1em 0 .2em}
+p,li{margin:.4em 0}
+strong{color:#16365c;font-weight:700}
+em{color:#33475b}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef1f4;color:#294058;
+ padding:.08em .34em;border-radius:3px;font-size:.86em;white-space:nowrap}
+ul,ol{padding-left:1.25em;margin:.35em 0}
+li{margin:.3em 0}
+.stage{break-before:page}
+.stagehd{display:flex;align-items:baseline;gap:.7em;border-bottom:2px solid #e1e6ea;padding-bottom:.4em;margin-bottom:.7em}
+.step{background:#2b6fe0;color:#fff;font-weight:800;font-size:9pt;border-radius:20px;padding:.3em .95em;white-space:nowrap}
+.status{background:#16365c;color:#eaf1fb;border-radius:10px;padding:.9em 1.2em;margin:1.1em 0}
+.status h4{color:#fff;font-size:9pt;letter-spacing:.12em;font-weight:800;margin:0 0 .5em;text-transform:uppercase}
+.status p{margin:.3em 0;font-size:10.2pt;color:#d7e3f4}
+.status b{color:#fff}
+.why{border-left:4px solid #c6952a;background:#fdf8ee;padding:.5em .9em;margin:.55em 0;border-radius:0 5px 5px 0;font-size:9.6pt}
+.why b{color:#9a6b1a}
+.cmd{background:#0e1f33;color:#d7e6f5;border-radius:7px;padding:.7em .95em;margin:.5em 0;
+ font-family:ui-monospace,Consolas,monospace;font-size:9.4pt;white-space:pre-wrap;line-height:1.45}
+.cmd .c{color:#7fd1a6}
+.verify{background:#e4f4ea;border:1px solid #bfe3cc;border-radius:8px;padding:.6em .95em;margin:.6em 0;font-size:9.8pt}
+.verify b{color:#1b7a46}
+.critical{border:2.5px solid #c6952a;background:#fffaf0;border-radius:11px;padding:1em 1.2em;margin:1em 0}
+.critical .lbl{display:inline-block;background:#c6952a;color:#fff;font-weight:800;font-size:8.5pt;
+ letter-spacing:.1em;padding:.25em .8em;border-radius:14px;text-transform:uppercase;margin-bottom:.5em}
+.critical .path{font-family:ui-monospace,Consolas,monospace;font-size:15pt;font-weight:700;color:#16365c;
+ background:#fff;border:1.5px dashed #c6952a;border-radius:6px;padding:.4em .7em;display:inline-block;margin:.3em 0}
+.tree{background:#f4f6f8;border:1px solid #dfe5ea;border-radius:7px;padding:.7em .95em;margin:.5em 0;
+ font-family:ui-monospace,Consolas,monospace;font-size:9.3pt;line-height:1.5;color:#33475b;white-space:pre}
+.foot{color:#8595a4;font-size:8.3pt;border-top:1px solid #e1e6ea;padding-top:.6em;margin-top:1.4em}
+.lead{font-size:10.8pt}
+.pill2{display:inline-block;background:#eef3fb;color:#2457a8;border:1px solid #cfe0f5;border-radius:14px;
+ font-size:8.6pt;font-weight:700;padding:.18em .7em;margin:.15em .2em 0 0}
+table.tr{border-collapse:collapse;width:100%;margin:.5em 0;font-size:9.6pt}
+table.tr td{border:1px solid #dfe5ea;padding:.4em .6em;vertical-align:top}
+table.tr td:first-child{font-weight:700;color:#16365c;white-space:nowrap;width:34%}
+</style></head><body>
+
+<!-- ===================== COVER ===================== -->
+<span class="eyebrow">Appliance Setup · start to finish</span>
+<h1>Setting Up the <span class="g">PC P25 Appliance</span></h1>
+<p class="sub">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — from the download, through the Valhalla routing tiles, to a working offline box.</p>
+<hr class="rule">
+
+<p class="lead">This is the one guide that takes a <strong>dedicated Windows box</strong> from empty to a working, fully-offline P25 appliance: a live fleet map, your own position, voice, and offline turn-by-turn directions — with no internet, no cell, no cloud once it's running.</p>
+
+<div class="status">
+  <h4>The whole idea in one breath</h4>
+  <p><b>One connected window, then offline forever.</b> Everything that needs the internet — Python, the libraries, the map engine, and the routing tiles — gets installed <b>once</b>, while the box is briefly online. Then you prove it works, disconnect it, and it never touches a network again.</p>
+  <p style="margin-top:.5em"><b>Do the stages in order.</b> Each one ends with a verify step — don't move on until you see it pass. The Valhalla folder in Stage 5 has an <b>exact name and an exact location</b>; get that one wrong and directions silently fail.</p>
+</div>
+
+<h3>What you need</h3>
+<ul>
+  <li>A <strong>dedicated Windows 10/11 box</strong> (a rugged tablet or an old laptop given a second life) — nothing else installed on it.</li>
+  <li>A <strong>USB sound card</strong> on the radio's detector audio, a <strong>USB GPS</strong> (Garmin or a serial-NMEA puck), and your <strong>offline maps</strong> (<code>.tpkx</code> files) on a thumb drive.</li>
+  <li>A brief <strong>internet connection</strong> for the one-time installs, and a <strong>travel router</strong> for the field LAN.</li>
+</ul>
+<p class="pill2">Repurposing an old laptop first? Do that with the companion guide — "Repurposing Windows 10 devices for PC P25 Appliance Use" — then come back here.</p>
+
+<!-- ===================== STAGE 1 ===================== -->
+<section class="stage">
+<div class="stagehd"><span class="step">Stage 1</span><h2>Get the software from Google Drive</h2></div>
+
+<p>Everything ships as one folder on Google Drive. You download the <em>whole folder</em> at once.</p>
+<ol>
+  <li>Open the <strong>project's Google Drive download folder</strong> (the download link on the project page).</li>
+  <li>At the top of the folder, click <strong>Download</strong>. Google zips the whole folder and saves it to your <code>Downloads</code>.</li>
+  <li><strong>Extract it.</strong> Right-click the <code>.zip</code> → <em>Extract All</em>. You now have the package folder with its <code>System Files</code>, <code>Appliance Autostart</code>, <code>P25 Voice Receiver</code>, <code>QR Directions</code>, <code>Maps</code>, and <code>Troubleshooting</code> folders, plus one obvious <strong>Start</strong> bat and the PDFs.</li>
+</ol>
+
+<div class="why"><b>Why extract first:</b> never run anything straight out of the <code>.zip</code>, and never from a network share path (<code>\\server\...</code>) — Windows can't set a working folder there and the bat fails. Copy the extracted folder to a <strong>local</strong> drive (for example <code>C:\P25</code>) and work from there.</div>
+
+<div class="verify"><b>Verify:</b> you can open the extracted folder and see one obvious <code>Start ... .bat</code> at the top, with everything else tucked in subfolders. Keep the folder together — nothing gets "sprinkled" out of it.</div>
+</section>
+
+<!-- ===================== STAGE 2 ===================== -->
+<section class="stage">
+<div class="stagehd"><span class="step">Stage 2</span><h2>Prepare the machine</h2></div>
+
+<p>The appliance wants a clean, single-purpose Windows with a plain <strong>local administrator</strong> account — no Microsoft account, no PIN. That sidesteps the sign-in and sharing gremlins and makes the box truly yours.</p>
+<ul>
+  <li>On a fresh Windows setup, at the network screen choose <strong>"I don't have internet" → "Continue with limited setup"</strong>. The first account you create is automatically the administrator.</li>
+  <li>If the box already has Windows, just confirm you're signed in as a local admin.</li>
+</ul>
+
+<div class="why"><b>Why local admin, offline:</b> the install steps need admin rights, and a cloud account adds a PIN/online dependency a field box shouldn't have. A local admin created offline is the clean baseline.</div>
+
+<div class="verify"><b>Verify:</b> you reach the Windows desktop, and <em>Settings → Accounts</em> shows your account as <strong>Administrator</strong>, signed in locally.</div>
+</section>
+
+<!-- ===================== STAGE 3 ===================== -->
+<section class="stage">
+<div class="stagehd"><span class="step">Stage 3</span><h2>The online-once installs</h2></div>
+
+<p><strong>Connect the box to the internet now</strong> — this is the one window where it needs it. Do every install in this stage before you disconnect.</p>
+
+<h3>1 · Python</h3>
+<p>Install <strong>Python 3</strong> from <code>python.org</code>. On the first screen, <strong>tick "Add python.exe to PATH"</strong> — this is the step people miss.</p>
+
+<h3>2 · The receiver's libraries</h3>
+<p>Double-click the package's <strong>Start</strong> bat <em>once</em>. It installs the Python libraries the receiver needs (numpy, scipy, pyserial, sounddevice, and the directions libraries) and then starts up. Let it finish the install.</p>
+
+<h3>3 · The map display runtime</h3>
+<p>Install the <strong>Microsoft Edge WebView2 Runtime (Evergreen)</strong>. The full-screen map display won't start without it, and a fresh Windows 10 often doesn't have it.</p>
+
+<h3>4 · The GPS driver <span style="font-weight:400;color:#5a6b7b;font-size:.9em">(Garmin only)</span></h3>
+<p>If your "you are here" GPS is a <strong>Garmin USB</strong>, install the <strong>Garmin USB Driver</strong>. It needs <strong>.NET Framework 3.5</strong> — Windows offers to fetch that automatically the first time; let it. A plain serial-NMEA puck needs <em>no</em> driver.</p>
+
+<div class="why"><b>Why it bites if skipped:</b> no PATH → the bats can't find Python. No WebView2 → the map comes up blank with no error. No Garmin driver → your own position never plots. All four are internet-only, so they must happen <em>now</em>.</div>
+
+<div class="verify"><b>Verify:</b> open a Command Prompt and run <code>python --version</code> (prints a 3.12+ version). The Start bat finished without a red error. WebView2 shows under <em>Installed apps</em>.</div>
+</section>
+
+<!-- ===================== STAGE 4 ===================== -->
+<section class="stage">
+<div class="stagehd"><span class="step">Stage 4</span><h2>Build the Valhalla routing tiles</h2></div>
+
+<p>Offline turn-by-turn directions ride on <strong>Valhalla</strong> — an offline routing engine that reads a pre-built map of your state's roads. You build that map <strong>once</strong>, here, while still online, then carry it onto the box.</p>
+
+<h3>1 · Download your state's road data</h3>
+<p>Get the OpenStreetMap extract for your area from <strong>Geofabrik</strong>. For Florida:</p>
+<div class="cmd">https://download.geofabrik.de/north-america/us/<span class="c">florida-latest.osm.pbf</span></div>
+<p>Save that <code>.osm.pbf</code> file into your <code>Downloads</code> folder. It's large (Florida is ~650 MB) — this is the one big download.</p>
+
+<h3>2 · Run the Valhalla build tool</h3>
+<p>Double-click <strong>"Test Valhalla routing.bat"</strong> (the Valhalla build tool). It does the whole job on its own:</p>
+<ul>
+  <li>installs <code>pyvalhalla</code> once (the only internet it needs),</li>
+  <li>finds the <code>.osm.pbf</code> in your Downloads,</li>
+  <li>writes <code>valhalla.json</code> and <strong>builds the routing tiles</strong> into a <code>valhalla_data</code> folder, and</li>
+  <li>runs one real test route to prove it worked.</li>
+</ul>
+<p>The tile build is the long step — <strong>a few minutes</strong> (Florida built in ~2.5 min, 360 tile files). Let the window run; don't close it.</p>
+
+<div class="verify"><b>Verify:</b> the window ends with <code>SUCCESS — Valhalla built tiles and routed on them, fully offline</code>, and prints a real route with turn-by-turn directions. You now have a <code>valhalla_data</code> folder containing <code>valhalla.json</code>, a <code>valhalla_tiles</code> folder, and a 0-byte <code>valhalla_tiles.tar</code>.</div>
+</section>
+
+<!-- ===================== STAGE 5 ===================== -->
+<section class="stage">
+<div class="stagehd"><span class="step">Stage 5</span><h2>Stage the routing folder — exact name, exact place</h2></div>
+
+<p class="lead">This is the one step the box is unforgiving about. The appliance looks for the routing tiles in <strong>one specific folder at one specific path.</strong> If the name or location is off by anything, directions just silently don't work — everything else still runs, so it's easy to miss.</p>
+
+<div class="critical">
+  <span class="lbl">Put it here — exactly</span>
+  <p>Take the <code>valhalla_data</code> folder from Stage 4 and place it at the <strong>root of the C: drive</strong>, named exactly:</p>
+  <div class="path">C:\valhalla_data</div>
+  <p style="margin:.5em 0 0">Not in a subfolder. Not renamed. Not <code>C:\Users\...\valhalla_data</code>. The folder's name stays <strong>valhalla_data</strong>, sitting directly on <strong>C:\</strong>.</p>
+</div>
+
+<p>When you're done, the box must show this exact tree:</p>
+<div class="tree">C:\valhalla_data\
+   valhalla.json
+   valhalla_tiles\        (the built road map - many files)
+   valhalla_tiles.tar     (0 bytes - leave it there)</div>
+
+<div class="why"><b>Why the 0-byte <code>.tar</code> stays:</b> the engine checks for <em>both</em> the tiles folder and that tar file before it will load — the empty placeholder satisfies the check. Delete it and routing won't start. Leave it alone.</div>
+
+<p>To move it onto a different box, just copy the whole <code>valhalla_data</code> folder by USB — the tiles are portable, and the appliance re-points itself to wherever <code>valhalla.json</code> sits. Build once, copy to every box's <code>C:\valhalla_data</code>.</p>
+
+<div class="verify"><b>Verify:</b> open <code>C:\valhalla_data</code> in File Explorer and confirm the three items above are there, with that exact spelling.</div>
+</section>
+
+<!-- ===================== STAGE 6 ===================== -->
+<section class="stage">
+<div class="stagehd"><span class="step">Stage 6</span><h2>Install the appliance and your maps</h2></div>
+
+<h3>1 · Copy your offline maps in</h3>
+<p>Put your imagery files (<code>.tpkx</code> or <code>.mbtiles</code>) into the package's <strong>Maps</strong> folder. These are the map you'll actually see.</p>
+
+<h3>2 · Make it boot into service</h3>
+<p>Open the <strong>Appliance Autostart</strong> folder and run <strong>"Install autostart.bat"</strong> (it asks for admin — say yes). It registers the box to come up on its own at power-on: the receiver, the map server, voice, and the full-screen map, with no clicks.</p>
+<ul>
+  <li>When it asks, point it at the package's <strong>Start</strong> bat — it uses that only to find the program files.</li>
+  <li>Set the box to <strong>auto-login</strong> so power-on goes straight to the map.</li>
+</ul>
+
+<h3>3 · Put it on the LAN</h3>
+<p>Plug the box into your <strong>travel router</strong> by Ethernet. On the router, give the box a <strong>DHCP reservation</strong> so it always gets the same address (we use <code>192.168.8.2</code>). Phones and tablets then open the map at <code>http://192.168.8.2:8080/</code> — or just scan the box's QR card.</p>
+
+<div class="verify"><b>Verify:</b> the installer ends with its "done" message and the two logon tasks are registered. (The full working test is the next stage.)</div>
+</section>
+
+<!-- ===================== STAGE 7 ===================== -->
+<section class="stage">
+<div class="stagehd"><span class="step">Stage 7</span><h2>Prove it — the real test</h2></div>
+
+<p>Don't trust "the service is running." Watch each piece actually work:</p>
+<table class="tr">
+  <tr><td>The map draws</td><td>Reboot the box. It comes up full-screen into your imagery — not a blank or error page.</td></tr>
+  <tr><td>You are here</td><td>Your own position (the teal MY POSITION marker) plots on the map.</td></tr>
+  <tr><td>The fleet</td><td>Key up a radio in the field — the unit appears on the map, and you hear it on the box.</td></tr>
+  <tr><td>Directions</td><td>Scan a dispatch QR with the box's camera — a pin drops and the route + turn-by-turn draws to it. <em>(This is the Stage 4–5 payoff; if the pin drops but no route draws, re-check <code>C:\valhalla_data</code>.)</em></td></tr>
+  <tr><td>A phone</td><td>A phone on the router's Wi-Fi opens the same live map.</td></tr>
+</table>
+
+<div class="verify"><b>Verify:</b> all five pass. If directions are the only thing that fails, it's almost always Stage 5 — the folder name or path. Everything else working while routing is silent is the signature of a mis-staged <code>C:\valhalla_data</code>.</div>
+</section>
+
+<!-- ===================== STAGE 8 ===================== -->
+<section class="stage">
+<div class="stagehd"><span class="step">Stage 8</span><h2>Freeze it offline</h2></div>
+
+<p>Now that everything's installed and proven, make it a time capsule.</p>
+<ul>
+  <li><strong>Disconnect the box from the internet.</strong> It never needs it again — all the installs and the routing tiles are already on it.</li>
+  <li>On the router, add a firewall rule that blocks the box's reserved address (<code>192.168.8.2</code>) from the <strong>WAN</strong>. It still serves the map to every device on the LAN, but it can't reach out and nothing can reach in. Other units can still use the router's internet; the box stays sealed.</li>
+  <li>Because it's offline, it needs no Windows updates — the air gap <em>is</em> the freeze. Update it deliberately and locally only if you ever choose to (connect → patch → one reboot → confirm → disconnect).</li>
+</ul>
+
+<div class="status">
+  <h4>That's the whole box</h4>
+  <p><b>Downloaded, installed, routed, and sealed.</b> From here on, the only thing that ever crosses into the box is a QR code read as light — no internet, no cell, no cloud. Power it on and it comes up working, every time.</p>
+</div>
+
+<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter · Appliance Setup Guide · v4.0 · 2026-12-05 · Free · Offline · Receive-only</p>
+</section>
+
+</body></html>
