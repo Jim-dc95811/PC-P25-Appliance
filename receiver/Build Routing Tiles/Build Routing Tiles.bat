@@ -19,9 +19,7 @@ if errorlevel 1 (
   echo Python 3 was not found.
   echo Install Python 3.12 or newer from python.org, tick "Add python.exe to PATH"
   echo on the first screen, then run this again.
-  echo.
-  pause
-  popd & endlocal & exit /b 1
+  goto :hold
 )
 
 echo Checking for pyvalhalla...
@@ -33,5 +31,11 @@ if errorlevel 1 (
 
 %PYEXE% "%~dp0System Files\routing_tiles_builder.py" %*
 
+:hold
+echo.
+echo ---------------------------------------------------------------
+echo  Finished. This window stays open so you can read the result above.
+echo ---------------------------------------------------------------
+pause
 popd
 endlocal

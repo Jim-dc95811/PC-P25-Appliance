@@ -89,15 +89,16 @@ STATES = [
 ]
 
 _loglines = []
-def say(msg=""):
-    print(msg, flush=True)
-    _loglines.append(msg)
-
 def flush_log():
     try:
         LOG.write_text("\n".join(_loglines), encoding="utf-8")
     except Exception:
         pass
+
+def say(msg=""):
+    print(msg, flush=True)
+    _loglines.append(msg)
+    flush_log()          # write a breadcrumb on every line, so a crash still leaves a trail
 
 # ----------------------------------------------------------------------------- proven kernel (reused)
 def decode_polyline(encoded, precision=6):
@@ -364,8 +365,5 @@ if __name__ == "__main__":
         say(traceback.format_exc())
     flush_log()
     say("\n(A copy of this log is at: " + str(LOG) + ")")
-    try:
-        input("\nPress Enter to close...")
-    except Exception:
-        pass
+    # the .bat holds the window open now, so we don't prompt here.
     sys.exit(code)
