@@ -1,8 +1,8 @@
 """
 Routing Tiles Builder  --  for the PC P25 Appliance.
 
-Pick your state from a list; this tool downloads that state's road data,
-builds the offline Valhalla routing tiles, and installs them at
+Pick your state; this downloads that state's road data, builds the offline
+Valhalla routing tiles, and installs them at
 
     C:\\valhalla_data
 
@@ -10,21 +10,20 @@ ready for the appliance. One run, no manual folder work -- it creates the
 folder with the exact name in the exact place, so the directions feature just
 works.
 
-The Valhalla build + route steps are the PROVEN kernel from the routing test,
-reused unchanged (same get_config dance, same valhalla_build_tiles call, same
-route check). Everything new here is plumbing: a state menu, the download, and
-staging the result at C:\\valhalla_data.
+Driven entirely by the .bat: the batch prints the menu (--list), reads your
+number with set /p, and hands it back here as --state N. This program does NOT
+read from the keyboard itself (console input from a double-clicked window is
+unreliable); the batch owns the typing and the window. Pure arguments here.
 
-Python 3.12+ (the .bat checks). pyvalhalla is installed by the .bat. The only
-internet needed is the one-time pyvalhalla install plus the state road-data
-download. Nothing is sent anywhere; the radio and the box are never touched.
+The Valhalla build + route steps are the PROVEN kernel from the routing test,
+reused unchanged. Python 3.12+. pyvalhalla is installed by the .bat. The only
+internet needed is the one-time pyvalhalla install plus the road-data download.
 """
 
 import sys, os, json, time, shutil, traceback, urllib.request
 from pathlib import Path
 from datetime import datetime
 
-# ----------------------------------------------------------------------------- where things go
 STAGE = Path(r"C:\valhalla_data")            # the final home the appliance reads
 BUILD = Path(r"C:\valhalla_data.building")   # temp build dir (same drive -> instant finalize)
 OSM_DIR = BUILD / "_osm"                      # the downloaded .pbf lives here, deleted after
@@ -98,7 +97,7 @@ def flush_log():
 def say(msg=""):
     print(msg, flush=True)
     _loglines.append(msg)
-    flush_log()          # write a breadcrumb on every line, so a crash still leaves a trail
+    flush_log()          # breadcrumb on every line, so an early exit still leaves a trail
 
 # ----------------------------------------------------------------------------- proven kernel (reused)
 def decode_polyline(encoded, precision=6):
@@ -136,13 +135,12 @@ def make_config(get_config, tiles_dir, tar_path):
     cfg["mjolnir"]["tile_extract"] = ""
     return cfg
 
-# ----------------------------------------------------------------------------- plumbing
-def choose_state():
-    say("")
-    say("Pick the state your crews work in. The routing tiles will cover that")
-    say("whole state. (Need two states? Run this once per state later.)")
-    say("")
-    # three columns, numbered
+# ----------------------------------------------------------------------------- helpers
+def print_menu():
+    print("")
+    print("Pick the state your crews work in. The routing tiles cover that whole")
+    print("state. (Need two states? Run this once per state.)")
+    print("")
     n = len(STATES)
     rows = (n + 2) // 3
     for r in range(rows):
@@ -152,15 +150,7 @@ def choose_state():
             if idx < n:
                 line += f"  {idx+1:>2}. {STATES[idx][0]:<22}"
         print(line.rstrip())
-    say("")
-    while True:
-        try:
-            raw = input("Type your state's number, then Enter:  ").strip()
-        except EOFError:
-            return None
-        if raw.isdigit() and 1 <= int(raw) <= n:
-            return STATES[int(raw) - 1]
-        print("  Please type one of the numbers above (1 to %d)." % n)
+    print("")
 
 def free_gb(path):
     try:
@@ -184,20 +174,16 @@ def download(url, dest):
                 done += len(chunk)
                 if total:
                     pct = done * 100 // total
-                    mb = done / 1e6
-                    tot = total / 1e6
-                    sys.stdout.write(f"\r   downloading... {pct:3d}%   {mb:6.0f} / {tot:.0f} MB")
+                    sys.stdout.write(f"\r   downloading... {pct:3d}%   {done/1e6:6.0f} / {total/1e6:.0f} MB")
                 else:
                     sys.stdout.write(f"\r   downloading... {done/1e6:6.0f} MB")
                 sys.stdout.flush()
-    dt = time.time() - t0
     print()
-    say(f"   downloaded {done/1e6:.0f} MB in {dt/60:.1f} min")
+    say(f"   downloaded {done/1e6:.0f} MB in {(time.time()-t0)/60:.1f} min")
 
 def test_route(actor, cap):
-    """Best-effort proof: route from the state capital to a nearby point. If the
-    offsets miss a road, that's fine -- the tiles are still built; we just skip
-    the printed route."""
+    """Best-effort proof: route from the capital to a nearby point. If the offsets
+    miss a road, fine -- tiles are still built; we just skip the printed route."""
     lat, lon = cap
     for dlat, dlon in [(0.10, 0.10), (-0.10, 0.10), (0.10, -0.10), (0.06, 0.0), (0.0, 0.08)]:
         try:
@@ -212,8 +198,8 @@ def test_route(actor, cap):
             summ = trip.get("summary", {})
             if legs and summ.get("length"):
                 pts = decode_polyline(legs[0].get("shape", ""), 6) if legs[0].get("shape") else []
-                mans = legs[0].get("maneuvers", [])
-                return (summ.get("length"), summ.get("time", 0) / 60.0, len(pts), len(mans))
+                return (summ.get("length"), summ.get("time", 0) / 60.0, len(pts),
+                        len(legs[0].get("maneuvers", [])))
         except Exception:
             continue
     return None
@@ -221,18 +207,15 @@ def test_route(actor, cap):
 def finalize():
     """Move the freshly built tiles into C:\\valhalla_data, replacing any old one."""
     if STAGE.exists():
-        say("")
-        say(f"NOTE: {STAGE} already exists and will be replaced with the new tiles.")
+        say(f"\nReplacing the existing {STAGE} with the new tiles ...")
         try:
-            ans = input("Type Y to replace it (anything else cancels):  ").strip().lower()
-        except EOFError:
-            ans = "y"
-        if ans != "y":
-            say("Cancelled. Your new tiles are still here: " + str(BUILD))
+            shutil.rmtree(STAGE)
+        except Exception as e:
+            say("STOP: couldn't remove the old " + str(STAGE) + "  (" + str(e) + ").")
+            say("Delete that folder yourself in File Explorer, then run this again.")
+            say("(Your new tiles are safe here for now: " + str(BUILD) + ")")
             return False
-        shutil.rmtree(STAGE)
     os.rename(str(BUILD), str(STAGE))
-    # repoint valhalla.json at its new home (cosmetic; the appliance re-points anyway)
     cfgp = STAGE / "valhalla.json"
     try:
         cfg = json.loads(cfgp.read_text(encoding="utf-8"))
@@ -242,18 +225,28 @@ def finalize():
         pass
     return True
 
-# ----------------------------------------------------------------------------- main
-def main():
+def arg_value(flag):
+    a = sys.argv[1:]
+    if flag in a:
+        i = a.index(flag)
+        if i + 1 < len(a):
+            return a[i + 1]
+    return None
+
+# ----------------------------------------------------------------------------- build (non-interactive)
+def build_state(name, slug, cap):
+    url = GEOFABRIK.format(slug=slug)
     say("=" * 66)
     say("ROUTING TILES BUILDER  ·  PC P25 Appliance")
-    say("Builds offline driving-directions tiles and installs them at")
-    say("   " + str(STAGE))
     say("=" * 66)
-    say("Python: " + sys.version.split()[0] + "   (" + sys.executable + ")")
-    if sys.version_info < (3, 12):
-        say("\nSTOP: this needs Python 3.12 or newer. Install it from python.org")
-        say("(tick 'Add python.exe to PATH'), then run this again.")
-        return 1
+    say(f"State:        {name}")
+    say(f"Road data:    {url}")
+    say(f"Installs to:  {STAGE}")
+    fg = free_gb("C:\\")
+    if fg is not None:
+        say(f"Free on C:    {fg:.1f} GB" + ("   (a big state wants several GB -- watch it)" if fg < 8 else ""))
+    say("-" * 66)
+
     try:
         from valhalla import Actor, get_config
     except Exception:
@@ -263,60 +256,33 @@ def main():
         return 1
     say("pyvalhalla: ready")
 
-    state = choose_state()
-    if not state:
-        say("\nNo state chosen -- nothing to do.")
-        return 1
-    name, slug, cap = state
-    url = GEOFABRIK.format(slug=slug)
-
-    say("")
-    say("-" * 66)
-    say(f"State:        {name}")
-    say(f"Road data:    {url}")
-    say(f"Installs to:  {STAGE}")
-    say("-" * 66)
-    fg = free_gb("C:\\")
-    if fg is not None:
-        say(f"Free space on C:  {fg:.1f} GB" + ("   (watch it -- a big state wants several GB)" if fg < 8 else ""))
-    try:
-        go = input("\nType Y to build (anything else cancels):  ").strip().lower()
-    except EOFError:
-        go = "y"
-    if go != "y":
-        say("Cancelled.")
-        return 1
-
-    # fresh build dir
     if BUILD.exists():
         shutil.rmtree(BUILD, ignore_errors=True)
     try:
         OSM_DIR.mkdir(parents=True, exist_ok=True)
     except PermissionError:
-        say("\nSTOP: couldn't create " + str(BUILD) + " .")
+        say("\nSTOP: couldn't create " + str(BUILD) + ".")
         say("Right-click the bat and choose 'Run as administrator', then try again.")
         return 1
 
-    # 1 - download the state's road data
     pbf = OSM_DIR / f"{slug}-latest.osm.pbf"
     say("\n[1/3] Getting the road data for " + name + " ...")
     try:
         download(url, pbf)
     except Exception as e:
         say("\nSTOP: the download failed (" + str(e) + ").")
-        say("Check the internet connection and try again. (Source: " + url + ")")
+        say("Check the internet connection and try again.  Source: " + url)
         return 1
 
-    # 2 - build the tiles (proven kernel)
     tiles_dir = BUILD / "valhalla_tiles"
     tar_path = BUILD / "valhalla_tiles.tar"
     cfg_path = BUILD / "valhalla.json"
     say("\n[2/3] Building the routing tiles. This is the long step -- a few")
-    say("      minutes, and a few GB on disk. Let it run; don't close the window.\n")
+    say("      minutes and a few GB. Let it run; don't close the window.\n")
     config = make_config(get_config, tiles_dir, tar_path)
     cfg_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
-    t0 = time.time()
     import subprocess
+    t0 = time.time()
     r = subprocess.run([sys.executable, "-m", "valhalla", "valhalla_build_tiles",
                         "-c", str(cfg_path), str(pbf)], cwd=str(BUILD))
     build_min = (time.time() - t0) / 60.0
@@ -325,25 +291,19 @@ def main():
         return 1
     ntiles = sum(len(f) for _, _, f in os.walk(tiles_dir))
     say(f"\n   tiles built in {build_min:.1f} min  ·  {ntiles} tile files")
+    shutil.rmtree(OSM_DIR, ignore_errors=True)   # drop the big .pbf
 
-    # drop the big .pbf now that the tiles exist
-    shutil.rmtree(OSM_DIR, ignore_errors=True)
-
-    # quick proof it routes
     say("\n[3/3] Checking the tiles can route ...")
     try:
-        actor = Actor(config)
-        res = test_route(actor, cap)
+        res = test_route(Actor(config), cap)
         if res:
             mi, mn, pts, steps = res
-            say(f"   routed a test trip near {name.split(' (')[0]}'s capital: "
-                f"{mi} mi, {mn:.0f} min, {steps} turns, {pts}-point line.")
+            say(f"   routed a test trip near the capital: {mi} mi, {mn:.0f} min, {steps} turns.")
         else:
             say("   engine loaded and tiles are present (test route skipped -- fine).")
     except Exception:
         say("   engine check skipped; the tiles built OK.")
 
-    # install at C:\valhalla_data
     if not finalize():
         return 1
 
@@ -351,9 +311,34 @@ def main():
     say("=" * 66)
     say("SUCCESS")
     say(f"  {name} routing tiles are installed at:  {STAGE}")
-    say("  The appliance will find them there automatically -- directions are ready.")
+    say("  The appliance finds them there automatically -- directions are ready.")
     say("=" * 66)
     return 0
+
+# ----------------------------------------------------------------------------- entry
+def main():
+    # --list : just print the menu (the .bat shows it, then reads the number)
+    if "--list" in sys.argv[1:]:
+        print_menu()
+        return 0
+
+    if sys.version_info < (3, 12):
+        say("STOP: this needs Python 3.12 or newer. Install it from python.org")
+        say("(tick 'Add python.exe to PATH'), then run this again.")
+        return 1
+
+    raw = arg_value("--state")
+    if raw is None:
+        say("No state was passed. Run 'Build Routing Tiles.bat' and pick from the list.")
+        return 1
+    raw = raw.strip()
+    if not (raw.isdigit() and 1 <= int(raw) <= len(STATES)):
+        say(f"'{raw}' isn't a valid state number (1 to {len(STATES)}).")
+        say("Run 'Build Routing Tiles.bat' again and type one of the listed numbers.")
+        return 1
+
+    name, slug, cap = STATES[int(raw) - 1]
+    return build_state(name, slug, cap)
 
 
 if __name__ == "__main__":
@@ -364,6 +349,4 @@ if __name__ == "__main__":
         say("\nUNEXPECTED ERROR -- full details:")
         say(traceback.format_exc())
     flush_log()
-    say("\n(A copy of this log is at: " + str(LOG) + ")")
-    # the .bat holds the window open now, so we don't prompt here.
     sys.exit(code)

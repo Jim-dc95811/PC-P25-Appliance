@@ -4,8 +4,10 @@ rem  Routing Tiles Builder  --  PC P25 Appliance
 rem  Pick your state; this downloads the road data, builds the offline Valhalla
 rem  routing tiles, and installs them at C:\valhalla_data for the appliance.
 rem  Needs the internet once (to install pyvalhalla and download the road data).
+rem  The BATCH reads your choice (set /p) and holds the window (pause); the
+rem  Python program just does the work -- it never reads the keyboard itself.
 rem ============================================================================
-setlocal
+setlocal enabledelayedexpansion
 pushd "%~dp0"
 
 set "PYEXE=py -3"
@@ -29,7 +31,20 @@ if errorlevel 1 (
   %PYEXE% -m pip install pyvalhalla
 )
 
-%PYEXE% "%~dp0System Files\routing_tiles_builder.py" %*
+rem --- show the state menu (printed by the Python program) ---
+%PYEXE% "%~dp0System Files\routing_tiles_builder.py" --list
+
+rem --- read the choice here in the batch (reliable on a double-click) ---
+set "NUM="
+set /p "NUM=Type your state's number, then press Enter:  "
+if not defined NUM (
+  echo.
+  echo No number entered -- nothing to do.
+  goto :hold
+)
+
+rem --- hand the number to the Python program to do the build ---
+%PYEXE% "%~dp0System Files\routing_tiles_builder.py" --state !NUM!
 
 :hold
 echo.
