@@ -1,0 +1,123 @@
+<!doctype html><html><head><meta charset="utf-8"><title>PC P25 - Medium</title>
+<style>
+@page{size:Letter landscape;margin:0.4in}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Arial,sans-serif;color:#16365c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.eyebrow{display:inline-block;border:1.4px solid #c6952a;color:#c6952a;font-weight:800;font-size:8pt;letter-spacing:.14em;padding:.3em .9em;border-radius:20px;text-transform:uppercase}
+h1{font-size:20pt;font-weight:800;margin:.16em 0 .05em}
+h1 .g{color:#2b6fe0}
+.sub{color:#5a6b7b;font-size:10.5pt;margin-bottom:.1em}
+svg{display:block;width:100%;height:auto;margin-top:3px}
+.foot{color:#8595a4;font-size:7.6pt;border-top:1px solid #e1e6ea;padding-top:.4em;margin-top:.3em}
+</style></head><body>
+<span class="eyebrow">PC P25 Appliance · how it works · 2 of 3 · the components</span>
+<h1>The signal, split once — <span class="g">voice out loud, positions on the map</span></h1>
+<p class="sub">One sound card feeds everything. The radio's audio carries both voice and GPS; the box decodes the GPS itself, off the air, and serves a live map to every device.</p>
+
+<svg viewBox="0 0 1200 620" role="img" aria-label="Radio to sound card to splitter on port 7355, feeding dsd-fme for voice and the decoder for positions; GPS gives MY POSITION; a QR gives the destination; the map server on 8080 serves tiles, units and route through a router to phones.">
+<defs>
+<marker id="g" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#5a6b7b"/></marker>
+<marker id="bl" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#2b6fe0"/></marker>
+<marker id="tn" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#b5851f"/></marker>
+<marker id="gr" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#2e9e5b"/></marker>
+<marker id="go" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#c6952a"/></marker>
+</defs>
+
+<!-- legend -->
+<g font-size="10.5" font-weight="700">
+<line x1="40" y1="30" x2="66" y2="30" stroke="#2b6fe0" stroke-width="3"/><text x="72" y="34" fill="#2b6fe0">map &amp; positions</text>
+<line x1="210" y1="30" x2="236" y2="30" stroke="#b5851f" stroke-width="3"/><text x="242" y="34" fill="#b5851f">voice</text>
+<line x1="320" y1="30" x2="346" y2="30" stroke="#2e9e5b" stroke-width="3"/><text x="352" y="34" fill="#2e9e5b">your own GPS</text>
+<line x1="470" y1="30" x2="496" y2="30" stroke="#c6952a" stroke-width="3" stroke-dasharray="2 6"/><text x="502" y="34" fill="#c6952a">destination · by QR</text>
+<line x1="660" y1="30" x2="686" y2="30" stroke="#5a6b7b" stroke-width="3"/><text x="692" y="34" fill="#5a6b7b">audio</text>
+</g>
+
+<!-- THE BOX frame -->
+<rect x="250" y="70" width="700" height="500" rx="16" fill="#f3f7fb" stroke="#b9c9db" stroke-width="1.5"/>
+<text x="268" y="92" font-size="11" font-weight="800" fill="#7489a0" letter-spacing="1">THE BOX · ONE OFFLINE PC</text>
+
+<!-- RADIO -->
+<rect x="40" y="150" width="150" height="80" rx="11" fill="#fff" stroke="#16365c" stroke-width="2"/>
+<text x="115" y="184" text-anchor="middle" font-size="13" font-weight="800">📻 RADIO</text>
+<text x="115" y="206" text-anchor="middle" font-size="10.5" fill="#5a6b7b">P25 fleet, off the air</text>
+<!-- SOUND CARD -->
+<rect x="40" y="265" width="150" height="72" rx="11" fill="#fff" stroke="#16365c" stroke-width="2"/>
+<text x="115" y="296" text-anchor="middle" font-size="12.5" font-weight="800">USB SOUND CARD</text>
+<text x="115" y="316" text-anchor="middle" font-size="10" fill="#5a6b7b">detector audio =</text>
+<text x="115" y="330" text-anchor="middle" font-size="10" fill="#5a6b7b">voice + GPS, one feed</text>
+<path d="M115 230 L115 263" stroke="#5a6b7b" stroke-width="2.5" marker-end="url(#g)"/>
+
+<!-- SPLITTER -->
+<rect x="285" y="255" width="180" height="92" rx="11" fill="#fff" stroke="#16365c" stroke-width="2.3"/>
+<text x="375" y="286" text-anchor="middle" font-size="13.5" font-weight="800">SPLITTER</text>
+<text x="375" y="307" text-anchor="middle" font-size="10.5" fill="#5a6b7b">owns the sound card,</text>
+<text x="375" y="322" text-anchor="middle" font-size="10.5" fill="#5a6b7b">serves the audio to all</text>
+<text x="375" y="340" text-anchor="middle" font-size="10.5" font-weight="800" fill="#2b6fe0">:7355</text>
+<path d="M190 301 L283 301" stroke="#5a6b7b" stroke-width="2.5" marker-end="url(#g)"/>
+
+<!-- VOICE -->
+<rect x="540" y="130" width="190" height="86" rx="11" fill="#fdf7ea" stroke="#c6952a" stroke-width="2"/>
+<text x="635" y="160" text-anchor="middle" font-size="13" font-weight="800" fill="#8a6414">🔊 VOICE  (dsd-fme)</text>
+<text x="635" y="182" text-anchor="middle" font-size="10.5" fill="#7a5f23">plays the fleet out loud</text>
+<text x="635" y="199" text-anchor="middle" font-size="10.5" fill="#7a5f23">ON the box (not streamed)</text>
+<path d="M465 285 C 500 250, 505 195, 538 180" fill="none" stroke="#b5851f" stroke-width="2.5" marker-end="url(#tn)"/>
+
+<!-- DECODER -->
+<rect x="540" y="255" width="200" height="92" rx="11" fill="#fff" stroke="#16365c" stroke-width="2.3"/>
+<text x="640" y="284" text-anchor="middle" font-size="13.5" font-weight="800">DECODER <tspan font-size="10" fill="#8595a4">the brain</tspan></text>
+<text x="640" y="306" text-anchor="middle" font-size="10.5" fill="#5a6b7b">turns the radio audio into</text>
+<text x="640" y="321" text-anchor="middle" font-size="10.5" fill="#5a6b7b">unit positions (off the air)</text>
+<text x="640" y="340" text-anchor="middle" font-size="10.5" fill="#5a6b7b">+ folds in your GPS</text>
+<path d="M465 301 L538 301" stroke="#b5851f" stroke-width="2.5" marker-end="url(#tn)"/>
+
+<!-- GPS -->
+<rect x="40" y="400" width="150" height="74" rx="11" fill="#fff" stroke="#2e9e5b" stroke-width="2"/>
+<text x="115" y="430" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1b7a46">📍 GPS PUCK</text>
+<text x="115" y="452" text-anchor="middle" font-size="10.5" fill="#2e7d4f">your own position</text>
+<path d="M190 437 C 360 437, 440 360, 538 332" fill="none" stroke="#2e9e5b" stroke-width="2.5" marker-end="url(#gr)"/>
+<text x="330" y="420" font-size="10" fill="#2e9e5b" font-style="italic">MY POSITION</text>
+
+<!-- CAMERA / QR -->
+<rect x="40" y="40" width="150" height="86" rx="11" fill="#fff" stroke="#16365c" stroke-width="2"/>
+<text x="115" y="70" text-anchor="middle" font-size="12.5" font-weight="800">📷 CAMERA</text>
+<text x="115" y="92" text-anchor="middle" font-size="10" fill="#5a6b7b">reads the dispatch QR</text>
+<text x="115" y="108" text-anchor="middle" font-size="10" fill="#9a7a3a" font-style="italic">(from Teams, as light)</text>
+<!-- QR REILER -> destination -->
+<rect x="285" y="420" width="180" height="78" rx="11" fill="#fff" stroke="#16365c" stroke-width="2"/>
+<text x="375" y="450" text-anchor="middle" font-size="12.5" font-weight="800">QR READER</text>
+<text x="375" y="471" text-anchor="middle" font-size="10.5" fill="#5a6b7b">decodes the QR →</text>
+<text x="375" y="487" text-anchor="middle" font-size="10.5" fill="#5a6b7b">the destination</text>
+<path d="M115 126 C 115 300, 150 430, 283 452" fill="none" stroke="#c6952a" stroke-width="2.5" stroke-dasharray="2 7" marker-end="url(#go)"/>
+
+<!-- OFFLINE MAPS -->
+<rect x="40" y="498" width="150" height="62" rx="11" fill="#fff" stroke="#16365c" stroke-width="2"/>
+<text x="115" y="526" text-anchor="middle" font-size="12" font-weight="800">🗺 OFFLINE MAPS</text>
+<text x="115" y="546" text-anchor="middle" font-size="10" fill="#5a6b7b">your .tpkx files</text>
+
+<!-- MAP SERVER -->
+<rect x="540" y="400" width="360" height="110" rx="12" fill="#eef4fb" stroke="#2b6fe0" stroke-width="2.3"/>
+<text x="720" y="432" text-anchor="middle" font-size="14" font-weight="800" fill="#1d4e9e">MAP SERVER <tspan font-size="11" fill="#2b6fe0">:8080</tspan></text>
+<text x="720" y="456" text-anchor="middle" font-size="11" fill="#2a4a6a">offline tiles + the live units + the route to the destination</text>
+<text x="720" y="476" text-anchor="middle" font-size="11" fill="#2a4a6a">serves it as a web map (browsers) AND as KML (ArcGIS Earth)</text>
+<text x="720" y="496" text-anchor="middle" font-size="10.5" fill="#5a6b7b">green = fleet · blue = you · gold = destination + turn-by-turn</text>
+<path d="M640 347 L690 398" stroke="#2b6fe0" stroke-width="2.5" marker-end="url(#bl)"/><text x="648" y="378" font-size="9.5" fill="#2b6fe0">positions</text>
+<path d="M465 459 L538 455" stroke="#c6952a" stroke-width="2.5" marker-end="url(#go)"/>
+<path d="M190 529 C 340 520, 430 490, 538 475" fill="none" stroke="#5a6b7b" stroke-width="2.3" marker-end="url(#g)"/><text x="300" y="512" font-size="9.5" fill="#5a6b7b">maps</text>
+
+<!-- ROUTER + screens -->
+<rect x="975" y="150" width="180" height="78" rx="11" fill="#fff" stroke="#16365c" stroke-width="2"/>
+<text x="1065" y="180" text-anchor="middle" font-size="12.5" font-weight="800">ROUTER</text>
+<text x="1065" y="201" text-anchor="middle" font-size="10" fill="#5a6b7b">owns the LAN · the box</text>
+<text x="1065" y="216" text-anchor="middle" font-size="10" fill="#5a6b7b">is offline (DHCP)</text>
+<rect x="975" y="300" width="180" height="150" rx="11" fill="#eef4fb" stroke="#16365c" stroke-width="2"/>
+<text x="1065" y="332" text-anchor="middle" font-size="22">📱 💻</text>
+<text x="1065" y="364" text-anchor="middle" font-size="12.5" font-weight="800">PHONE · TABLET · LAPTOP</text>
+<text x="1065" y="388" text-anchor="middle" font-size="10.5" fill="#5a6b7b">the live map + pin,</text>
+<text x="1065" y="405" text-anchor="middle" font-size="10.5" fill="#5a6b7b">over Wi-Fi</text>
+<text x="1065" y="430" text-anchor="middle" font-size="9.5" fill="#8595a4" font-style="italic">nothing installed to view</text>
+<path d="M900 440 C 945 430, 960 300, 1010 230" fill="none" stroke="#2b6fe0" stroke-width="2.5" marker-end="url(#bl)"/>
+<path d="M1065 228 L1065 298" stroke="#2b6fe0" stroke-width="2.5" marker-end="url(#bl)"/><text x="1075" y="268" font-size="9.5" fill="#2b6fe0">Wi-Fi</text>
+</svg>
+
+<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter · System overview, layer 2 of 3 (the components) · v4.0 · 2026-12-05 · the box never leaves offline; a QR is the only thing that crosses in.</p>
+</body></html>

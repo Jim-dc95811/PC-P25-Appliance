@@ -1,0 +1,125 @@
+<!doctype html><html><head><meta charset="utf-8"><title>PC P25 - Full</title>
+<style>
+@page{size:Letter landscape;margin:0.3in}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Arial,sans-serif;color:#16365c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.eyebrow{display:inline-block;border:1.4px solid #c6952a;color:#c6952a;font-weight:800;font-size:7.6pt;letter-spacing:.14em;padding:.28em .85em;border-radius:20px;text-transform:uppercase}
+h1{font-size:16.5pt;font-weight:800;margin:.1em 0 .02em}
+h1 .g{color:#2b6fe0}
+.sub{color:#5a6b7b;font-size:9pt;margin-bottom:.03em;line-height:1.3}
+svg{display:block;max-width:100%;max-height:6.55in;width:auto;height:auto;margin:2px auto 0}
+text{font-family:-apple-system,"Segoe UI",Arial,sans-serif}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.foot{color:#8595a4;font-size:7.2pt;border-top:1px solid #e1e6ea;padding-top:.35em;margin-top:.2em}
+</style></head><body>
+<span class="eyebrow">PC P25 Appliance · how it works · 3 of 3 · the full signal path (A–G)</span>
+<h1>Radio sound → P25 Tier-1 GPS → <span class="g">a live offline map</span> — every file, every port</h1>
+<p class="sub">The complete engineering path as it runs in v4.0. The box decodes the fleet's GPS off the air (OP25-lineage C4FM decode), folds in your own GPS, and serves it as the NMEA feed the map reads. Nothing is relayed by a cooperating base.</p>
+
+<svg viewBox="0 0 1240 806" role="img" aria-label="Full technical signal path: radio detector audio to sound card to splitter on 7355, to dsd-fme voice and the traveler_pc decode pipeline (frontend, fsk4_demod, framer, bch_nid, pdu_blocks) producing NMEA on 10110, into units_kml map server on 8080 serving KML and JSON and tpkx tiles and Valhalla routes, out through the router to phones.">
+<defs>
+<marker id="d" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#5a6b7b"/></marker>
+<marker id="db" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#2b6fe0"/></marker>
+<marker id="dt" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#b5851f"/></marker>
+<marker id="dg" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#2e9e5b"/></marker>
+<marker id="do" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#c6952a"/></marker>
+</defs>
+
+<!-- ===== DISPATCH (online, separate) ===== -->
+<rect x="30" y="34" width="690" height="92" rx="12" fill="#fff7ec" stroke="#e3b23c" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="44" y="52" font-size="9.5" font-weight="800" fill="#b5851f" letter-spacing="1">A0 · DISPATCH — online, a different PC (never networked to the box)</text>
+<g font-size="9.5">
+<rect x="46" y="62" width="150" height="50" rx="8" fill="#fff" stroke="#c99a35"/><text x="121" y="82" text-anchor="middle" font-weight="700">Google Maps</text><text x="121" y="100" text-anchor="middle" fill="#7a5f23" font-size="8.5">right-click → copy lat,lon</text>
+<rect x="246" y="62" width="170" height="50" rx="8" fill="#fff" stroke="#c99a35"/><text x="331" y="80" text-anchor="middle" font-weight="700">QR Broadcaster</text><text x="331" y="98" text-anchor="middle" fill="#7a5f23" font-size="8.5" class="mono">qr_svg encoder → 1 QR</text>
+<rect x="466" y="62" width="150" height="50" rx="8" fill="#fff" stroke="#c99a35"/><text x="541" y="80" text-anchor="middle" font-weight="700">Teams</text><text x="541" y="98" text-anchor="middle" fill="#7a5f23" font-size="8.5">screen-shared to crews</text>
+<rect x="636" y="62" width="70" height="50" rx="8" fill="#fff" stroke="#c99a35"/><text x="671" y="84" text-anchor="middle" font-size="18">📱</text><text x="671" y="104" text-anchor="middle" font-size="7.5" fill="#7a5f23">crew screen</text>
+<path d="M196 87 L244 87" stroke="#c6952a" stroke-width="2" marker-end="url(#do)"/>
+<path d="M416 87 L464 87" stroke="#c6952a" stroke-width="2" marker-end="url(#do)"/>
+<path d="M616 87 L634 87" stroke="#c6952a" stroke-width="2" marker-end="url(#do)"/>
+</g>
+<!-- air gap down to camera -->
+<path d="M671 126 C 671 150, 320 150, 196 196" fill="none" stroke="#c6952a" stroke-width="2.4" stroke-dasharray="2 7" marker-end="url(#do)"/>
+<text x="470" y="150" font-size="9" fill="#9a7a3a" font-style="italic">the QR, as light — the only thing that ever crosses the air gap</text>
+
+<!-- ===== THE BOX frame ===== -->
+<rect x="24" y="168" width="1192" height="596" rx="14" fill="#f5f8fb" stroke="#b9c9db" stroke-width="1.4"/>
+<text x="40" y="188" font-size="9.5" font-weight="800" fill="#7489a0" letter-spacing="1">THE BOX — one offline Windows PC · boot order by  appliance_display.pyw  (splitter → map server + decoder → dsd-fme → QR reader → P25Display)</text>
+
+<g font-size="9">
+<!-- A: radio -> card -> splitter -->
+<rect x="40" y="206" width="104" height="58" rx="9" fill="#fff" stroke="#16365c" stroke-width="1.8"/><text x="92" y="230" text-anchor="middle" font-weight="800" font-size="10">📻 RADIO</text><text x="92" y="247" text-anchor="middle" fill="#5a6b7b" font-size="8">P25, off the air</text><text x="92" y="258" text-anchor="middle" fill="#5a6b7b" font-size="8">RX-only</text>
+<path d="M144 235 L172 235" stroke="#5a6b7b" stroke-width="2" marker-end="url(#d)"/><text x="158" y="228" text-anchor="middle" font-size="7.5" fill="#5a6b7b">detector audio</text>
+<rect x="174" y="206" width="110" height="58" rx="9" fill="#fff" stroke="#16365c" stroke-width="1.8"/><text x="229" y="228" text-anchor="middle" font-weight="800" font-size="9.5">USB sound card</text><text x="229" y="244" text-anchor="middle" fill="#5a6b7b" font-size="8">C4FM, voice+GPS</text><text x="229" y="256" text-anchor="middle" fill="#5a6b7b" font-size="8">one feed, 48 kHz</text>
+<path d="M284 235 L312 235" stroke="#5a6b7b" stroke-width="2" marker-end="url(#d)"/>
+<rect x="314" y="200" width="150" height="72" rx="9" fill="#fff" stroke="#16365c" stroke-width="2"/><text x="389" y="222" text-anchor="middle" font-weight="800" font-size="10.5">SPLITTER</text><text x="389" y="238" text-anchor="middle" fill="#5a6b7b" font-size="8" class="mono">splitter.py · WASAPI excl.</text><text x="389" y="252" text-anchor="middle" fill="#5a6b7b" font-size="8">owns the card, fans PCM</text><text x="389" y="266" text-anchor="middle" font-weight="800" fill="#2b6fe0" font-size="9" class="mono">tcp 127.0.0.1:7355</text>
+
+<!-- B voice -->
+<rect x="508" y="188" width="166" height="52" rx="9" fill="#fdf7ea" stroke="#c6952a" stroke-width="1.8"/><text x="591" y="208" text-anchor="middle" font-weight="800" fill="#8a6414" font-size="10">🔊 dsd-fme — VOICE</text><text x="591" y="225" text-anchor="middle" fill="#7a5f23" font-size="8">plays the fleet out loud on the box</text><text x="591" y="236" text-anchor="middle" fill="#9a7a3a" font-size="7.5" font-style="italic">reads :7355 · not streamed</text>
+<path d="M464 224 C 485 212, 490 210, 506 210" fill="none" stroke="#b5851f" stroke-width="2" marker-end="url(#dt)"/>
+
+<!-- B decode group -->
+<rect x="508" y="256" width="690" height="150" rx="10" fill="#fff" stroke="#2b6fe0" stroke-width="1.6"/>
+<text x="520" y="274" font-size="9" font-weight="800" fill="#1d4e9e">B · traveler_pc.py — reads :7355 · OTA P25 Tier-1 GPS decode (OP25 lineage, sealed)</text>
+<path d="M464 250 C 485 262, 490 300, 506 300" fill="none" stroke="#5a6b7b" stroke-width="2" marker-end="url(#d)"/>
+<rect x="520" y="286" width="86" height="86" rx="8" fill="#eef4fb" stroke="#16365c"/><text x="563" y="320" text-anchor="middle" font-size="8.5" font-weight="800">combo_core</text><text x="563" y="334" text-anchor="middle" font-size="7.5" fill="#5a6b7b">band-ratio gate:</text><text x="563" y="345" text-anchor="middle" font-size="7.5" fill="#5a6b7b">capture a key-up</text><text x="563" y="360" text-anchor="middle" font-size="7" fill="#8595a4">half-duplex: GPS</text><text x="563" y="369" text-anchor="middle" font-size="7" fill="#8595a4">OR voice, not both</text>
+<path d="M606 329 L624 329" stroke="#5a6b7b" stroke-width="1.8" marker-end="url(#d)"/>
+<!-- pipeline chips -->
+<g font-size="8">
+<rect x="626" y="300" width="92" height="58" rx="7" fill="#fff" stroke="#2b6fe0"/><text x="672" y="320" text-anchor="middle" font-weight="800" class="mono">frontend</text><text x="672" y="334" text-anchor="middle" fill="#5a6b7b" font-size="7.5">DC-strip · AGC</text><text x="672" y="345" text-anchor="middle" fill="#5a6b7b" font-size="7.5">C4FM filter</text>
+<path d="M718 329 L730 329" stroke="#5a6b7b" stroke-width="1.6" marker-end="url(#d)"/>
+<rect x="732" y="300" width="96" height="58" rx="7" fill="#fff" stroke="#2b6fe0"/><text x="780" y="320" text-anchor="middle" font-weight="800" class="mono">fsk4_demod</text><text x="780" y="334" text-anchor="middle" fill="#5a6b7b" font-size="7.5">MMSE symbol</text><text x="780" y="345" text-anchor="middle" fill="#5a6b7b" font-size="7.5">recovery → dibits</text>
+<path d="M828 329 L840 329" stroke="#5a6b7b" stroke-width="1.6" marker-end="url(#d)"/>
+<rect x="842" y="300" width="96" height="58" rx="7" fill="#fff" stroke="#2b6fe0"/><text x="890" y="320" text-anchor="middle" font-weight="800" class="mono">framer</text><text x="890" y="334" text-anchor="middle" fill="#5a6b7b" font-size="7.5">P25 sync + NID</text><text x="890" y="345" text-anchor="middle" fill="#5a6b7b" font-size="7.5">bch_nid (BCH)</text>
+<path d="M938 329 L950 329" stroke="#5a6b7b" stroke-width="1.6" marker-end="url(#d)"/>
+<rect x="952" y="300" width="96" height="58" rx="7" fill="#fff" stroke="#2b6fe0"/><text x="1000" y="320" text-anchor="middle" font-weight="800" class="mono">pdu_blocks</text><text x="1000" y="334" text-anchor="middle" fill="#5a6b7b" font-size="7.5">Viterbi 1/2-rate</text><text x="1000" y="345" text-anchor="middle" fill="#5a6b7b" font-size="7.5">data blocks</text>
+<path d="M1048 329 L1060 329" stroke="#2e9e5b" stroke-width="1.8" marker-end="url(#dg)"/>
+<rect x="1062" y="298" width="124" height="62" rx="7" fill="#eef7f0" stroke="#2e9e5b"/><text x="1124" y="318" text-anchor="middle" font-weight="800" fill="#1b7a46" font-size="8.5">the PDU bytes</text><text x="1124" y="332" text-anchor="middle" fill="#2e7d4f" font-size="7.5" class="mono">= $..GGA</text><text x="1124" y="344" text-anchor="middle" fill="#2e7d4f" font-size="7.5" class="mono">+ $PP25,&lt;unit-id&gt;</text><text x="1124" y="355" text-anchor="middle" fill="#8595a4" font-size="7">the fleet's NMEA</text>
+</g>
+</g>
+
+<!-- C: self GPS -->
+<rect x="40" y="300" width="150" height="66" rx="9" fill="#fff" stroke="#2e9e5b" stroke-width="1.8"/><text x="115" y="322" text-anchor="middle" font-weight="800" fill="#1b7a46" font-size="9.5">C · 📍 self GPS</text><text x="115" y="338" text-anchor="middle" fill="#2e7d4f" font-size="8" class="mono">garmin_usb / nmea_gps</text><text x="115" y="352" text-anchor="middle" fill="#2e7d4f" font-size="8">MY POSITION · fix ≥ 1</text><text x="115" y="362" text-anchor="middle" fill="#8595a4" font-size="7.5" class="mono">SELF_ID "LOOKOUT"</text>
+
+<!-- D: :10110 NMEA feed -->
+<rect x="508" y="430" width="250" height="60" rx="9" fill="#eef4fb" stroke="#2b6fe0" stroke-width="2"/><text x="633" y="452" text-anchor="middle" font-weight="800" fill="#1d4e9e" font-size="10.5">D · NMEA feed <tspan class="mono" font-size="9.5">:10110</tspan></text><text x="633" y="469" text-anchor="middle" fill="#2a4a6a" font-size="8">re-serves $GGA + $PP25 (bk_bridge format)</text><text x="633" y="481" text-anchor="middle" fill="#5a6b7b" font-size="7.5" class="mono">+ $PLKT,LINK/AUDIO/GPS,UP|DOWN heartbeats</text>
+<path d="M1124 360 C 1124 410, 820 420, 760 452" fill="none" stroke="#2e9e5b" stroke-width="2" marker-end="url(#dg)"/>
+<path d="M115 366 C 115 445, 400 470, 506 468" fill="none" stroke="#2e9e5b" stroke-width="2" marker-end="url(#dg)"/><text x="300" y="455" font-size="7.5" fill="#2e9e5b" font-style="italic">your fix, folded in as LOOKOUT</text>
+
+<!-- G: map server -->
+<rect x="300" y="512" width="560" height="228" rx="12" fill="#eef4fb" stroke="#2b6fe0" stroke-width="2"/>
+<text x="318" y="534" font-size="10.5" font-weight="800" fill="#1d4e9e">G · units_kml.py — MAP SERVER  <tspan class="mono" font-size="10">:8080</tspan></text>
+<g font-size="9" fill="#2a4a6a">
+<text x="320" y="556">• <tspan font-weight="700">StreamParser</tspan> pairs each $GGA (position) + $PP25 (id) → a live unit</text>
+<text x="320" y="576">• <tspan font-weight="700">build_kml</tspan> → NetworkLink <tspan class="mono">units.kml</tspan> for ArcGIS Earth (opens <tspan class="mono">/open.kml</tspan> once, refreshes 3 s)</text>
+<text x="320" y="596">• <tspan class="mono">/units.json</tspan> → the browser map (<tspan class="mono">map.html</tspan>): green fleet · blue LOOKOUT · alarms</text>
+<text x="320" y="616">• <tspan font-weight="700">_Tpkx</tspan> direct byte-seek → <tspan class="mono">/m/&lt;slug&gt;/tiles</tspan>  (every .tpkx/.mbtiles, no default)</text>
+<text x="320" y="636">• <tspan font-weight="700">route_engine</tspan> (Valhalla, offline) → <tspan class="mono">/route.json</tspan>  from LOOKOUT → destination</text>
+<text x="320" y="656">• operator POSTs: <tspan class="mono">/destination /expire /drop /camera /admin/aliases</tspan></text>
+</g>
+<rect x="320" y="674" width="520" height="50" rx="8" fill="#fff" stroke="#9db6d0"/><text x="332" y="693" font-size="8.5" font-weight="800" fill="#16365c">P25Display.exe</text><text x="332" y="706" font-size="8" fill="#5a6b7b">our lean WebView2 host — full-screen map, no browser, no fallback (fail loud)</text><text x="332" y="718" font-size="7.5" fill="#8595a4">a local client of :8080 · the box's own screen</text>
+<path d="M633 490 L600 510" stroke="#2b6fe0" stroke-width="2" marker-end="url(#db)"/><text x="648" y="505" font-size="8" fill="#2b6fe0">feed</text>
+
+<!-- F: camera + QR reader + maps feeding server -->
+<rect x="40" y="512" width="150" height="54" rx="9" fill="#fff" stroke="#16365c" stroke-width="1.8"/><text x="115" y="534" text-anchor="middle" font-weight="800" font-size="9.5">📷 camera</text><text x="115" y="551" text-anchor="middle" fill="#5a6b7b" font-size="8">reads the dispatch QR</text>
+<rect x="40" y="576" width="190" height="56" rx="9" fill="#fff" stroke="#16365c" stroke-width="1.8"/><text x="135" y="597" text-anchor="middle" font-weight="800" font-size="9.5">F · GMDS QR reader</text><text x="135" y="614" text-anchor="middle" fill="#5a6b7b" font-size="8">decodes the QR, POSTs it →</text><text x="135" y="625" text-anchor="middle" fill="#5a6b7b" font-size="8" class="mono">:8080/destination</text>
+<path d="M115 566 L115 574" stroke="#5a6b7b" stroke-width="1.8" marker-end="url(#d)"/>
+<path d="M230 604 C 270 604, 280 600, 298 596" fill="none" stroke="#c6952a" stroke-width="2" marker-end="url(#do)"/>
+<rect x="40" y="644" width="190" height="54" rx="9" fill="#fff" stroke="#16365c" stroke-width="1.8"/><text x="135" y="666" text-anchor="middle" font-weight="800" font-size="9.5">🗺 offline maps</text><text x="135" y="683" text-anchor="middle" fill="#5a6b7b" font-size="8">.tpkx / .mbtiles on an SSD</text>
+<path d="M230 668 C 270 660, 280 650, 298 640" fill="none" stroke="#5a6b7b" stroke-width="2" marker-end="url(#d)"/><text x="250" y="648" font-size="7.5" fill="#5a6b7b">tiles</text>
+
+<!-- network out -->
+<rect x="900" y="512" width="120" height="50" rx="9" fill="#fff" stroke="#16365c" stroke-width="1.8"/><text x="960" y="534" text-anchor="middle" font-weight="800" font-size="9.5">Ethernet</text><text x="960" y="550" text-anchor="middle" fill="#5a6b7b" font-size="8">wired out · DHCP</text>
+<path d="M860 560 L898 545" stroke="#2b6fe0" stroke-width="2" marker-end="url(#db)"/><text x="876" y="540" font-size="7.5" fill="#2b6fe0" class="mono">:8080</text>
+<rect x="900" y="574" width="180" height="70" rx="9" fill="#fff" stroke="#16365c" stroke-width="1.8"/><text x="990" y="596" text-anchor="middle" font-weight="800" font-size="9.5">ROUTER</text><text x="990" y="612" text-anchor="middle" fill="#5a6b7b" font-size="8">owns the LAN · reserves</text><text x="990" y="623" text-anchor="middle" fill="#5a6b7b" font-size="8" class="mono">the box 192.168.8.2</text><text x="990" y="636" text-anchor="middle" fill="#8595a4" font-size="7.5">WAN = optional Starlink (box stays offline)</text>
+<path d="M960 562 L980 572" stroke="#5a6b7b" stroke-width="1.8" marker-end="url(#d)"/>
+<rect x="900" y="656" width="180" height="62" rx="9" fill="#eef4fb" stroke="#16365c" stroke-width="1.8"/><text x="990" y="680" text-anchor="middle" font-size="16">📱 💻</text><text x="990" y="700" text-anchor="middle" font-weight="800" font-size="9">Phone · Tablet · Laptop</text><text x="990" y="712" text-anchor="middle" fill="#8595a4" font-size="7.5">live map + pin · nothing installed</text>
+<path d="M990 644 L990 654" stroke="#2b6fe0" stroke-width="2" marker-end="url(#db)"/><text x="1000" y="652" font-size="7.5" fill="#2b6fe0">Wi-Fi</text>
+</g>
+
+<!-- ports footer bar -->
+<rect x="24" y="772" width="1192" height="26" rx="7" fill="#16365c"/>
+<text x="40" y="789" font-size="9" fill="#d7e3f4"><tspan font-weight="800" fill="#fff">PORTS</tspan>  ·  <tspan class="mono" fill="#9fd0ff">:7355</tspan> splitter PCM (dsd-fme + decoder read it)  ·  <tspan class="mono" fill="#9fd0ff">:10110</tspan> NMEA feed  ·  <tspan class="mono" fill="#9fd0ff">:8080</tspan> map server (tiles · units · route)   —   the only thing that ever enters the box is a QR, read as light.</text>
+</svg>
+
+<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter · System overview, layer 3 of 3 (the full signal path) · v4.0 · 2026-12-05 · decode engine is the OP25/P25-GPS-Decode lineage (C4FM off the air), sealed; no cooperating base.</p>
+</body></html>
