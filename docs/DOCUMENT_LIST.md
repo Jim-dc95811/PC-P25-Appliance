@@ -176,6 +176,17 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            Chromium page.pdf of it). Jim to re-drop the v3.28 PDF into the
            Google Drive download folder; the old v3.27_Build.pdf is superseded.
 
+- PC_P25_v3.28_Dependency_Manifest.pdf
+    What : the complete "everything v3.28 needs to run" component list, built
+           from the code (every import + the Start bat installs): Python, the 7
+           pip libs, WebView2, the Garmin driver, the bundled programs (dsd-fme,
+           P25Display), the copy-by-USB data (Valhalla tiles, maps), grouped by
+           provenance (needs-internet / rides-in-package / copy-by-USB).
+    Lives: Jim's Downloads  (candidate to ship in the package + Drive)
+    Ver  : v3.28  ·  Source: [committed] docs_src/dependency_manifest.html
+           (render: plain Chromium page.pdf, 2 pp, house style)
+    Last : 2026-12-05 (created)
+
 ================================================================================
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
 ================================================================================

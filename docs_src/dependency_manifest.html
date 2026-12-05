@@ -1,0 +1,130 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>PC P25 v3.28 — Dependency Manifest</title>
+<style>
+@page{size:Letter;margin:0.7in 0.8in}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#24323f;
+ font-size:10.6pt;line-height:1.5;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.eyebrow{display:inline-block;border:1.5px solid #c6952a;color:#c6952a;font-weight:800;
+ font-size:8.5pt;letter-spacing:.14em;padding:.4em 1em;border-radius:20px;margin:0 0 1.1em}
+h1{font-size:28pt;font-weight:800;color:#16365c;margin:.05em 0 .2em;line-height:1.08}
+h1 .g{color:#2b6fe0}
+.sub{color:#5a6b7b;font-size:11.5pt;margin:0 0 .25em}
+.rule{border:0;border-top:4px solid #2b6fe0;width:120px;margin:.5em 0 1.2em}
+h2{font-size:14.5pt;font-weight:800;color:#16365c;margin:1.25em 0 .2em;line-height:1.15}
+h2 .n{color:#2b6fe0}
+p,li{margin:.4em 0}
+strong{color:#16365c;font-weight:700}
+em{color:#33475b}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef1f4;color:#294058;
+ padding:.08em .34em;border-radius:3px;font-size:.84em}
+ul{padding-left:1.2em;margin:.3em 0}
+li{margin:.28em 0}
+.status{background:#16365c;color:#eaf1fb;border-radius:10px;padding:.9em 1.2em;margin:1.1em 0}
+.status h4{color:#fff;font-size:9pt;letter-spacing:.12em;font-weight:800;margin:0 0 .5em}
+.status p{margin:.3em 0;font-size:10pt;color:#d7e3f4}
+.status b{color:#fff}
+.sect{border:1px solid #dfe5ea;border-radius:9px;padding:.65em 1em .75em;margin:.7em 0;break-inside:avoid}
+.sect .hd{display:flex;align-items:baseline;gap:.6em;flex-wrap:wrap;margin:0 0 .2em}
+.sect h2{margin:0;font-size:13.5pt}
+.sect p{margin:.15em 0 .35em;color:#5a6b7b;font-size:9.4pt}
+.sect ul{margin:.25em 0 0}
+.chip{display:inline-block;font-size:7.6pt;font-weight:800;letter-spacing:.05em;padding:.16em .62em;
+ border-radius:11px;text-transform:uppercase;vertical-align:middle}
+.c-net{background:#fbf3e4;color:#9a6b1a;border:1px solid #ecd9b0}
+.c-pkg{background:#e4f4ea;color:#1b7a46;border:1px solid #bfe3cc}
+.c-usb{background:#e7effb;color:#2457a8;border:1px solid #c3d6f2}
+.c-opt{background:#eef0f2;color:#5a6b7b;border:1px solid #d8dde2}
+.key{font-size:9pt;color:#5a6b7b;margin:.3em 0 1em}
+.key .chip{margin-right:.3em}
+.note{border-left:4px solid #c6952a;background:#fdf8ee;padding:.55em .9em;margin:.6em 0 0;border-radius:0 5px 5px 0;font-size:9.3pt}
+.pb{break-before:page}
+.foot{color:#8595a4;font-size:8.3pt;border-top:1px solid #e1e6ea;padding-top:.6em;margin-top:1.6em}
+</style></head><body>
+
+<span class="eyebrow">PC P25 · v3.28 · WHAT THE BOX NEEDS</span>
+<h1>Everything v3.28 <span class="g">Needs to Run</span></h1>
+<p class="sub">The complete component list — drawn from the code itself. Get it all on before you freeze the box offline.</p>
+<hr class="rule">
+
+<div class="status">
+  <h4>THE INTERNET-ONCE SET, IN ONE BREATH</h4>
+  <p><b>Python → the 7 pip libraries → the WebView2 Runtime → (the Garmin driver + .NET 3.5 only if you use a Garmin).</b> Install all of that while the box is briefly online. Copy the map tiles and imagery on by USB. Prove it works — then freeze it, and it never needs the internet again.</p>
+</div>
+
+<p class="key">
+  <span class="chip c-net">needs internet once</span> install while online, before the freeze &nbsp;·&nbsp;
+  <span class="chip c-pkg">rides in the package</span> already there, nothing to do &nbsp;·&nbsp;
+  <span class="chip c-usb">copy by USB</span> your own files, carried on
+</p>
+
+<div class="sect">
+  <div class="hd"><h2><span class="n">1.</span> Python runtime</h2><span class="chip c-net">needs internet once</span></div>
+  <p>The one thing everything else runs on.</p>
+  <ul>
+    <li><strong>Python 3</strong> — the Start bat installs <strong>3.13</strong> for you (via winget, else it opens python.org). Version 3.12 or newer is required for the routing library; a newer 3.14 is fine too. <em>Tick "Add python.exe to PATH" on the first screen.</em></li>
+  </ul>
+</div>
+
+<div class="sect">
+  <div class="hd"><h2><span class="n">2.</span> Python libraries</h2><span class="chip c-net">needs internet once</span></div>
+  <p>Seven packages. The Start bat installs them all on the first run — nothing to type.</p>
+  <ul>
+    <li><strong>numpy</strong> — the decode engine and the audio splitter</li>
+    <li><strong>scipy</strong> — the decode engine</li>
+    <li><strong>pyserial</strong> — a serial-NMEA GPS puck</li>
+    <li><strong>sounddevice</strong> — the splitter's sound-card capture <em>(installed by the splitter's own start file)</em></li>
+    <li><strong>opencv-python</strong> — the QR reader's camera decode</li>
+    <li><strong>pillow</strong> — the QR reader</li>
+    <li><strong>pyvalhalla == 3.9.3</strong> — the offline turn-by-turn routing <em>(pinned to this exact version)</em></li>
+  </ul>
+  <div class="note"><strong>One command, if you ever install by hand:</strong> <code>pip install numpy scipy pyserial sounddevice opencv-python pillow pyvalhalla==3.9.3</code></div>
+</div>
+
+<div class="sect">
+  <div class="hd"><h2><span class="n">3.</span> Microsoft Edge WebView2 Runtime</h2><span class="chip c-net">needs internet once</span></div>
+  <p>The silent breaker — don't skip it.</p>
+  <ul>
+    <li><strong>WebView2 Runtime (Evergreen)</strong> — the full-screen map display (<code>P25Display.exe</code>) will not start without it, and a fresh Windows 10 often doesn't have it. Install it while online, or the map comes up blank with no error.</li>
+  </ul>
+</div>
+
+<div class="sect">
+  <div class="hd"><h2><span class="n">4.</span> GPS driver</h2><span class="chip c-net">needs internet once</span><span class="chip c-opt">Garmin only</span></div>
+  <p>Only if your "you are here" GPS is a Garmin USB.</p>
+  <ul>
+    <li><strong>Garmin USB Driver</strong> (<code>USBDrivers_2312.exe</code>) — a Garmin USB GPS speaks Garmin's own protocol and needs this driver; it in turn needs <strong>.NET Framework 3.5</strong> (Windows fetches that on demand the first time you run it). Confirm the GPS appears under <em>Garmin Devices</em> and your position actually plots before you freeze.</li>
+    <li>A plain <strong>serial-NMEA puck</strong> needs <strong>no driver</strong> — Windows sees it as a COM port.</li>
+  </ul>
+</div>
+
+<div class="sect">
+  <div class="hd"><h2><span class="n">5.</span> Bundled programs</h2><span class="chip c-pkg">rides in the package</span></div>
+  <p>These ship inside the receiver folder — no install, no internet.</p>
+  <ul>
+    <li><strong>dsd-fme</strong> (the <code>dsd-fme-portable</code> tree) — the voice decoder; plays the fleet aloud on the box</li>
+    <li><strong>P25Display.exe</strong> — the full-screen map display host <em>(needs the WebView2 Runtime from §3)</em></li>
+    <li><strong>The receiver's own Python</strong> — the splitter, the GPS/map decoder, the map server + routing, the QR reader, the map page + Leaflet, and the boot orchestrator. All in the package.</li>
+  </ul>
+</div>
+
+<div class="sect">
+  <div class="hd"><h2><span class="n">6.</span> Your data</h2><span class="chip c-usb">copy by USB</span></div>
+  <p>The box never downloads these — you carry them on.</p>
+  <ul>
+    <li><strong>Valhalla routing tiles</strong> → <code>C:\valhalla_data</code> (the <code>valhalla_tiles</code> folder + <code>valhalla.json</code>) — what the directions feature routes on</li>
+    <li><strong>Offline maps</strong> (<code>.tpkx</code> / <code>.mbtiles</code>) → the <code>Maps</code> folder — the imagery you see</li>
+  </ul>
+</div>
+
+<div class="sect">
+  <div class="hd"><h2><span class="n">7.</span> Fallback only</h2><span class="chip c-opt">not needed with a router</span></div>
+  <p>Skip this unless a box serves its own Wi-Fi instead of plugging into a router.</p>
+  <ul>
+    <li><strong>Microsoft KM-TEST Loopback Adapter</strong> — a one-time Windows add, only for the self-hotspot mode. With a travel router owning the LAN (the current model), it isn't needed.</li>
+  </ul>
+</div>
+
+<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; v3.28 dependency manifest &nbsp;·&nbsp; built from the package source, 2026-12-05 &nbsp;·&nbsp; Free · Offline · Receive-only</p>
+
+</body></html>
