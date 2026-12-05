@@ -43,19 +43,19 @@ A. RULING / CONTINUITY  (not shipped; govern the project)
            folder rule. Authoritative; wins over any other prose.
     Lives: C:\Current Master Folder\Version Revision Notes.txt
     Ver  : tracks the project (CURRENT VERSION line at top)  ·  Source: [self]
-    Last : 2026-12-05 (v3.27 proven; dsd fix + hardening logged)
+    Last : 2026-12-05 (v4.0 BUILT; v3.28 + v3.29 PROVEN on the box)
 
 - Document List.txt  (this file)
     What : the deliverable-doc ledger.
     Lives: C:\Current Master Folder\Document List.txt  (+ repo docs/DOCUMENT_LIST.md)
     Ver  : living  ·  Source: [self]
-    Last : 2026-12-05 (created)
+    Last : 2026-12-05 (v4.0; reconciled the master <-> repo copies)
 
 - CLAUDE.md
     What : AI continuity + the resume protocol + THE DELIVERY GATE + landmines.
     Lives: repo root (/home/claude/pc-p25-appliance/CLAUDE.md)
     Ver  : living  ·  Source: [self]
-    Last : 2026-12-05 (v3.27 proven; delivery gate)
+    Last : 2026-12-05 (v4.0 building; v3.28/v3.29 proven; delivery gate)
 
 - JOURNAL.md
     What : dated build history (reference, not required reading).
@@ -160,32 +160,30 @@ C. REPO DOCS  (in GitHub, not shipped in the package)
 D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
 ================================================================================
 
-- v3.28_Build.pdf   (title inside: "Offline Driving Directions -- Build Record")
-    What : the narrative build record of the directions feature + the v3.27/
-           v3.28 state (Valhalla routing, Chunk 1a/1b/2 proven, Option B, the
-           v3.28 fold-in, Win10 deploy, landmines).
+- v4.0_Build.pdf   (title inside: "Offline Driving Directions -- Build Record")
+    What : the narrative build record. Its body is the directions Dispatch
+           System (Valhalla routing, the 5-stage chain, Option B, Win10 deploy,
+           landmines); the version-standing + status now read v3.28 PROVEN,
+           v3.29 PROVEN, and a v4.0 section (the six-item field-UX pass).
     Lives: Jim's Downloads + Google Drive
-    Ver  : dated 2026-12-05  ·  Source: [committed] docs_src/build_record.html
-    Last : 2026-12-05 (updated to present: the directions feature is now FOLDED
-           INTO the v3.28 package -- Chunk 3 BUILT, awaiting on-box proof;
-           renamed v3.27_Build.pdf -> v3.28_Build.pdf)
-           2026-12-05 pm: re-rendered bench-proven -- full directions flow
-           proven on the main PC; reader v1.1 (Google-Earth output removed);
-           tiles at C:\valhalla_data; master drawing moved to option-B.
-    FLAG : editable source at docs_src/build_record.html (render: a plain
-           Chromium page.pdf of it). Jim to re-drop the v3.28 PDF into the
-           Google Drive download folder; the old v3.27_Build.pdf is superseded.
+    Ver  : v4.0 (2026-12-05)  ·  Source: [committed] docs_src/build_record.html
+    Last : 2026-12-05 (re-rendered to v4.0_Build.pdf: v3.28 + v3.29 proven on
+           the box; added the v4.0 field-UX-pass section. Supersedes
+           v3.28_Build.pdf / v3.27_Build.pdf.)
+    FLAG : Jim to re-drop v4.0_Build.pdf into the Google Drive download folder;
+           the old v3.28_Build.pdf is superseded.
 
-- PC_P25_v3.28_Dependency_Manifest.pdf
-    What : the complete "everything v3.28 needs to run" component list, built
-           from the code (every import + the Start bat installs): Python, the 7
-           pip libs, WebView2, the Garmin driver, the bundled programs (dsd-fme,
-           P25Display), the copy-by-USB data (Valhalla tiles, maps), grouped by
-           provenance (needs-internet / rides-in-package / copy-by-USB).
+- PC_P25_v4.0_Dependency_Manifest.pdf
+    What : the complete "everything the box needs to run" component list, built
+           from the code: Python, the 7 pip libs, WebView2, the Garmin driver,
+           the bundled programs (dsd-fme, P25Display), the copy-by-USB data
+           (Valhalla tiles, maps), grouped by provenance. v4.0 added NO new
+           dependencies, so the list is unchanged from v3.28/v3.29.
     Lives: Jim's Downloads  (candidate to ship in the package + Drive)
-    Ver  : v3.28  ·  Source: [committed] docs_src/dependency_manifest.html
+    Ver  : v4.0  ·  Source: [committed] docs_src/dependency_manifest.html
            (render: plain Chromium page.pdf, 2 pp, house style)
-    Last : 2026-12-05 (created)
+    Last : 2026-12-05 (re-rendered to v4.0; added the "no new deps" note.
+           Supersedes PC_P25_v3.28_Dependency_Manifest.pdf.)
 
 ================================================================================
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
@@ -209,6 +207,10 @@ E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
 ================================================================================
 MAINTENANCE REMINDERS  (open doc chores, oldest first)
 ================================================================================
+- User Guide (package, [self] .md) does not yet document the v4.0 buttons
+  (Clear / Min / Camera, the stale-linger dropdown, drop-a-stale-icon). Add them
+  once v4.0 is PROVEN on the box, then re-render the PDF. (Held until proven so
+  we don't document UI that testing might change.)
 - "Build It With Your AI" PDF filename still says v2.6 -- bump + make a source.
 - Several package PDFs (Audio Capture, Hardware, Security, Appliance, Config A)
   have NO committed source. Next time any one is edited, recreate its source in

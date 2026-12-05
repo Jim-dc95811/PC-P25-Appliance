@@ -55,7 +55,7 @@ svg{max-width:100%;height:auto}
 <p class="sub">What it is, how it's wired, and everything proven so far. &nbsp;·&nbsp; updated 2026-12-05</p>
 <hr class="rule">
 
-<p><strong>Where the versions stand:</strong> <strong>v3.27 = PROVEN on the box (2026-12-05)</strong> — it shipped the <strong>hotspot-undo</strong> (a real router owns the LAN), the <strong>dsd-socket fix</strong>, and a <strong>hardening pass</strong>. The <strong>offline driving directions</strong> feature this record describes is now <strong>folded into the v3.28 package</strong> in the master folder — every piece built and proven standalone — and is <strong>awaiting its on-box proof</strong> before v3.28 flips to proven.</p>
+<p><strong>Where the versions stand:</strong> <strong>v3.28 = PROVEN on the box (2026-12-05)</strong> — the full offline-directions <strong>Dispatch System</strong> this record describes, tested end to end (dispatcher QRs a destination → the box's camera reads it → it routes to it on the crew's offline imagery and draws the line + turn-by-turn). <strong>v3.29 = PROVEN</strong> — a routing/self-check hardening pass. <strong>v4.0 = BUILT, awaiting its on-box proof</strong> — a six-item field-UX pass (Clear/Min/Camera buttons, a stale-linger control, minimized dsd windows); see the v4.0 section at the end. This record's body is the directions feature at its core.</p>
 
 <p>v3.28 adds <strong>offline turn-by-turn directions</strong> to the command map. A dispatcher sends a destination as a QR; the box turns it into a <strong>drawn route and a written turn-by-turn list</strong> on the crew's own offline imagery — computed entirely on the box, <strong>no internet, no cloud</strong>. It turns the appliance from "where everyone is" into "where everyone is <em>and the way to the incident.</em>"</p>
 
@@ -67,8 +67,9 @@ svg{max-width:100%;height:auto}
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 1a</b> — a destination drops a pin on the right spot of the 52 GB Z20 imagery.</div>
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 1b</b> — a live Dispatch QR, read through the camera, drops the pin. Capture→map is live.</div>
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 2</b> — a dropped destination draws the full route + turn-by-turn on the offline imagery.</div>
-<div class="row"><span class="tag done">PROVEN (bench)</span> <b>Chunk 3</b> — the full directions flow folded into <b>v3.28</b> and proven end-to-end on the main PC: QR → camera → POST :8080 → pin + route + turns over the offline imagery.</div>
-<div class="row"><span class="tag next">NEXT</span> <b>On-box proof</b> — the "( 10"→"I-10" cleanup, then prove v3.28 on the HP (copy <code>valhalla_data</code> to <code>C:\valhalla_data</code>, run the orchestrator, reboot). The tiles location and the Option-B drawing are done.</div>
+<div class="row"><span class="tag done">PROVEN</span> <b>Chunk 3 / v3.28 on the box</b> — the full Dispatch System end to end on the box (Jim: "completed and successfully tested the PC P25 Dispatch System in its entirety").</div>
+<div class="row"><span class="tag done">PROVEN</span> <b>v3.29</b> on the box — the routing/self-check hardening pass (thread-safe Valhalla, destination persistence, the self-check's directions + WebView2 checks).</div>
+<div class="row"><span class="tag next">BUILT</span> <b>v4.0</b> — a six-item field-UX pass, awaiting its on-box proof (see the v4.0 section).</div>
 </div>
 
 <h3>The 5-stage chain</h3>
@@ -219,6 +220,19 @@ Your destination is on the left.</div>
 <li><strong>Every change lands only in the master version folder</strong>, built from that folder's exact bytes (the DELIVERY GATE in CLAUDE.md).</li>
 </ul>
 <div class="callout"><strong>Drawing status (2026-12-05):</strong> the official master system diagram shows the router-owned LAN and box-local voice. <strong>Done 2026-12-05:</strong> the drawing + CLAUDE.md cliff-notes now show option-B — Camera → QR reader → POST :8080 → the map server draws the pin + route line + turns; no :8090 anywhere.</div>
+
+<!-- ======================= v4.0 UX pass ======================= -->
+<h2 class="pb">v4.0 — <span class="g">field-UX pass</span> <span class="chip c-next">built, awaiting on-box proof</span></h2>
+<p>With the Dispatch System proven, v4.0 is a clean pass of six operator-facing touches that came straight out of using the box in the field. No architecture change — a clone of proven v3.29 plus these.</p>
+<ul>
+<li><strong>Clear / Done</strong> — a top-bar button that wipes the destination, route line and turn list for the <em>whole crew</em> at once (it clears the shared destination on the box, so every screen follows). The route panel's own ✕ stays a per-screen hide of just the turn list.</li>
+<li><strong>Min</strong> — drops the full-screen map to the desktop without hunting for Escape. It reuses the display host's existing minimize path, so nothing had to be rebuilt.</li>
+<li><strong>Stale-linger control</strong> — under the Alias panel, a dropdown to choose how long a unit's icon lingers after it goes stale: <strong>2 minutes → Never</strong>. Set live, remembered across restarts.</li>
+<li><strong>Drop a stale icon now</strong> — each stale unit gets a small <em>drop</em> button to pull it off the map immediately instead of waiting out the timer.</li>
+<li><strong>dsd windows start minimized</strong> — the voice decoder's log windows used to come up over the map on the first boot; they now open minimized (still there, one click away, with their decode info).</li>
+<li><strong>Camera on/off</strong> — a top-bar <strong>Camera</strong> button, <strong>default off</strong>, so the QR-reader camera isn't watching until you want a scan. Press it and the preview comes up over the map (clear of the button); scan a dispatch QR; close it with the preview's ✕ or the button again, and the camera is released.</li>
+</ul>
+<p>The map's top bar grows by Clear (shown only while a route is live), Min and Camera, all in the same style as the existing buttons. All of it is additive and isolated — the proven decode, GPS, voice and directions paths are untouched.</p>
 
 <p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; Build Record &nbsp;·&nbsp; updated 2026-12-05 &nbsp;·&nbsp; source: docs_src/build_record.html</p>
 
