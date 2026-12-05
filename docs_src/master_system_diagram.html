@@ -62,7 +62,7 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
   <div class="pill" style="left:70px;top:44px"><span class="d"></span>The whole system, as it runs</div>
   <h1 class="ttl1" style="left:70px;top:92px">One signal in, one map out &mdash;</h1>
   <h1 class="ttl2" style="left:70px;top:162px"><span class="b">and a destination can drop in by light</span></h1>
-  <div class="sub" style="left:70px;top:248px;width:1730px">A splitter shares the radio audio so the fleet's <b style="color:#17304f">voice</b> plays on the box while the receiver turns the signal into a <b style="color:#17304f">live map</b> for every device. A dispatcher can drop a <b style="color:#17304f">destination</b> onto that map from a Teams meeting &mdash; as a QR the box's camera reads &mdash; so the box never leaves offline.</div>
+  <div class="sub" style="left:70px;top:248px;width:1730px">A splitter shares the radio audio so the fleet's <b style="color:#17304f">voice</b> plays on the box while the receiver turns the signal into a <b style="color:#17304f">live map</b> for every device. A dispatcher can drop a <b style="color:#17304f">destination</b> onto that map from a Teams meeting &mdash; as a QR the box's camera reads &mdash; and the box draws the <b style="color:#17304f">route</b> to it, still fully offline.</div>
 
   <div class="legend" style="left:70px;top:372px">
     <div class="it"><span class="sw" style="background:#2f80ed"></span>map &amp; positions</div>
@@ -145,15 +145,15 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <div class="hd"><div class="ic t-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div><div><div class="nm">Decoder</div><div class="tag tg-blue">the brain</div></div></div>
     <div class="ds">turns the radio into unit <b>positions</b>; adds your GPS</div>
   </div>
-  <!-- directions capture -->
+  <!-- QR reader (posts the destination) -->
   <div class="node" style="left:730px;top:1300px;width:300px">
-    <div class="hd"><div class="ic t-orange"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e0872f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="12.5" r="3.4"/></svg></div><div><div class="nm">Directions Capture</div><div class="tag tg-orange">the destination</div></div></div>
-    <div class="ds">decodes the QR &middot; serves it on <span class="port o">:8090</span></div>
+    <div class="hd"><div class="ic t-orange"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e0872f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="12.5" r="3.4"/></svg></div><div><div class="nm">QR reader</div><div class="tag tg-orange">the destination</div></div></div>
+    <div class="ds">decodes the QR &middot; POSTs it to <span class="port">:8080</span></div>
   </div>
   <!-- map server -->
   <div class="node" style="left:1120px;top:1320px;width:310px">
     <div class="hd"><div class="ic t-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg></div><div class="nm">Map server</div></div>
-    <div class="ds">tiles + live overlay + the pin &middot; <span class="port">:8080</span></div>
+    <div class="ds">tiles + live overlay + pin + <b>route</b> + turns &middot; <span class="port">:8080</span></div>
   </div>
 
   <!-- Ethernet egress -->
@@ -177,15 +177,15 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
   <!-- ===================== RIGHT OUTPUTS ===================== -->
   <div class="node dev" style="left:1980px;top:812px;width:250px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2" stroke-linecap="round"/></svg></div><div class="nm">Phone</div></div>
-    <div class="live"><span class="dot"></span>live map + pin</div>
+    <div class="live"><span class="dot"></span>live map + route</div>
   </div>
   <div class="node dev" style="left:1980px;top:1082px;width:250px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 20h6" stroke-linecap="round"/></svg></div><div class="nm">Tablet</div></div>
-    <div class="live"><span class="dot"></span>live map + pin</div>
+    <div class="live"><span class="dot"></span>live map + route</div>
   </div>
   <div class="node dev" style="left:1980px;top:1352px;width:250px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.8"><rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 19h20" stroke-linecap="round"/></svg></div><div class="nm">Laptop</div></div>
-    <div class="live"><span class="dot"></span>live map + pin</div>
+    <div class="live"><span class="dot"></span>live map + route</div>
   </div>
   <div class="caption" style="left:1980px;top:1500px;font-style:italic;color:#8a99aa">&hellip;and anyone else on the Wi-Fi</div>
 
@@ -198,7 +198,7 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
   <div class="alab gold" style="left:1150px;top:930px">DC4FM</div>
   <div class="alab blue" style="left:1030px;top:1086px">DC4FM</div>
   <div class="alab green" style="left:560px;top:1206px">your fix &middot; NMEA</div>
-  <div class="alab orange sm" style="left:1055px;top:1336px">pin</div>
+  <div class="alab orange sm" style="left:1030px;top:1336px">destination</div>
   <div class="alab blue" style="left:1288px;top:1232px">positions</div>
   <div class="alab grey" style="left:640px;top:1500px">maps</div>
   <div class="alab blue sm" style="left:1446px;top:1244px">:8080 map</div>
@@ -242,10 +242,10 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <path d="M1026 1066 C1062 1078 1090 1094 1116 1102" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>
     <!-- GPS -> Decoder (NMEA), clean low lane into the decoder's bottom-left -->
     <path d="M328 1240 C680 1262 980 1210 1156 1170" stroke="#26a65b" stroke-width="3.5" fill="none" marker-end="url(#agr)"/>
-    <!-- Camera -> Directions Capture (down the corridor between Splitter and Decoder) -->
+    <!-- Camera -> QR reader (down the corridor between Splitter and Decoder) -->
     <path d="M1097 897 C1092 1070 1082 1240 952 1300" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
 
-    <!-- Directions Capture -> Map server (pin) -->
+    <!-- QR reader -> Map server (POST destination) -->
     <path d="M1030 1368 C1062 1370 1090 1371 1116 1372" stroke="#ef8a3c" stroke-width="3.5" fill="none" marker-end="url(#ao)"/>
     <!-- Decoder -> Map server (positions, straight down) -->
     <path d="M1270 1167 V1316" stroke="#2f80ed" stroke-width="3.5" fill="none" marker-end="url(#ab)"/>

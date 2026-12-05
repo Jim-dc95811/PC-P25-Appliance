@@ -67,8 +67,8 @@ svg{max-width:100%;height:auto}
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 1a</b> — a destination drops a pin on the right spot of the 52 GB Z20 imagery.</div>
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 1b</b> — a live Dispatch QR, read through the camera, drops the pin. Capture→map is live.</div>
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 2</b> — a dropped destination draws the full route + turn-by-turn on the offline imagery.</div>
-<div class="row"><span class="tag done">BUILT</span> <b>Chunk 3</b> — the proven pieces folded into the <b>v3.28</b> package (QR reader as a box process, the map-server endpoints, <code>route_engine.py</code>, the route-draw in <code>map.html</code>).</div>
-<div class="row"><span class="tag next">NEXT</span> <b>On-box proof</b> — ship the Florida tiles in the package, clean up "( 10"→"I-10", move the master drawing to Option B, then prove v3.28 on the box.</div>
+<div class="row"><span class="tag done">PROVEN (bench)</span> <b>Chunk 3</b> — the full directions flow folded into <b>v3.28</b> and proven end-to-end on the main PC: QR → camera → POST :8080 → pin + route + turns over the offline imagery.</div>
+<div class="row"><span class="tag next">NEXT</span> <b>On-box proof</b> — the "( 10"→"I-10" cleanup, then prove v3.28 on the HP (copy <code>valhalla_data</code> to <code>C:\valhalla_data</code>, run the orchestrator, reboot). The tiles location and the Option-B drawing are done.</div>
 </div>
 
 <h3>The 5-stage chain</h3>
@@ -181,8 +181,8 @@ Your destination is on the left.</div>
 <div class="pcard"><div class="hd"><span class="mini">done</span>Chunk 2 — destination → route</div>
 <p>A clean <code>route_engine.py</code> (the proven Valhalla call + precision-6 decode, clean and self-contained) + <code>GET /route.json</code> on the map server. When a destination is set and MY POSITION is known, it routes MY POSITION → destination, caches by (from, to), and serves <code>{coords, steps, miles, minutes}</code>. <code>map.html</code> draws the gold line + a turn-by-turn panel and never moves the view. On the box: the full Bryceville → SE Jacksonville route (28.4 mi, 32 min, 17 turns) over the real imagery. Jim: "loving it!" Proven 2026-12-03.</p></div>
 
-<div class="pcard"><div class="hd"><span class="mini">built</span>Chunk 3 — folded into v3.28</div>
-<p>All of it is now merged into the master <code>v3.28</code> package under the sanctified-folder rule, built from that folder's exact bytes. The <strong>GMDS QR reader</strong> ships as a box process the orchestrator launches (windowed behind the full-screen map, respawned if it dies). The hardened <code>units_kml.py</code> gained <code>POST /destination</code> + <code>GET /destination.json</code> + <code>GET /route.json</code> (component 1.13 → 1.14, with the v3.27 hardening preserved), <code>route_engine.py</code> was added, clean and self-contained, and <code>map.html</code> draws the gold pin + route line + turn panel. The Start bat's one-time install now also pulls the directions deps (opencv-python, pillow, pyvalhalla). <strong>Still open before it flips to proven:</strong> ship the Florida tiles inside the package, clean up the "( 10" → "I-10" instruction text, move the master drawing to Option B, and run the on-box proof.</p></div>
+<div class="pcard"><div class="hd"><span class="mini">bench-proven</span>Chunk 3 — folded into v3.28, proven on the bench</div>
+<p>All of it is now merged into the master <code>v3.28</code> package under the sanctified-folder rule, built from that folder's exact bytes. The <strong>GMDS QR reader</strong> ships as a box process the orchestrator launches (windowed behind the full-screen map, respawned if it dies). The hardened <code>units_kml.py</code> gained <code>POST /destination</code> + <code>GET /destination.json</code> + <code>GET /route.json</code> (component 1.13 → 1.14, with the v3.27 hardening preserved), <code>route_engine.py</code> was added, clean and self-contained, and <code>map.html</code> draws the gold pin + route line + turn panel. The GMDS reader's old Google-Earth output was removed — it now reads <em>Destination sent to the map</em> (title v1.1). The Florida tiles live at <code>C:\valhalla_data</code> on the box, out of the version folder, and <code>route_engine</code> self-corrects the tile path to wherever <code>valhalla.json</code> sits. <strong>Proven end-to-end on the main-PC bench (2026-12-05):</strong> a dispatch QR read through the camera dropped the pin and drew the route + turns over the offline Z20 imagery. <strong>Still open:</strong> the "( 10" → "I-10" cleanup, and the on-box (HP) proof.</p></div>
 
 <!-- ======================= Win10 deploy ======================= -->
 <h2 class="pb">Deploying to a fresh <span class="g">Windows 10</span> box</h2>
@@ -218,7 +218,7 @@ Your destination is on the left.</div>
 <li><strong>Prove each piece standalone</strong> before it touches the shipped appliance.</li>
 <li><strong>Every change lands only in the master version folder</strong>, built from that folder's exact bytes (the DELIVERY GATE in CLAUDE.md).</li>
 </ul>
-<div class="callout"><strong>Drawing status (2026-12-05):</strong> the official master system diagram shows the router-owned LAN and box-local voice. <strong>Now owed with the v3.28 fold-in:</strong> update the drawing + CLAUDE.md cliff-notes from the directions option-A pin to option-B (QR → POST :8080 → route line + turns).</div>
+<div class="callout"><strong>Drawing status (2026-12-05):</strong> the official master system diagram shows the router-owned LAN and box-local voice. <strong>Done 2026-12-05:</strong> the drawing + CLAUDE.md cliff-notes now show option-B — Camera → QR reader → POST :8080 → the map server draws the pin + route line + turns; no :8090 anywhere.</div>
 
 <p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; Build Record &nbsp;·&nbsp; updated 2026-12-05 &nbsp;·&nbsp; source: docs_src/build_record.html</p>
 

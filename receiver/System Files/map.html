@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Claude McNally's P25 Receiver v3.26</title>
+<title>Claude McNally's P25 Receiver v3.28</title>
 <link rel="stylesheet" href="/leaflet.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -74,14 +74,26 @@ html,body{height:100%;background:#0b0f14;color:#e6eef6;font-family:-apple-system
 #phonebox .qrwrap img{width:180px;height:180px;image-rendering:pixelated;display:block}
 #phonebox .purl{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#7fd1ff;text-align:center;padding:9px 12px 2px;word-break:break-all}
 #phonebox .phint{color:#9fb3c8;font-size:12px;line-height:1.4;padding:4px 14px 2px;text-align:center}
+#routebox{position:absolute;left:10px;bottom:10px;z-index:1200;max-width:340px;max-height:46vh;overflow:auto;
+  background:rgba(13,20,28,.96);border:1px solid #27404f;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.5);
+  color:#e6eef6;font-size:13px;display:none}
+#routebox .rhdr{position:sticky;top:0;background:#12222f;padding:9px 12px;border-bottom:1px solid #27404f;
+  border-radius:12px 12px 0 0;font-size:14px}
+#routebox .rhdr b{color:#ffd23c}
+#routebox .rx{float:right;cursor:pointer;color:#9fb3c8;font-size:18px;line-height:1;padding-left:10px}
+#routebox ol.rsteps{margin:0;padding:6px 10px 10px 30px}
+#routebox ol.rsteps li{margin:5px 0;line-height:1.35}
+#routebox .rt{display:block}
+#routebox .rm{color:#8fa6ba;font-size:11.5px}
 </style></head><body>
 <div id="map"></div>
-<div id="bar"><span id="title">McNALLY P25 &middot; v3.26</span><span id="mapname"></span>
+<div id="bar"><span id="title">McNALLY P25 &middot; v3.28</span><span id="mapname"></span>
 <span id="status"><button id="blank">&#9723; Blank</button><button id="follow">&#128205; Follow</button><button id="alias">&#127991; Alias</button><button id="maps">&#128506; Maps</button><button id="phone">&#128241; Phone</button><span id="nac"></span><span id="clock">--:--:--</span><span id="count">0 units</span><i id="dot"></i></span></div>
 <div id="menu"></div>
 <div id="amenu"></div>
 <div id="phonebox"></div>
 <div id="banner"></div>
+<div id="routebox"></div>
 <div id="splash">
 <svg width="152" height="138" viewBox="0 0 152 138" aria-label="Claude McNally's P25 Receiver — fire-lookout tower over a sunset ridge">
  <circle cx="76" cy="60" r="34" fill="#f2a63b" opacity=".18"/><circle cx="76" cy="64" r="21" fill="#f2a63b" opacity=".42"/>
@@ -250,7 +262,7 @@ try{ if(localStorage.getItem("mcn_follow")==="1") setFollow(true); }catch(e){}
 // silently shows nothing and the map / units / GPS are unaffected. The companion serves the
 // destination this box's camera read from a dispatch QR; it never moves the view.
 var DEST_PORT=8090, destMarker=null;
-function destUrl(){ return location.protocol+"//"+location.hostname+":"+DEST_PORT+"/destination.json"; }
+function destUrl(){ return "/destination.json"; }   // option B: the map server (:8080) owns the destination
 function clearDest(){ if(destMarker){ map.removeLayer(destMarker); destMarker=null; } }
 function pollDest(){
   fetch(destUrl(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
@@ -266,6 +278,29 @@ function pollDest(){
   }).catch(function(){ clearDest(); });          // companion down -> no pin, map unaffected
 }
 pollDest(); setInterval(pollDest,2000);
+// ---- Route (offline directions): MY POSITION -> destination, computed on the box
+// (Valhalla, option B). Polls /route.json for the drawn line + the written turns.
+// Additive & isolated: no route -> nothing shown; it never moves the view.
+var routeLine=null;
+function clearRoute(){
+  if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
+  var rb=document.getElementById("routebox"); rb.style.display="none"; rb.innerHTML="";
+}
+function hideRoute(){ document.getElementById("routebox").style.display="none"; }
+function pollRoute(){
+  fetch("/route.json",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(!d || !d.ok || !d.coords || !d.coords.length){ clearRoute(); return; }
+    if(routeLine){ routeLine.setLatLngs(d.coords); }
+    else { routeLine=L.polyline(d.coords,{color:"#ffd23c",weight:5,opacity:.9}).addTo(map); }
+    var h='<div class="rhdr"><b>'+d.miles+' mi</b> &middot; '+d.minutes+' min'
+         +'<span class="rx" onclick="hideRoute()">&times;</span></div><ol class="rsteps">';
+    (d.steps||[]).forEach(function(s){
+      h+='<li><span class="rt">'+esc(s.text)+'</span><span class="rm">'+s.miles+' mi</span></li>'; });
+    h+='</ol>';
+    var rb=document.getElementById("routebox"); rb.innerHTML=h; rb.style.display="block";
+  }).catch(function(){ clearRoute(); });
+}
+pollRoute(); setInterval(pollRoute,3000);
 loadMaps();                    // resolves which map to show, then kicks pollMeta() for its tiles
 tick(); setInterval(tick,3000);
 setInterval(loadMaps,30000);   // pick up newly-added maps without a reload

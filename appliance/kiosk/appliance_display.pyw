@@ -11,7 +11,9 @@ It brings the whole stack up in order:
   2. the SEALED receiver's two services -- the map server (units_kml.py) and the
      voice-free OTA GPS decoder (traveler_pc.py, which READS :7355) -- windowless,
      no control window, no browser tab;
-  3. dsd-fme (voice) on a delay -- another reader of :7355.
+  3. dsd-fme (voice) on a delay -- another reader of :7355;
+  4. the QR directions reader (camera -> 127.0.0.1:8080/destination), a GUI
+     launched WINDOWED behind the full-screen map, brought forward to scan.
 The splitter and dsd-fme are launched their PROVEN way (own minimized console);
 the receiver services are windowless and auto-respawned. Then it shows the live
 map full-screen through our own lean WebView2 host (P25Display.exe) -- no browser application, no chrome,
@@ -141,6 +143,17 @@ def dep_warn_bg(pyexe):
             % ", ".join(DECODER_DEPS))
         log("*** the map will show but NOTHING will decode (no units/position/audio).")
         log("*** run 'py -3 -m pip install numpy scipy sounddevice pyserial' on this box.")
+    # Directions reader deps (opencv-python + pillow). A miss = dispatch-QR
+    # scanning silently won't work, so flag it loud too (numpy is covered above).
+    try:
+        rq = subprocess.run([pyexe, "-c", "import cv2, PIL"], creationflags=NO_WINDOW,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        qr_ok = (rq.returncode == 0)
+    except Exception:
+        qr_ok = False
+    if not qr_ok:
+        log("*** WARNING: QR directions deps (opencv-python, pillow) are MISSING ***")
+        log("*** dispatch-QR scanning will not work; run the Start bat's one-time install while online.")
 
 
 def spawn(pyexe, script, cwd, env, logname, *args):
@@ -328,6 +341,22 @@ def main():
     # Diagnostic only -- OFF the boot path (importing scipy is slow).
     threading.Thread(target=dep_warn_bg, args=(pyexe,), daemon=True).start()
 
+    # 4) the QR DIRECTIONS reader (Jim's GMDS Gold reader, shipped AS-IS): opens the
+    #    box camera, decodes a dispatcher's phone QR, and POSTs {lat,lon,label} to
+    #    127.0.0.1:8080/destination (option B). A GUI (camera preview) launched
+    #    WINDOWED and BEHIND the full-screen map, brought forward on demand to scan.
+    #    Fully isolated -- a failed POST is swallowed inside the reader, so it can
+    #    never touch the map or the feed. Respawned if it dies (camera always ready).
+    qr_dir = os.path.join(pkg, "QR Directions")
+    qr_script = os.path.join(qr_dir, "GMDS_QR_Receiver_v1_0_1_Gold_Hotfix.py")
+    qr_ini = os.path.join(qr_dir, "GMDS_QR_Receiver_v1_0_1_Gold_Hotfix.ini")
+    qr = None
+    if os.path.isfile(qr_script):
+        log("Starting QR directions reader (camera -> :8080/destination) ...")
+        qr = spawn(pyexe, qr_script, qr_dir, env, "qr_reader_log.txt", "--config", qr_ini)
+    else:
+        log("QR directions reader not found at %s - dispatch-QR scanning disabled." % qr_script)
+
     log("Waiting for the map server ...")
     up = False
     for _ in range(120):
@@ -368,6 +397,12 @@ def main():
                 dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", *dec_args)
         except Exception as e:
             log("watch: decoder check error: %s" % e)
+        try:
+            if qr is not None and qr.poll() is not None:
+                log("QR reader stopped - relaunching")
+                qr = spawn(pyexe, qr_script, qr_dir, env, "qr_reader_log.txt", "--config", qr_ini)
+        except Exception as e:
+            log("watch: QR-reader check error: %s" % e)
         # SPLITTER respawn (O1): the splitter is launched in its own console with no
         # Popen handle to poll, so we watch its FEED. :7355 stays up through a self-heal,
         # so a SUSTAINED down means the splitter process actually died -- and voice AND
@@ -417,15 +452,16 @@ def main():
             try:
                 s_ok = (srv is not None and srv.poll() is None)
                 d_ok = (dec is not None and dec.poll() is None)
+                q_ok = (qr is not None and qr.poll() is None)
                 if disp_down:
                     d_state = "stood down"
                 elif disp is not None and disp.poll() is None:
                     d_state = "up"
                 else:
                     d_state = "DOWN"
-                log("HEARTBEAT  splitter_feed=%s  map_server=%s  decoder=%s  display=%s  server_up=%s"
+                log("HEARTBEAT  splitter_feed=%s  map_server=%s  decoder=%s  qr=%s  display=%s  server_up=%s"
                     % ("up" if feed_up() else "DOWN", "up" if s_ok else "DOWN",
-                       "up" if d_ok else "DOWN", d_state, server_up()))
+                       "up" if d_ok else "DOWN", "up" if q_ok else "DOWN", d_state, server_up()))
             except Exception:
                 pass
 

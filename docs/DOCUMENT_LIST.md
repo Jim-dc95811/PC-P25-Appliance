@@ -169,6 +169,9 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
     Last : 2026-12-05 (updated to present: the directions feature is now FOLDED
            INTO the v3.28 package -- Chunk 3 BUILT, awaiting on-box proof;
            renamed v3.27_Build.pdf -> v3.28_Build.pdf)
+           2026-12-05 pm: re-rendered bench-proven -- full directions flow
+           proven on the main PC; reader v1.1 (Google-Earth output removed);
+           tiles at C:\valhalla_data; master drawing moved to option-B.
     FLAG : editable source at docs_src/build_record.html (render: a plain
            Chromium page.pdf of it). Jim to re-drop the v3.28 PDF into the
            Google Drive download folder; the old v3.27_Build.pdf is superseded.

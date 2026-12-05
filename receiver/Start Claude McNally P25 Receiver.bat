@@ -1,8 +1,8 @@
 @echo off
 cd /d "%~dp0"
-title Claude McNally P25 Receiver v3.25
+title Claude McNally P25 Receiver v3.28
 echo ============================================================
-echo   CLAUDE McNALLY'S P25 RECEIVER  v3.25  -  one grand install
+echo   CLAUDE McNALLY'S P25 RECEIVER  v3.28  -  one grand install
 echo   Splitter grabs the radio sound card, the map reads it for
 echo   GPS, and dsd-fme reads it for voice.  All in this folder.
 echo ============================================================
@@ -10,9 +10,37 @@ echo.
 set "PYEXE=py -3"
 where py >nul 2>nul || set "PYEXE=python"
 
+rem --- Python must be present. If neither py nor python runs, offer to install
+rem     it: visible winget first, else open python.org. Never a silent download. ---
+%PYEXE% -c "import sys" >nul 2>nul && goto havepython
+echo.
+echo Python 3 was not found on this PC.
+where winget >nul 2>nul || goto nowinget
+echo Installing Python 3.13 with winget (a Windows install window may appear) ...
+winget install -e --id Python.Python.3.13 --accept-package-agreements --accept-source-agreements
+echo.
+echo ------------------------------------------------------------
+echo  Python was just installed. CLOSE this window and double-click
+echo  "Start Claude McNally P25 Receiver" again to finish setup.
+echo ------------------------------------------------------------
+pause
+exit /b 0
+
+:nowinget
+echo This PC has no winget, so install Python by hand:
+echo   1. The download page will open in your browser.
+echo   2. Get "Windows installer (64-bit)", run it, and
+echo      TICK "Add python.exe to PATH" on the first screen.
+echo   3. Then double-click Start again.
+start "" "https://www.python.org/downloads/windows/"
+pause
+exit /b 0
+
+:havepython
 rem One-time only: the receiver's libraries. (The splitter installs its own,
 rem sounddevice + numpy, from its Start Splitter.bat.)
 %PYEXE% -c "import numpy, scipy, serial" 2>nul || (echo Setting up Claude McNally's P25 Receiver ^(one-time install^) ... && %PYEXE% -m pip install numpy scipy pyserial)
+%PYEXE% -c "import cv2, PIL, valhalla" 2>nul || (echo Setting up the directions feature ^(one-time install^) ... && %PYEXE% -m pip install opencv-python pillow pyvalhalla==3.9.3)
 if not exist "%~dp0Maps" mkdir "%~dp0Maps"
 
 REM --- 1) SPLITTER FIRST: grabs the card (exclusive), serves PCM on 127.0.0.1:7355 ---

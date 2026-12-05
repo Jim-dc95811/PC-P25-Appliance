@@ -61,7 +61,7 @@ import os, sqlite3, struct, zipfile
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.13"
+VERSION = "1.14"
 
 # ---- where we read from / serve to ----
 BRIDGE_HOST = "127.0.0.1"     # the bridge's NMEA feed (same box)
@@ -86,6 +86,20 @@ ALARM_ANCHOR  = None        # (lat, lon) to pin the alarm when no units are know
 ADMIN_TOKEN_DEFAULT = "lookout"   # shared token for the Alias Manager; override via admin_token.txt
 ALIASES_PATH  = Path(__file__).with_name("aliases.json")   # unit id -> name, read live every refresh
 LOG_DIR     = Path(__file__).with_name("logs")   # daily track CSVs land here
+
+# ---- destination (offline directions, option B): the QR reader POSTs a coordinate here;
+#      the map page polls /destination.json (same origin) and drops one pin. ----
+_destination = None
+_dest_lock = threading.Lock()
+
+# ---- route (offline directions, option B): the map server owns the routing too.
+#      MY POSITION (the SELF unit) -> the destination, via Valhalla on the box.
+#      The page polls /route.json for the drawn line + the written turns. ----
+SELF_ID      = "LOOKOUT"     # MY POSITION = the unit with this id (the box's own GPS)
+_route_engine = None         # a route_engine.RouteEngine, set in __main__ (None = routing off)
+_route       = None          # cached {coords, steps, miles, minutes}
+_route_key   = None          # the (from, to) the cache was computed for
+_route_lock  = threading.Lock()
 
 # ---------- offline maps: served straight off whatever removable drive is plugged in ----------
 # .tpkx is Esri Compact Cache V2 (exactly what mb2tpkx / ArcGIS Earth use) and .mbtiles is SQLite;
@@ -644,6 +658,38 @@ def _units_payload():
             "speaker": sp, "nac": nac,
             "count": len(out), "units": out}
 
+def _current_route():
+    """Route MY POSITION -> destination, cached. Recomputes only when either end
+    actually moves (so a steady GPS doesn't re-route every poll). Returns the
+    {coords, steps, miles, minutes} dict, or None if routing is off / no
+    destination / MY POSITION not known yet."""
+    global _route, _route_key
+    eng = _route_engine
+    if eng is None or not getattr(eng, "available", False):
+        return None
+    with _dest_lock:
+        dest = dict(_destination) if _destination else None
+    if not dest:
+        with _route_lock:
+            _route = None; _route_key = None
+        return None
+    with _lock:
+        su = _units.get(SELF_ID)
+        frm = (su["lat"], su["lon"]) if su else None
+    if not frm:
+        return None
+    to = (dest["lat"], dest["lon"])
+    # round FROM to ~1 m so GPS jitter doesn't recompute; TO is exact.
+    key = (round(frm[0], 5), round(frm[1], 5), round(to[0], 6), round(to[1], 6))
+    with _route_lock:
+        if key == _route_key and _route is not None:
+            return _route
+    r = eng.route(frm, to)
+    with _route_lock:
+        _route = r
+        _route_key = key if r else None
+    return r
+
 # A self-contained live map for any phone/tablet browser. No internet, no app, no CDN:
 # it polls /units.json every few seconds and plots the units on a scaled grid.
 
@@ -705,6 +751,13 @@ class _H(BaseHTTPRequestHandler):
                 return self._tile(tile_for(info["path"], z, x, y))
             self.send_error(404); return
         # (no root "/tiles" or "/meta.json": there is no default map - every map serves at /m/<slug>/)
+        if path == "/destination.json":
+            with _dest_lock:
+                d = dict(_destination) if _destination else {}
+            return self._json(200, d)
+        if path == "/route.json":
+            r = _current_route()
+            return self._json(200, dict(r, ok=True) if r else {"ok": False})
         if path == "/units.json":
             body = json.dumps(_units_payload()).encode("utf-8")
             self.send_response(200)
@@ -753,9 +806,34 @@ class _H(BaseHTTPRequestHandler):
         self.wfile.write(kml)
 
     def do_POST(self):
-        if urlparse(self.path).path.rstrip("/") == "/admin/aliases":
+        p = urlparse(self.path).path.rstrip("/")
+        if p == "/admin/aliases":
             return self._admin(read=False)
+        if p == "/destination":
+            return self._set_destination()
         self.send_error(404)
+
+    def _set_destination(self):
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            if n <= 0 or n > 4096:
+                return self._json(400, {"ok": False, "error": "bad length"})
+            d = json.loads(self.rfile.read(n).decode("utf-8"))
+            global _destination
+            if d.get("clear"):
+                with _dest_lock:
+                    _destination = None
+                print("[dest] destination cleared", flush=True)
+                return self._json(200, {"ok": True, "cleared": True})
+            lat = float(d["lat"]); lon = float(d["lon"])
+            if not (math.isfinite(lat) and math.isfinite(lon) and -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+                return self._json(400, {"ok": False, "error": "bad coord"})
+            with _dest_lock:
+                _destination = {"lat": lat, "lon": lon, "label": str(d.get("label", ""))[:80]}
+            print(f"[dest] destination set: {lat:.6f}, {lon:.6f}", flush=True)
+            return self._json(200, {"ok": True, "lat": lat, "lon": lon})
+        except (ValueError, KeyError, TypeError, OSError) as e:
+            return self._json(400, {"ok": False, "error": str(e)})
 
     # ---- Alias Manager endpoint: GET returns the names, POST replaces them ----
     def _admin(self, read):
@@ -892,11 +970,37 @@ def demo_feed():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="The Lookout - live units KML server")
     ap.add_argument("--demo", action="store_true", help="serve moving synthetic units, no radio")
+    ap.add_argument("--no-feed", action="store_true", help="bench: do not connect to the :10110 feed (map + destination only)")
+    ap.add_argument("--self", dest="selfpos", default="", help="bench: seed MY POSITION as 'lat,lon' (stands in for the box GPS)")
+    ap.add_argument("--route-config", dest="routecfg", default="", help="path to valhalla.json for offline routing (else auto-found)")
     args = ap.parse_args()
     print(f"=== The Lookout - live units KML server  v{VERSION} ===", flush=True)
     print(f"serving units.kml on http://{SERVE_HOST}:{SERVE_PORT}/units.kml  (Ctrl+C to stop)", flush=True)
     print(f"   diagnostic: who pulls the map + how often -> http://{SERVE_HOST}:{SERVE_PORT}/fetchlog", flush=True)
-    threading.Thread(target=(demo_feed if args.demo else read_bridge), daemon=True).start()
+    try:
+        import route_engine as _re
+        _route_engine = _re.RouteEngine(args.routecfg or None)
+        if _route_engine.available:
+            print(f"[route] offline routing ready  (tiles via {_route_engine.config_path})", flush=True)
+        else:
+            print(f"[route] routing OFF - {_route_engine._err}", flush=True)
+    except Exception as _e:
+        print(f"[route] routing OFF - {_e}", flush=True)
+    if args.selfpos:
+        try:
+            _la, _lo = [float(x) for x in args.selfpos.split(",")]
+            _put(Report(SELF_ID, _la, _lo, 0.0, "12", ""))
+            def _keep_self(la=_la, lo=_lo):
+                while True:
+                    time.sleep(30); _put(Report(SELF_ID, la, lo, 0.0, "12", ""))
+            threading.Thread(target=_keep_self, daemon=True).start()
+            print(f"[route] bench MY POSITION seeded: {_la:.6f}, {_lo:.6f}", flush=True)
+        except ValueError:
+            print("[route] --self ignored (expected 'lat,lon')", flush=True)
+    if not args.no_feed:
+        threading.Thread(target=(demo_feed if args.demo else read_bridge), daemon=True).start()
+    else:
+        print("[units] bench mode: no feed - serving the map + destination only", flush=True)
     try:
         httpd = _Server((SERVE_HOST, SERVE_PORT), _H)
     except OSError as e:
