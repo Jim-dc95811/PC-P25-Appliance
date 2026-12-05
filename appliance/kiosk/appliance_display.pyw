@@ -302,7 +302,8 @@ def main():
     log("Starting map server ...")
     srv = spawn(pyexe, units, sysfiles, env, "map_server_log.txt")
     log("Starting decoder (reads the splitter feed 127.0.0.1:7355) ...")
-    dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", "--serve", "--self-gps")
+    dec_args = ("--serve", "--self-gps")   # single source of truth: used here AND on respawn
+    dec = spawn(pyexe, decoder, sysfiles, env, "decoder_log.txt", *dec_args)
 
     # 3) dsd-fme (voice) LAST, on a delay so three programs don't slam the CPU at
     #    boot. Its proven launcher, own minimized console. A reader of :7355 too;
