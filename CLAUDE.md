@@ -83,11 +83,17 @@ THE BOX — one Windows PC, FULLY OFFLINE ────────────�
 ───────────────────────────────────────────────────────────────────────────────────────────────────
 PORTS    :7355 splitter PCM (dsd-fme + decoder read it) · :8080 map · :10110 NMEA/GPS feed
 OFFLINE  the only thing that ever enters is a QR, as light. No internet, no cell, no cloud.
-NETWORK  the BOX takes a STATIC 192.168.137.1 (mask 255.255.255.0) with a DEAD-END gateway+DNS 192.168.137.233
-         and its Wi-Fi turned OFF = a host-enforced airgap (it can serve devices but has no road to the internet).
-         The Router is 192.168.137.2 and hands crew devices 192.168.137.3–.7; the map lives at 192.168.137.1:8080.
-         Router WAN = optional Starlink (connected units get internet; the box itself never does). One subnet, one QR.
-         (Router factory-default admin is 192.168.8.1 — you reach a GL router there first, THEN set it to .137.2.)
+NETWORK  (Jim's authoritative diagram, 2026-12-06 — THIS is the model; it is CONFIG, the code never touches an IP.)
+         P25 PC (the box): STATIC ip 192.168.137.1 (mask 255.255.255.0), gateway 192.168.137.233. THE GATEWAY
+         ADDRESS DOES NOT EXIST — nothing lives at .233 — and that non-existence IS the mechanism: with no real
+         gateway to route through, the box's traffic is LIMITED TO THE LAN (no road to the internet). That is the
+         airgap, enforced on the box in config. (Box Wi-Fi off too, belt-and-suspenders.) The box's Ethernet plugs
+         into one of the ROUTER's LAN ports (cable). ROUTER: LAN IP 192.168.137.2; assignable DHCP range
+         192.168.137.3 THRU 192.168.137.7 (5 addresses); its WAN port takes its own address by DHCP. WAN =
+         OPTIONAL, NOT REQUIRED (Starlink / an ISP): leave it off and the LAN map still works; plug it in and the
+         crew's DEVICES get internet while the BOX never does (its gateway goes nowhere). Map at 192.168.137.1:8080.
+         (Router factory-default admin is 192.168.8.1 — reach a GL router there first, THEN set its LAN to .137.2.)
+         Reference drawing: docs_src/graphics_src/jim_network_diagram.png (Jim's own, the canonical picture).
 VOICE    plays on the box via dsd-fme, heard right there — NOT streamed to the devices, and NOT in the receiver
          (since v3.24; don't "restore" it in the receiver). The devices get the map + pin only.
 P25      one half-duplex channel: ONE radio keys at a time. GPS rides the quiet between calls; the speaker's
