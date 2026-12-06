@@ -257,8 +257,18 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            Jim on the router + PC. Part 4A router section no longer "thin": added a
            generic brand-free LAN-IP mock (router_lan_mock.png) since crews may use
            ANY router model, and de-branded the GL.iNet-specific text (factory addr
-           -> "on the router's label"). THIRD blind low-skill-user audit launched
-           2026-12-06. WebView2 page still a judgment call. Earlier
+           -> "on the router's label"). THIRD blind low-skill-user audit folded
+           2026-12-06: do-everything-on-ONE-PC banner (Part 1), two-outcome rewrite of
+           the Start-bat "run twice" steps 7-8, extract-into-NAMED-folder fix (real
+           select-all zip is loose-at-top, name drive-download-*), named GL LAN menu
+           path, firewall "allow all" note. CORRECTED the download method to Jim's real
+           select-all + drive_download.png. COMPLETE end-to-end + ILLUSTRATED: Jim's
+           live working shots placed -> map_working.png (step 10 payoff: MY POSITION +
+           fleet unit live) + phone_qr_working.png (Part 4: Phone QR @ .137.1). Full
+           arc download->extract->installs->autostart console->reboot->live map->phone.
+           ONE OPEN VALUE: the "~50 GB free disk" in the checklist is unverified (this
+           CLAUDE.md estimates ~20 GB) -- Jim owes the exact #. WebView2 page a judgment
+           call. Earlier
            pass-1 detail: SmartScreen
            "More info -> Run anyway" at the .bat steps; real airgap (Part 4B now
            turns the box Wi-Fi OFF, not just a dead-end Ethernet gateway); Part 4
