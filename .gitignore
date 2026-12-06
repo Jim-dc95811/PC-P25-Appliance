@@ -11,3 +11,6 @@ receiver/System Files/imbe_ota.exe
 *.tpkx
 *.mbtiles
 _review/
+
+# rendered build artifact of docs_src/system_technical_reference.html (regenerate with render_str.py; distributed via Drive/Downloads)
+docs_src/System_Technical_Reference.pdf
