@@ -84,14 +84,19 @@ THE BOX — one Windows PC, FULLY OFFLINE ────────────�
 PORTS    :7355 splitter PCM (dsd-fme + decoder read it) · :8080 map · :10110 NMEA/GPS feed
 OFFLINE  the only thing that ever enters is a QR, as light. No internet, no cell, no cloud.
 NETWORK  (Jim's authoritative diagram, 2026-12-06 — THIS is the model; it is CONFIG, the code never touches an IP.)
-         P25 PC (the box): STATIC ip 192.168.137.1 (mask 255.255.255.0), gateway 192.168.137.233. THE GATEWAY
-         ADDRESS DOES NOT EXIST — nothing lives at .233 — and that non-existence IS the mechanism: with no real
-         gateway to route through, the box's traffic is LIMITED TO THE LAN (no road to the internet). That is the
-         airgap, enforced on the box in config. (Box Wi-Fi off too, belt-and-suspenders.) The box's Ethernet plugs
-         into one of the ROUTER's LAN ports (cable). ROUTER: LAN IP 192.168.137.2; assignable DHCP range
-         192.168.137.3 THRU 192.168.137.7 (5 addresses); its WAN port takes its own address by DHCP. WAN =
-         OPTIONAL, NOT REQUIRED (Starlink / an ISP): leave it off and the LAN map still works; plug it in and the
-         crew's DEVICES get internet while the BOX never does (its gateway goes nowhere). Map at 192.168.137.1:8080.
+         The wall is ASYMMETRIC on purpose — only the BOX is sealed; the remote devices route normally.
+         BOX (P25 PC) ONLY: STATIC ip 192.168.137.1 (mask 255.255.255.0), gateway 192.168.137.233. Nothing lives
+         at .233, so the box has NO gateway to hand off-LAN traffic to → its traffic is LIMITED TO THE LAN (no road
+         to the internet). That fake gateway is the box's airgap and applies to the box alone. (Box Wi-Fi off too,
+         belt-and-suspenders.) The box's Ethernet plugs into a ROUTER LAN port (cable).
+         REMOTE DEVICES (phones/tablets/laptops): get everything by DHCP FROM THE ROUTER — an IP in .137.3–.7 AND a
+         REAL default gateway of 192.168.137.2 (the router itself), which DOES exist. So they route normally: they
+         reach the box's map on the LAN and the internet out the router's WAN (when one is connected). Do NOT word
+         it as if the devices have no gateway — they do (.2); only the BOX's gateway (.233) is a dead end.
+         ROUTER: LAN IP 192.168.137.2 (= the devices' real gateway); DHCP server hands .137.3 THRU .137.7 (5 addrs);
+         its WAN port takes its own address by DHCP. WAN = OPTIONAL, NOT REQUIRED (Starlink / an ISP): leave it off
+         and the LAN map still works; plug it in and the DEVICES get internet while the BOX never does.
+         Map at 192.168.137.1:8080.
          (Router factory-default admin is 192.168.8.1 — reach a GL router there first, THEN set its LAN to .137.2.)
          Reference drawing: docs_src/graphics_src/jim_network_diagram.png (Jim's own, the canonical picture).
 VOICE    plays on the box via dsd-fme, heard right there — NOT streamed to the devices, and NOT in the receiver

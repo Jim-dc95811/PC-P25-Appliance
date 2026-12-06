@@ -364,25 +364,30 @@ That's why, even when we add a router to serve other units, we give the box a de
 <h3>How the little network works (and why your devices still get internet)</h3>
 <figure>
   <img src="install_img/network_serving.png" alt="The box wired to a router by Ethernet, serving the map over Wi-Fi to a phone, tablet and laptop, each with its own address">
-  <figcaption>The whole picture: the box (static <code>192.168.137.1</code>, dead-end gateway, Wi-Fi off)
-  wires into the router (<code>192.168.137.2</code>), which hands each phone, tablet or laptop an
-  address in <code>192.168.137.3</code>&ndash;<code>.7</code> and Wi-Fi; every device opens the same map at
-  <code>http://192.168.137.1:8080/</code>. An optional Starlink on the router's WAN gives the
-  <i>devices</i> internet — the box never gets it.</figcaption>
+  <figcaption>The whole picture: the box (static <code>192.168.137.1</code>, with a non-existent gateway
+  so it stays on the LAN, Wi-Fi off) wires into the router (<code>192.168.137.2</code>). The router hands
+  each phone, tablet or laptop — by <b>DHCP</b> — an address in <code>192.168.137.3</code>&ndash;<code>.7</code>
+  <i>and a real gateway of <code>192.168.137.2</code> (itself)</i>, so those devices route normally: they
+  open the map at <code>http://192.168.137.1:8080/</code> and, through an optional Starlink on the router's
+  WAN, reach the internet too. Only the box's gateway is a dead end.</figcaption>
 </figure>
 <p>Think of the router as a small neighborhood with one street. Every device you connect — the
 appliance, your phones, your tablets — gets its own house number on that same street
 (<code>192.168.137.something</code>), and everyone on the street can talk to each other directly.
 That's how a phone opens the map: the phone and the box are on the same street, so the phone just
 walks next door to <b>192.168.137.1:8080</b> and there's the map.</p>
-<p>The router also has a <b>second door</b> — the WAN / Internet port — that leads out to the wider
-world (your Starlink). Any device that uses the router as its "way out" goes through that door to
-the internet. <b>Your phones and tablets do exactly that</b> — the router tells them "I'm your way
-out," so they get the internet <b>and</b> the map at the same time. Your crew's devices are meant to
-stay connected; this is how they keep working normally while also seeing the fleet.</p>
-<p><b>The appliance is the one exception, on purpose.</b> In Part&nbsp;4B we give the box a dead-end
-as its way out and turn its Wi-Fi off, so it can still talk to every device on the street but can
-<b>never</b> walk out the internet door. It needs the internet once — during setup — and never again.</p>
+<p>When a phone or tablet joins, the router <b>hands it everything automatically</b> (this is called
+<b>DHCP</b>): its own house number (<code>192.168.137.3</code>&ndash;<code>.7</code>) <b>and</b> its "way
+out" — which the router sets to <b>itself</b> (<code>192.168.137.2</code>). That way-out is real, so
+those devices reach both the map and, through the router's <b>second door</b> (the WAN / Internet
+port, e.g. a Starlink), the internet. Your crew's devices keep working normally while also seeing the
+fleet — nothing to set up on them.</p>
+<p><b>The appliance is the one exception, on purpose.</b> We don't let the router hand the box its
+settings — in Part&nbsp;4B we type them in by hand and point the box's "way out" at
+<code>192.168.137.233</code>, <b>an address that doesn't exist</b>. With no real way-out to send to,
+the box's traffic can't leave the little network, and with its Wi-Fi off there's no other door either.
+So every <i>other</i> device has a real gateway and reaches the internet; only the <i>box</i> is
+sealed to the LAN. It needs the internet once — during setup — and never again.</p>
 <p><b>And the router doesn't need internet at all.</b> If you don't plug a Starlink (or anything)
 into the router's WAN/Internet port, everything still works — your phones and tablets still get
 their house numbers and still open the map at <b>192.168.137.1:8080</b>, they just won't have
@@ -538,11 +543,12 @@ and turn its Wi-Fi off — so it can serve your devices but can never reach the 
   through the router, and has no road to the internet at all.</span>
 </div></div>
 
-<div class="note"><b>What you just did.</b> <code>192.168.137.233</code> is an address nothing lives
-at — a road that dead-ends. The box uses it as its only way out, and with Wi-Fi off there is no
-other way out, so the box can never reach the internet. Your phones and tablets still open the map
-at <b>http://192.168.137.1:8080</b> because that's inside your own little network, not out on the
-internet. The box is walled off at its own front door.</div>
+<div class="note"><b>What you just did.</b> <code>192.168.137.233</code> is an address that doesn't exist
+on your network — there's no device there. The box uses it as its only "way out," so with nothing to
+hand off-network traffic to (and Wi-Fi off), the box can never reach the internet. This is only the
+<i>box's</i> setting: your phones and tablets get a <b>real</b> gateway (the router,
+<code>192.168.137.2</code>) handed to them by DHCP, so they route normally — the map on the LAN and the
+internet through the router's WAN. The box alone is sealed to the LAN.</div>
 
 <div class="callout"><b>Check it.</b> On a phone joined to the router's Wi-Fi, open
 <b>http://192.168.137.1:8080</b> (or scan the Phone QR on the appliance's screen). The live map
