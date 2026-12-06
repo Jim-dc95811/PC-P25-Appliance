@@ -207,6 +207,24 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            without it route_engine silently stays off (pin shows, no route line). 49 pp. Only
            genuinely un-rebuildable-from-page: the mbelib IMBE audio, by design.)
 
+- Claude McNally P25 Receiver - Install Guide.pdf
+    What : the COMMON-MAN install guide -- plain "do this, see that" steps from
+           "download the folder off Google Drive" to a working box, then the
+           optional network (Part 4: wall the box off with a static-IP dead-end
+           gateway + set up the router to serve other devices). Install-ONLY;
+           day-to-day use is the separate User Guide. Uses Jim's two IP screenshots
+           + the cropped autostart-result shot. 13 pp.
+    Lives: Jim's Downloads  (candidate to ship in the package + Drive once final)
+    Ver  : v4.0 (2026-12-06)  .  Source: [committed] docs_src/install_guide.html
+           (render: docs_src/render_str.py with abs paths -> Playwright page.pdf;
+            images in docs_src/install_img/: ip_before/ip_after/autostart_result.png)
+    Last : 2026-12-06 (first full draft Parts 1-4; delivered to Downloads; IN BLIND
+           FRESH-EYE AUDIT -- not yet final. Open fill-ins for Jim: the Google Drive
+           download link, the Garmin driver link, and the min-disk-space GB number.
+           NETWORK uses the NEW static .137 scheme, NOT the old .8.2 -- do not
+           "correct" it back. Master-folder ledger row + any package-ship happen
+           when the audit loop converges.)
+
 ================================================================================
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
 ================================================================================
