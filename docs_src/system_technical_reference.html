@@ -1038,5 +1038,137 @@ why a quiet channel is not an alarm:</p>
 single alarm that explains a silent speaker and a frozen map at the same time — which is exactly the
 field failure an operator most needs named.</p>
 
+<section class="part">
+  <div class="pk">Part G</div>
+  <h1>Voice</h1>
+  <p class="intro">The map half needs no vocoder; the voice half does. In the shipped appliance a
+  mature third‑party decoder (dsd‑fme) plays the fleet aloud off the same split. But an island has no
+  binary — so this part also gives the voice path deeply enough to rebuild it yourself, from the same
+  LDU frames the decode engine already locks, including the trick that lights the talking unit on the
+  map by its own ID.</p>
+</section>
+
+<h2><span class="n">G1</span>Integrating dsd‑fme off :7355</h2>
+<p>The production voice path adds no code to the receiver — it hands the split to <b>dsd‑fme</b>, a
+well‑proven P25 decoder whose streaming voice is far clearer than a from‑scratch vocoder. dsd‑fme
+reads the splitter socket directly: its TCP input opens <code>127.0.0.1:7355</code> with libsndfile
+as <b>RAW / PCM_16 / little‑endian / mono / 48&nbsp;kHz</b> — byte‑for‑byte what the splitter serves —
+so no virtual audio cable, no driver. It is launched <code>dsd-fme -f1 -i tcp -N</code>, in its own
+minimized console, and plays the fleet on the box's own speakers. The voice stays at the box; devices
+get the map only (so a crowd of viewers doesn't each need the audio).</p>
+<div class="warn"><b>Landmine — dsd‑fme opens the socket once and never retries.</b> On a slow box it
+can fire before the splitter has bound <code>:7355</code> → "ERROR opening socket," dead voice. The
+launcher waits for <code>:7355</code> to be listening before starting dsd, and relaunches it if the
+feed later drops. The orchestrator (Part I1) enforces that order: splitter first, dsd last.</div>
+
+<h2><span class="n">G2</span>P25 Phase‑1 voice &amp; the speaker ID</h2>
+<p>P25 Phase‑1 conventional voice is <b>IMBE 4.4&nbsp;kbit/s</b> — a digital vocoder whose patents have
+expired, which is why a free‑software decoder is legal. (AMBE+2 is the still‑encumbered Phase‑2 codec;
+not needed here.) Voice rides in <b>Logical Data Units</b>: <b>LDU1</b> (DUID 5) and <b>LDU2</b>
+(DUID 10) alternate, each carrying <b>9 IMBE voice frames</b> plus embedded signalling.</p>
+<p>The payoff that makes this a system and not just a scanner is the <b>join key</b>: LDU1 carries the
+transmission's <b>Link Control</b>, and for a group‑voice call that word contains the <em>source unit
+ID</em> — the same ID the GPS decode plots the unit by. So the current speaker can light up its own
+dot on the map. That is the "combo platter": position and voice fused by one ID. In the shipped
+voice‑free appliance the map server already carries the hook (<code>$PLKT,SPEAKER,&lt;id&gt;</code>
+rings the dot); a voice build simply emits it.</p>
+
+<h2><span class="n">G3</span>Appendix — rebuild voice with no dsd‑fme</h2>
+<p>If you have no dsd‑fme binary, here is the whole voice path in our own code
+(<code>voice_frames.py</code> + a small mbelib driver). It reuses the same framer and front‑end as
+the GPS engine; only the demod and the frame‑picking differ.</p>
+
+<h4>1 · Demod with FIXED timing, not the MMSE loop</h4>
+<p>The voice path needs the NID and the Link‑Control region, which sit right after each sync where the
+MMSE loop wobbles (the D4 landmine). So use a fixed‑timing demod: condition the signal (DC‑remove,
+one‑pole AGC, C4FM matched filter), upsample ×4, and pick the fixed sample phase whose symbols land
+crispest on the four levels — no tracking loop:</p>
+<pre>a = c4fm_filter( rmsagc( x - mean(x) ) )
+a = resample_poly(a, 4, 1) ;  sU = (fr0 // 4800) * 4        <span class="cm"># samples per symbol after ×4</span>
+best_phase = argmax over ph in [0..sU) of  fraction of  a[ph::sU]  within 0.5 of a level
+sym = a[best_phase::sU]                                     <span class="cm"># one soft symbol per symbol period</span>
+</pre>
+
+<h4>2 · Read dibits, skipping the status symbol every 36th dibit</h4>
+<p>A DSD‑style sequential reader walks the dibit stream and skips a channel‑status symbol every 36
+dibits. The status counter starts at 21 at the LDU body, which begins <b>57 dibits</b> into the frame
+(sync 24 + NID 32 + 1 status).</p>
+
+<figure>
+<svg viewBox="0 0 900 118" role="img" aria-label="LDU1 layout: 9 IMBE voice frames with link-control gaps">
+  <style>
+    .v{fill:#1b4a74;stroke:#16365c;stroke-width:1} .vt{font:700 9px -apple-system,Segoe UI,Arial;fill:#fff}
+    .g{fill:#e3b23c;stroke:#b5862a;stroke-width:1} .gt{font:700 8px -apple-system,Segoe UI,Arial;fill:#5a3d00}
+    .lab{font:8.4px ui-monospace,Consolas,monospace;fill:#5c6b7a}
+  </style>
+  <text class="lab" x="6" y="22">LDU1 (DUID 5): 9 IMBE voice frames; gaps before IMBE 3/4/5 carry the 12 Link‑Control hex words</text>
+  <!-- 9 voice frames + gaps per _VOICE_GAPS [0,0,20,20,20,20,20,20,16] -->
+  <g>
+    <rect class="v" x="6"   y="40" width="54" height="34"/><text class="vt" x="20" y="61">IMBE1</text>
+    <rect class="v" x="62"  y="40" width="54" height="34"/><text class="vt" x="76" y="61">IMBE2</text>
+    <rect class="g" x="118" y="40" width="40" height="34"/><text class="gt" x="124" y="55">LC</text><text class="gt" x="122" y="67">11‑8</text>
+    <rect class="v" x="160" y="40" width="54" height="34"/><text class="vt" x="174" y="61">IMBE3</text>
+    <rect class="g" x="216" y="40" width="40" height="34"/><text class="gt" x="222" y="55">LC</text><text class="gt" x="224" y="67">7‑4</text>
+    <rect class="v" x="258" y="40" width="54" height="34"/><text class="vt" x="272" y="61">IMBE4</text>
+    <rect class="g" x="314" y="40" width="40" height="34"/><text class="gt" x="320" y="55">LC</text><text class="gt" x="322" y="67">3‑0</text>
+    <rect class="v" x="356" y="40" width="54" height="34"/><text class="vt" x="370" y="61">IMBE5</text>
+    <rect class="v" x="412" y="40" width="54" height="34"/><text class="vt" x="426" y="61">IMBE6</text>
+    <rect class="v" x="468" y="40" width="54" height="34"/><text class="vt" x="482" y="61">IMBE7</text>
+    <rect class="v" x="524" y="40" width="54" height="34"/><text class="vt" x="538" y="61">IMBE8</text>
+    <rect class="v" x="580" y="40" width="54" height="34"/><text class="vt" x="594" y="61">IMBE9</text>
+  </g>
+  <text class="lab" x="6" y="96">data‑dibit gaps before each IMBE k: [0, 0, 20, 20, 20, 20, 20, 20, 16]   ·   each IMBE frame = 72 dibits → imbe_fr[8][23]</text>
+</svg>
+<figcaption>One LDU1. The three 20‑dibit gaps before IMBE 3, 4 and 5 carry the 12 Link‑Control DATA
+hex words (11…0); for a group‑voice call (LCO 0) the talkgroup is info bits 16…32 and the
+<b>source unit ID</b> is bits 32…56 — the speaker join key.</figcaption>
+</figure>
+
+<h4>3 · Deinterleave each IMBE frame (Annex‑H)</h4>
+<p>Each IMBE frame is 72 dibits, deinterleaved into <code>imbe_fr[8][23]</code> (8 code vectors) by the
+P25 Phase‑1 schedule — the TIA‑102.BABA tables <code>iW/iX/iY/iZ</code> (ported from DSD's
+<code>p25p1_const.h</code>): for j in 0…71, the two bits of the j‑th read dibit go to
+<code>fr[iW[j]][iX[j]]</code> (high) and <code>fr[iY[j]][iZ[j]]</code> (low).</p>
+
+<h4>4 · Extract the Link‑Control source ID (the speaker)</h4>
+<p>In LDU1 the three gaps before IMBE 3/4/5 each hold four hex words (3 data dibits + 2 parity dibits
+per word). Assemble the 12 words into the 56‑bit LC info; if the format is group‑voice (LCO 0), the
+layout is <code>service‑options[8] · reserved[8] · group‑address[16] · source‑address[24]</code>, so
+talkgroup = bits 16…32 and the source unit = bits 32…56.</p>
+
+<h4>5 · Vocode with mbelib</h4>
+<p>The 9 <code>imbe_fr[8][23]</code> frames per LDU go to a tiny C driver over mbelib (vendored, ISC
+license). Use the <b>144‑bit over‑the‑air</b> path, not the 88‑bit already‑de‑FEC'd path:</p>
+<pre><span class="cm"># imbe_ota.c: each frame is 8*23 bytes of 0/1 on stdin; writes s16 PCM @8kHz, 160 samples/frame</span>
+mbe_processImbe7200x4400Frame(aout, &amp;errs, &amp;errs2, errstr, imbe_fr, imbe_d, &amp;cur, &amp;prev, &amp;penh, 3);
+<span class="cm"># mbelib does C0 Golay, PN descramble, Golay/Hamming ECC and IMBE synthesis internally.</span>
+<span class="cm"># a frame is "bad" when mbelib flags a repeat/mute; print  QUALITY &lt;total&gt; &lt;bad&gt;  on stderr.</span>
+</pre>
+<div class="warn"><b>Landmine — two IMBE paths in mbelib.</b> The 88‑bit info‑bit path
+(<code>mbe_processImbe4400Data</code>) is for an already‑de‑FEC'd container; the 144‑bit
+over‑the‑air LDU frame uses <code>mbe_processImbe7200x4400Frame</code>, which does the Golay/Hamming
+itself. Use the latter for off‑air voice. (mbelib's unvoiced synthesis uses <code>rand()</code>, so
+PCM differs at the sample level across platforms — the <em>energy envelope</em> is identical; don't
+chase it.)</div>
+
+<h4>6 · The quality gate, drift, and the vote</h4>
+<p>Three rules make the rebuilt voice usable in the field:</p>
+<ul>
+  <li><b>Rule #1 — gate before the vocoder.</b> Feeding marginal codewords to the vocoder is what
+    makes the screech. Mute a whole key‑up whose bad‑frame fraction exceeds
+    <code>~0.55</code>; be picky but tunable.</li>
+  <li><b>Clock drift on long key‑ups.</b> One fixed‑phase demod over a long transmission loses the
+    late LDUs as the radio and sound‑card clocks drift apart. Decode in overlapping windows whose
+    <em>trusted middles</em> tile the segment (trust ≈2.5&nbsp;s, lead‑in ≈0.7&nbsp;s): each window
+    re‑syncs and keeps only the LDUs in its middle, so every LDU lands in exactly one window with no
+    seam drop and no double count.</li>
+  <li><b>Majority vote.</b> A speaker doesn't change mid‑transmission, so take the per‑key‑up
+    <em>majority</em> of the LC source, talkgroup and NAC across the LDU1s — it rides over the odd
+    uncorrected bit error.</li>
+</ul>
+<div class="callout"><b>Proven.</b> This exact path reconstructed "Testing 1234 1234" ×3 off the air
+and tied the voice to the plotted unit by its Link‑Control source ID — the voice half of the system,
+with no SDR and no dongle.</div>
+
 <!--NEXT-->
 </body></html>

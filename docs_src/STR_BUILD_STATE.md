@@ -20,7 +20,7 @@ break-inside:avoid; h2/h3 break-after:avoid; NEVER section{break-inside:avoid} �
 - [x] Part D — The decode engine (FULL derivation: frontend/fsk4_demod/framer/bch_nid/pdu_blocks + gate) [D1-D8]
 - [x] Part E — Your own position (Garmin D800, serial NMEA, self-fold, :10110, PLKT)
 - [x] Part F — The map server (units_kml: StreamParser, .tpkx bundle format, tiles, alarms, endpoints)
-- [ ] Part G — Voice (dsd-fme integration + REBUILD APPENDIX: LDU/Annex-H/LC-source-ID/mbelib)
+- [x] Part G — Voice (dsd-fme integration + REBUILD APPENDIX: LDU/Annex-H/LC-source-ID/mbelib)
 - [ ] Part H — Dispatch & offline directions (QR air-gap, OpenCV reader, Valhalla route_engine, qr_svg)
 - [ ] Part I — The appliance (boot orchestrator, P25Display/WebView2, install/autostart, OS harden, Win10 deploy, network)
 - [ ] Part J — The laws (version/sanctified-folder discipline, receive-only/offline/QR-only)
