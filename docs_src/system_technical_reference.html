@@ -370,5 +370,176 @@ third‑party binary (dsd‑fme) that reads a socket, and because process isolat
 way to guarantee that audio up/down, a camera fault, or a decoder crash can never take the map
 down with it. The same fan‑out pattern serves PCM on <code>:7355</code> and NMEA on <code>:10110</code>.</div>
 
+<section class="part">
+  <div class="pk">Part B</div>
+  <h1>Physics &amp; the radio front end</h1>
+  <p class="intro">The hardest radio work is already done for you: an FM receiver demodulates the
+  RF to a flat four‑level baseband at its detector. The whole trick of this system is to take that
+  baseband <em>before</em> the radio ruins it for a machine, and to know exactly what it carries.</p>
+</section>
+
+<h2><span class="n">B1</span>P25 on the air: C4FM and Tier‑1 Location</h2>
+<p>P25 Phase‑1 conventional voice and data are carried by <b>C4FM</b> — Compatible 4‑level Frequency
+Modulation. The transmitter sends <b>4800 symbols per second</b>, each symbol one of four frequency
+deviations, so each symbol carries <b>2 bits (a "dibit") = 9600&nbsp;bit/s</b>. The four nominal
+deviations and their standard dibit assignments:</p>
+
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="C4FM four-level symbol deviations and dibit mapping">
+  <style>
+    .ax{stroke:#8696a5;stroke-width:1.2} .gl{stroke:#e1e7ee;stroke-width:1}
+    .lv{stroke:#16365c;stroke-width:2.4} .lt{font:700 12px ui-monospace,Consolas,monospace;fill:#16365c}
+    .dv{font:11px -apple-system,Segoe UI,Arial;fill:#5c6b7a} .dl{font:700 12px ui-monospace,Consolas,monospace;fill:#b5862a}
+    .cap{font:italic 10px -apple-system,Segoe UI,Arial;fill:#8696a5}
+  </style>
+  <line class="ax" x1="90" y1="20" x2="90" y2="210"/>
+  <line class="ax" x1="90" y1="115" x2="700" y2="115"/>
+  <!-- four levels -->
+  <line class="gl" x1="90" y1="40"  x2="700" y2="40"/>
+  <line class="gl" x1="90" y1="90"  x2="700" y2="90"/>
+  <line class="gl" x1="90" y1="140" x2="700" y2="140"/>
+  <line class="gl" x1="90" y1="190" x2="700" y2="190"/>
+  <line class="lv" x1="150" y1="40"  x2="260" y2="40"/>
+  <line class="lv" x1="300" y1="90"  x2="410" y2="90"/>
+  <line class="lv" x1="450" y1="140" x2="560" y2="140"/>
+  <line class="lv" x1="600" y1="190" x2="700" y2="190"/>
+  <text class="lt" x="28" y="44">+3</text><text class="dv" x="705" y="44">+1800 Hz</text><text class="dl" x="200" y="32">01</text>
+  <text class="lt" x="28" y="94">+1</text><text class="dv" x="705" y="94">+600 Hz</text><text class="dl" x="350" y="82">00</text>
+  <text class="lt" x="28" y="144">−1</text><text class="dv" x="705" y="144">−600 Hz</text><text class="dl" x="500" y="132">10</text>
+  <text class="lt" x="28" y="194">−3</text><text class="dv" x="705" y="194">−1800 Hz</text><text class="dl" x="650" y="182">11</text>
+  <text class="cap" x="150" y="228">one symbol = 1/4800 s ≈ 208 µs &nbsp;·&nbsp; recovered level → dibit via the slicer (D5)</text>
+</svg>
+<figcaption>The four C4FM symbols as frequency deviations. After FM demodulation the detector output
+is a baseband whose instantaneous amplitude tracks these four levels (nominal −3,−1,+1,+3 in the
+decoder's normalized units). The job of the decode engine is to recover which of the four was sent,
+every 208&nbsp;µs.</figcaption>
+</figure>
+
+<p><b>Tier‑1 Location Services</b> is the enabler that makes this system manufacturer‑agnostic.
+Under the P25 standard (TIA‑102.BAJB Tier&nbsp;1), a radio's position is transmitted as a short
+<b>data burst</b> on the same channel, carrying the fix as plain <b>NMEA‑0183 text</b> inside a
+standard P25 data PDU. It is a regulated, interoperable format — not a vendor's proprietary IP
+telemetry — which is exactly why decoding it off the air frees the system from depending on any one
+base station or manufacturer. The fleet this system was proven against transmits, per report, a
+<code>$GNGGA</code> position sentence followed by a proprietary <code>$PP25,&lt;unit‑id&gt;</code>
+sentence that names the transmitting radio.</p>
+
+<div class="note"><b>Data, not voice — and why that matters legally and technically.</b> The position
+rides a <em>data</em> burst, so recovering it needs <b>no vocoder</b>: the bytes that fall out of
+the FEC are literally ASCII NMEA. That sidesteps the patent‑encumbered voice codec entirely for the
+map half of the system. Voice is a separate concern (Part G).</div>
+
+<h2><span class="n">B2</span>The detector tap — why discriminator audio</h2>
+<p>You must feed the box the radio's <b>detector / discriminator / "flat" audio</b> — the raw
+recovered baseband straight off the FM detector — <em>not</em> the speaker/headphone audio. Speaker
+audio has been filtered, de‑emphasized and squelched for a human ear; that shaping destroys the
+four‑level structure the decoder needs. Detector audio is untouched, so it carries both the voice
+and the GPS data bursts with their symbol geometry intact.</p>
+
+<table>
+<tr><th>Requirement</th><th>Why</th></tr>
+<tr><td class="k">Detector / flat output</td><td>Pre‑filter baseband; preserves the C4FM eye. Speaker audio is filtered → unusable for data.</td></tr>
+<tr><td class="k">Radio set WIDE</td><td>A narrow IF filter clips the ±1800&nbsp;Hz outer symbols; wide keeps all four levels.</td></tr>
+<tr><td class="k">Squelch open / monitor</td><td>The detector must keep producing baseband between calls, so the gate sees onsets and the noise floor stays measurable.</td></tr>
+<tr><td class="k">Correct channel &amp; NAC</td><td>Park on the fleet's frequency; the decoded NAC (Part D6) confirms you're on the right system.</td></tr>
+</table>
+
+<p>Not every radio labels this the same way. On a <b>Kenwood NX‑700</b> the proven tap is
+<b>DEO pin&nbsp;19</b> (a DSP‑routed detected‑signal output). Other makes expose an equivalent on an
+accessory connector labelled "discriminator," "detector," "flat," or "DEO." If a radio only gives
+you speaker audio, voice may still decode through dsd‑fme but clean GPS will not — the data lives in
+the raw baseband the speaker path throws away.</p>
+
+<h2><span class="n">B3</span>The sound‑card interface &amp; hardware BOM</h2>
+<p>The detector audio goes into a USB sound card. A flat <b>line‑level</b> interface is the clean
+choice: it passes the signal without the tone‑shaping a microphone input adds.</p>
+<ul>
+  <li><b>Preferred — a flat line‑in interface (e.g. Behringer UFO202).</b> Set the Line/Phono
+    switch to <b>LINE</b> (Phono engages an RIAA record‑player preamp that mangles C4FM). Wire the
+    detector output to the RCA line input center, ground to the shell. USB‑class‑compliant, no driver.</li>
+  <li><b>Alternate — a USB "mic" card (e.g. Sound Blaster Play!&nbsp;3).</b> Works via the mic input
+    with a small series resistor: detector → 4.7&nbsp;µF → 2.2&nbsp;kΩ → mic tip, ground → sleeve,
+    boost off, level low. The 2.2&nbsp;kΩ is for load‑easing and cap‑inrush, <em>not</em>
+    attenuation — the detector level already matches a mic input, so a heavy pad starves it.</li>
+</ul>
+<div class="callout"><b>Level matters more than volume.</b> Aim for a clean signal that never clips.
+Too hot (near full scale) hurts decoding far more than too quiet — the decoder's AGC normalizes a
+low level on its own. Capture at <b>48&nbsp;kHz</b> with Windows audio "enhancements" OFF. The
+48&nbsp;kHz choice is deliberate: it is an exact 10× the 4800 symbol rate, which keeps the symbol
+timing clean (and which matters again for the voice path in Part G3).</div>
+
+<h4>Full bill of materials</h4>
+<table>
+<tr><th>Item</th><th>Spec / example</th><th>Role</th></tr>
+<tr><td class="k">PC</td><td>Any capable Windows PC; a stripped dedicated box is best. Intel N5100‑class is plenty.</td><td>Runs the whole stack. Decode is light; only the voice vocoder is CPU‑notable.</td></tr>
+<tr><td class="k">Receive radio</td><td>Any P25‑capable radio with a flat detector output (e.g. Kenwood NX‑700, DEO pin 19).</td><td>Demodulates the RF to baseband.</td></tr>
+<tr><td class="k">USB sound card</td><td>Flat line‑in (Behringer UFO202) preferred; USB mic card acceptable.</td><td>Digitizes detector audio at 48&nbsp;kHz.</td></tr>
+<tr><td class="k">GPS (optional)</td><td>Binary Garmin GPS 18 USB, or a serial‑NMEA puck (Garmin 18x PC/LVC, u‑blox).</td><td>MY POSITION (your own dot).</td></tr>
+<tr><td class="k">Camera (optional)</td><td>Any USB or built‑in webcam.</td><td>Reads a dispatched‑destination QR.</td></tr>
+<tr><td class="k">Router</td><td>Small travel router (GL‑MT3000 / MT6000 class), gateway 192.168.8.1.</td><td>Serves the map to phones/tablets; optional Starlink WAN for the units.</td></tr>
+<tr><td class="k">Map media</td><td>SSD or internal storage with your own <code>.tpkx</code>/<code>.mbtiles</code> files.</td><td>Offline imagery under the fleet.</td></tr>
+</table>
+
+<section class="part">
+  <div class="pk">Part C</div>
+  <h1>Audio capture &amp; fan‑out</h1>
+  <p class="intro">Exactly one program is allowed to touch the sound card. It captures the detector
+  audio once and hands identical copies to everyone who needs it. That single rule is what lets a
+  third‑party voice decoder and our own GPS decoder read the same radio with nothing installed
+  between them.</p>
+</section>
+
+<h2><span class="n">C1</span>The splitter: one card, identical PCM to all</h2>
+<p><code>splitter.py</code> opens the card in <b>WASAPI exclusive mode</b> — so the Windows audio
+engine's level control, mixer and resampler are out of the path and the raw ADC stream reaches the
+decoders untouched — and serves that stream as <b>raw PCM, signed‑16‑bit little‑endian, mono,
+48&nbsp;kHz</b> to every TCP client on <code>127.0.0.1:7355</code>. dsd‑fme's TCP input opens the
+socket as libsndfile RAW / PCM_16 / little‑endian / 1 channel / 48000&nbsp;Hz — byte‑for‑byte what
+this serves — so it reads the audio with no virtual audio cable and no driver. Our decoder reads the
+same socket and has zero sound‑card code.</p>
+
+<h4>The three rules that make it robust</h4>
+<p><b>1 · Bind the socket before touching the card.</b> The listen socket on <code>:7355</code> comes
+up the instant the program starts; card acquisition may be slow or need retries. Binding first means
+the readers (dsd‑fme, the decoder) never lose a race against a late bind.</p>
+<p><b>2 · Acquire the card non‑interactively, by name.</b> The appliance boot has a console but no
+human to answer a prompt, so the splitter picks the radio input automatically from a list of
+name hints (<code>blaster</code>, <code>usb audio</code>, <code>ufo</code>, <code>codec</code>,
+<code>line&nbsp;(</code>, …), WASAPI instance first. Only an explicit <code>--pick</code> flag opens
+the interactive chooser.</p>
+<p><b>3 · Self‑heal a re‑enumerated card.</b> A USB sound card can re‑enumerate on its own (a USB
+nap, a sleep/wake, RF ingress). PortAudio builds its device list once at init and never refreshes
+it, so the old device index goes invalid (<code>-9996</code>) and a plain reopen reconnects to a
+dead handle — and because <em>both</em> voice and the map read this one socket, the whole box goes
+silent at once. The fix is a flow watchdog:</p>
+
+<pre><span class="cm"># the capture callback stamps the clock on every audio block;</span>
+<span class="cm"># a healthy card always delivers open-squelch hiss, so silence = a dead stream.</span>
+<b>STALL_S = 12</b>
+...
+with stream:
+    last_audio = now()
+    while running:
+        sleep(0.5)
+        if now() - last_audio &gt; STALL_S:
+            break                      <span class="cm"># leave the with-block → closes the stream</span>
+<span class="cm"># after a silent stream: force a fresh PortAudio bus scan, re-find the card BY NAME</span>
+sd._terminate(); sd._initialize()      <span class="cm"># fresh device list (dodges the -9996 stale index)</span>
+dev, name = _resolve_by_name(name, forced)   <span class="cm"># WASAPI copy first, then any hint match</span>
+</pre>
+
+<p>A backoff caps how fast PortAudio is re‑initialized when a card is chronically dead or absent
+(3&nbsp;s doubling to 30&nbsp;s), so a bad card cannot churn thousands of re‑inits an hour. The whole
+capture loop is wrapped so that <em>no</em> fault — an open failure, a silent card, a card absent at
+boot, even an exception thrown while <em>closing</em> a vanished exclusive stream — can exit the
+splitter. It recovers and both voice and the map come back on their own.</p>
+
+<div class="warn"><b>Landmine — exclusive mode is picky.</b> Opening WASAPI exclusive requires the
+WASAPI host‑API instance of the device (not the MME/DirectSound copy) and <code>blocksize=0</code>
+(a forced block size fails exclusive init). The splitter tries channel 1 then 2, and falls back to
+shared mode (<code>blocksize=2048</code>) only if exclusive truly can't open. Match the card by a
+normalized name prefix, never the exact string — MME truncates device names to 31 characters, so
+the same card reads differently across host APIs.</div>
+
 <!--NEXT-->
 </body></html>

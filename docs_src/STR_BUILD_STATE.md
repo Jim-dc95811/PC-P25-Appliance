@@ -15,8 +15,8 @@ break-inside:avoid; h2/h3 break-after:avoid; NEVER section{break-inside:avoid} �
 ## Outline + status  (✔ = written to the HTML on disk)
 - [x] Cover + how-to-read + TOC
 - [x] Part A — The whole machine (signal path SVG, invariants, port map, process model)
-- [ ] Part B — Physics & radio front end (C4FM, Tier-1, detector tap, UFO202, hardware BOM)
-- [ ] Part C — Audio capture & fan-out (splitter: WASAPI excl, :7355, self-heal)
+- [x] Part B — Physics & radio front end (C4FM, Tier-1, detector tap, UFO202, hardware BOM)
+- [x] Part C — Audio capture & fan-out (splitter: WASAPI excl, :7355, self-heal)
 - [ ] Part D — The decode engine (FULL derivation: frontend/fsk4_demod/framer/bch_nid/pdu_blocks + gate)
 - [ ] Part E — Your own position (Garmin D800, serial NMEA, self-fold, :10110, PLKT)
 - [ ] Part F — The map server (units_kml: StreamParser, .tpkx bundle format, tiles, alarms, endpoints)
