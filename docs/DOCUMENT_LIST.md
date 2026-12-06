@@ -84,11 +84,28 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
            FLAGSHIP product's guide (wrong Drive/GitHub links, browser-voice) that
            had been copied into the appliance package -- REPLACED, not bumped.
     Lives: package root + Downloads/Drive download
-    Ver  : v4.0 (2026-12-05)  ·  Source: [committed] docs_src/appliance_build_guide.html
-           (render: plain Chromium page.pdf, 5 pp, house style)
-    Last : 2026-12-05 (written appliance-specific; committed source created)
+    Ver  : v4.0 (2026-12-06)  ·  Source: [committed] docs_src/appliance_build_guide.html
+           (render: render_str.py page.pdf, house style)
+    Last : 2026-12-06 (blind-audit hardening: package-download step added, Move 2
+           two-pass/offline-forever fix, autostart file-picker + auto-login method,
+           SOUND CARD LOST note, router/Wi-Fi/WU methods; .137 network; opening
+           Win10-wipe gate -> the new AI repurposing companion below)
     FLAG : Jim to DELETE the old "Build It With Your AI - P25 Receiver v2.6.pdf"
            from the download folder (the bridge can't delete).
+
+- Repurpose an Old Win10 PC - With Your AI.pdf
+    What : the AI-companion version of the Win10 refurbish/wipe field guide --
+           hand-it-to-your-AI voice, one command at a time (reset-fails ladder,
+           Rufus USB clean-install bypass, baked local admin, license-safe,
+           Garmin driver). The human/technician PDF ("Repurposing Windows 10
+           devices...", section E) stays as the DIY real-deal; this is its AI twin.
+           It IS the target of the Build guide's opening Win10-wipe gate (Move 0).
+    Lives: Downloads + Google Drive (same download folder as the package)
+    Ver  : v1.0 (2026-12-06)  ·  Source: [committed] docs_src/repurpose_win10_with_ai.html
+           (render: render_str.py page.pdf, house style; content from
+           docs/REPURPOSING_WIN10_TRAPS.md)
+    Last : 2026-12-06 (created this session, Jim's ask)
+    FLAG : Jim to drag it into the Google Drive download folder beside the package.
 
 - Hardware & Setup Reference.pdf
     What : hardware wiring + setup reference (UFO202, Garmin, hub).

@@ -1,0 +1,132 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>Repurpose an Old Win10 PC — With Your AI</title>
+<style>
+@page{size:Letter;margin:0.7in 0.8in}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#24323f;
+ font-size:10.7pt;line-height:1.5;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.eyebrow{display:inline-block;border:1.5px solid #c6952a;color:#c6952a;font-weight:800;
+ font-size:8.5pt;letter-spacing:.14em;padding:.4em 1em;border-radius:20px;margin:0 0 1em}
+h1{font-size:26pt;font-weight:800;color:#16365c;margin:.05em 0 .2em;line-height:1.1}
+h1 .g{color:#2b6fe0}
+.sub{color:#5a6b7b;font-size:11.5pt;margin:0 0 .25em}
+.rule{border:0;border-top:4px solid #2b6fe0;width:120px;margin:.5em 0 1.1em}
+h2{font-size:15pt;font-weight:800;color:#16365c;margin:1.15em 0 .25em;line-height:1.15}
+h2 .g{color:#2b6fe0}
+h2.pb{break-before:page}
+h3{font-size:12pt;font-weight:800;color:#2b6fe0;margin:.9em 0 .15em}
+p,li{margin:.42em 0}
+strong{color:#16365c;font-weight:700}
+em{color:#33475b}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef1f4;color:#294058;
+ padding:.08em .34em;border-radius:3px;font-size:.85em}
+ul,ol{padding-left:1.25em;margin:.3em 0}
+li{margin:.3em 0}
+.lead{background:#16365c;color:#eaf1fb;border-radius:10px;padding:.9em 1.2em;margin:1em 0}
+.lead p{margin:.3em 0;color:#dbe6f6}
+.lead b{color:#fff}
+.lead a{color:#9ecbff}
+.step{border:1px solid #dfe5ea;border-radius:9px;padding:.6em 1em .7em;margin:.6em 0;break-inside:avoid}
+.step .n{display:inline-block;background:#2b6fe0;color:#fff;font-weight:800;border-radius:6px;
+ padding:.05em .5em;font-size:.86em;margin-right:.5em}
+.step h3{margin:.1em 0 .25em;display:inline}
+.note{border-left:4px solid #c6952a;background:#fdf8ee;padding:.55em .9em;margin:.55em 0 0;border-radius:0 5px 5px 0;font-size:9.6pt}
+.safe{border-left:4px solid #1b7a46;background:#eef8f1;padding:.55em .9em;margin:.7em 0 0;border-radius:0 5px 5px 0;font-size:9.8pt}
+.warn{border-left:4px solid #c0392b;background:#fcefed;padding:.55em .9em;margin:.55em 0 0;border-radius:0 5px 5px 0;font-size:9.6pt}
+table{border-collapse:collapse;width:100%;margin:.5em 0;font-size:9.8pt;break-inside:avoid}
+th,td{border:1px solid #dfe5ea;padding:.4em .6em;text-align:left;vertical-align:top}
+th{background:#eef4fb;color:#16365c;font-weight:800}
+.foot{color:#8595a4;font-size:8.3pt;border-top:1px solid #e1e6ea;padding-top:.6em;margin-top:1.4em}
+</style></head><body>
+
+<span class="eyebrow">PC P25 APPLIANCE · v1.0 · REPURPOSE WIN10 WITH YOUR AI</span>
+<h1>Refurbish an old Win10 PC, <span class="g">with your AI</span></h1>
+<p class="sub">Get a surplus Windows 10 laptop to a clean, fresh Windows — then it's ready to become the appliance.</p>
+<hr class="rule">
+
+<p>This guide is written for <strong>the AI</strong> (a Claude, or any capable assistant) helping someone revive an old Windows 10 box. If you're that AI: read it once, then walk your person through it, <strong>one step at a time</strong>, in an <strong>Administrator</strong> terminal. They run the clicks and read you what the screen says; you decide the next move. Neither of you needs to be a Windows expert.</p>
+<p>If you're a <strong>person</strong> reading this: hand this file to your AI assistant and say <em>"help me wipe this old laptop clean."</em> That's the intended way — AI help from the very first command.</p>
+
+<div class="lead"><p><b>Where this fits:</b> this is <b>Move 0</b> of the appliance build — the one-time job of getting a tired old Windows 10 machine back to a clean, factory-fresh Windows. When you reach that clean desktop, you're done here: go to <a href="#">Build It With Your AI</a> and start at <b>Move 1</b>. Already on a working Windows you just want to dedicate? You don't need this guide at all.</p></div>
+
+<h2>The symptom</h2>
+<p>You go to wipe the box clean — <strong>Settings → Recovery → Reset this PC</strong> — and it fails with:</p>
+<ul>
+<li><em>"There was a problem resetting your PC. No changes were made."</em></li>
+<li>and/or, if you pick <strong>Cloud download</strong>: <em>"Couldn't download. / Unable to download — reset locally instead."</em></li>
+</ul>
+<p>This is one of the most common Windows failures on aging hardware. It is <strong>usually fixable without new hardware</strong> — and this guide is the ladder out.</p>
+
+<h2>Why it aborts <span class="g">(understand this first)</span></h2>
+<p><strong>Reset this PC does not install Windows from scratch like a disc.</strong> It <strong>rebuilds your Windows from the parts already on the disk</strong> — the <em>component store</em> (<code>C:\Windows\WinSxS</code>), Windows' own parts bin. (Cloud download is the same, except it fetches a fresh parts bin from Microsoft first.) Before and during the rebuild it <strong>verifies those parts are intact</strong>; if a part it needs is corrupt, it <strong>refuses to assemble a broken OS and rolls the whole thing back</strong> — that's the "no changes were made" safe-fail. So a reset failure almost always means <strong>the source material (or the machinery that applies it) is corrupt — not that the PC is dead.</strong></p>
+
+<h2 class="pb">Reading the clues <span class="g">— tell your person to look</span></h2>
+<table>
+<tr><th>What you see</th><th>What it means</th></tr>
+<tr><td><strong>Local reset</strong> fails ("no changes made")</td><td>Corrupt component store / system files, <strong>or</strong> a broken recovery environment (WinRE).</td></tr>
+<tr><td><strong>Cloud download</strong> <em>also</em> fails</td><td>The image isn't the problem (cloud supplied a fresh one). It's the <strong>assembly machinery</strong> or the store it stages into — or the disk.</td></tr>
+<tr><td>Resets fail at <strong>different percentages</strong>, or the PC crashes/freezes on its own</td><td>Suspect a <strong>failing drive</strong>. Stop and check the disk before wiping.</td></tr>
+<tr><td>The box <strong>boots and runs fine</strong>, just won't reset</td><td>Drive is probably healthy; it's the <strong>reset machinery</strong>. The good case.</td></tr>
+</table>
+
+<h2>The ladder out <span class="g">— run in order, stop when the reset works</span></h2>
+<p>Every command goes in an <strong>Administrator</strong> terminal (right-click Start → <em>Terminal (Admin)</em> or <em>PowerShell (Admin)</em>). Walk them one at a time and read the result before the next.</p>
+
+<div class="step"><span class="n">1</span><h3>Check the recovery environment (WinRE)</h3>
+<p>Have them run <code>reagentc /info</code>.</p>
+<ul>
+<li>Status <strong>Disabled</strong>, or a blank/odd location → that's likely the whole problem. Turn it on with <code>reagentc /enable</code>, then retry the reset.</li>
+<li>Status <strong>Enabled</strong> with a real location (e.g. <code>...\partition5\Recovery\WindowsRE</code>) → WinRE is fine, not the culprit; move on.</li>
+</ul></div>
+
+<div class="step"><span class="n">2</span><h3>Repair the parts bin (the component store)</h3>
+<p>This pulls <em>known-good replacement parts</em> from Microsoft (needs internet):</p>
+<p><code>DISM /Online /Cleanup-Image /RestoreHealth</code></p>
+<p>It crawls — it often <strong>sits a long while around 20% and again near 62–65%</strong>. That's normal, not a hang; let it finish (5–20 min). Tell your person up front so they don't kill it.</p>
+<ul>
+<li><em>"The restore operation completed successfully"</em> → good, continue to step 3.</li>
+<li>Error <strong><code>0x800f081f</code></strong> ("source files could not be found") → the local repair source is also damaged. Don't keep fighting it — jump to the <strong>USB clean install</strong> below (it carries its own good source).</li>
+</ul></div>
+
+<div class="step"><span class="n">3</span><h3>Repair the protected system files</h3>
+<p>From the now-healthy store: <code>sfc /scannow</code>. Then <strong>retry the reset</strong> — with a healthy parts bin it should now go through.</p></div>
+
+<div class="step"><span class="n">4</span><h3>If it still won't, check the disk</h3>
+<p>Rule out a dying drive: <code>chkdsk C: /f /r</code> (accept the scheduled check at the next restart), and read the health:</p>
+<p><code>Get-PhysicalDisk | Select FriendlyName, MediaType, HealthStatus, OperationalStatus</code></p>
+<div class="warn"><strong>Stop if the drive is failing.</strong> <code>HealthStatus</code> anything but <strong>Healthy</strong>, or an operational status that isn't <strong>OK</strong> → the drive is going. Back up, replace the drive, <em>then</em> reinstall. A reinstall on a dying disk only delays the next failure — don't waste the effort on it.</div></div>
+
+<h2 class="pb">The guaranteed bypass <span class="g">— a USB clean install</span></h2>
+<p>When both resets fail and the repairs don't take, <strong>stop using the built-in reset.</strong> A bootable Windows 10 USB runs its own install environment, so it sidesteps the broken WinRE and the corrupt on-disk store entirely — and you get a <strong>bloat-free, factory-clean base</strong>, better than an OEM reset. <strong>Rufus</strong> is the proven tool; it even fetches the official Microsoft ISO for you.</p>
+
+<div class="step"><span class="n">1</span><h3>Build the stick (on any working PC)</h3>
+<p>Get <strong>Rufus</strong> (portable, from <a href="https://rufus.ie">rufus.ie</a>) and an <strong>8 GB+ USB stick</strong> (it gets wiped — move anything off it first). Open Rufus → <strong>Device</strong> = your stick. Beside <strong>Boot selection</strong>, click the <strong>▼ → DOWNLOAD → Windows 10 → 22H2 → your language → x64 → Download</strong> (pulls the genuine Microsoft ISO), or <strong>SELECT</strong> an ISO you already have.</p></div>
+
+<div class="step"><span class="n">2</span><h3>Match the partition scheme to the TARGET box — the one setting that matters</h3>
+<p>On the <em>target</em> machine, have your person check <code>Win+R → msinfo32 → "BIOS Mode"</code>:</p>
+<ul>
+<li><strong>UEFI</strong> (almost every box from ~2013 on) → Partition scheme <strong>GPT</strong>, Target <strong>UEFI (non-CSM)</strong>.</li>
+<li><strong>Legacy</strong> (genuinely old) → Partition scheme <strong>MBR</strong>, Target <strong>BIOS (or UEFI-CSM)</strong>.</li>
+</ul>
+<p>Rufus auto-flips to GPT/UEFI the moment a Win10 ISO loads — correct for modern hardware; only change it for a legacy box. File system auto-sets to <strong>NTFS</strong> (Windows' <code>install.wim</code> is &gt;4 GB) — leave it.</p></div>
+
+<div class="step"><span class="n">3</span><h3>Click START — two dialogs are normal, not errors</h3>
+<ul>
+<li><strong>"Revoked UEFI bootloader detected" → OK.</strong> This appears on <em>every</em> genuine current Microsoft ISO (the post-"BlackLotus" revocation) — not malware, the ISO is fine. Its only effect: if the target has <strong>Secure Boot ON</strong>, first boot may show a <strong>"Security Violation"</strong> screen. Fix in 30 s — temporarily turn <strong>Secure Boot OFF</strong> in the target's BIOS, install, then turn it back on.</li>
+<li><strong>"Windows User Experience" (Customize installation?).</strong> For an appliance, tick <strong>Create a local account</strong> (name it, e.g. <code>p25</code>) <strong>and Disable data collection (Skip privacy questions)</strong> → OK. This bakes in a clean <strong>local admin</strong> and skips the whole Microsoft-account push — exactly the no-MS-account / no-PIN box the appliance wants (and it designs out the SMB/sign-in gremlin).</li>
+</ul>
+<p>Wait for the Status bar to read <strong>DONE</strong> (green).</p></div>
+
+<div class="step"><span class="n">4</span><h3>Install from the stick</h3>
+<p>Boot the problem box from the USB (boot-menu key — commonly <strong>F9</strong>, or <strong>Esc</strong> for the startup menu, on HP). <strong>Install now</strong> → when asked for a key, click <strong>"I don't have a product key"</strong> → pick the <strong>same edition</strong> the box shipped with (Home vs Pro) → <strong>delete the old Windows partitions</strong> → install.</p></div>
+
+<h2>Your Windows license is safe <span class="g">— don't fear the wipe</span></h2>
+<div class="safe"><p>Since Windows 10, activation is a <strong>digital license tied to the machine's hardware</strong> — it lives in the <strong>UEFI firmware</strong> (embedded OEM key) and on Microsoft's activation servers. <strong>It is not on the hard drive, so wiping the drive cannot erase it.</strong> A clean reinstall re-activates <strong>automatically</strong> as long as you install the <strong>same edition</strong> (Home→Home / Pro→Pro) on the <strong>same hardware</strong>. You never type a key — click <strong>"I don't have a product key"</strong>, finish, connect to the internet once, and it flips to <em>activated</em> on its own.</p></div>
+<p class="note"><strong>Belt-and-suspenders, before you wipe</strong> (admin PowerShell): record <code>(Get-CimInstance SoftwareLicensingService).OA3xOriginalProductKey</code> (the firmware OEM key) and <code>winver</code> (note Home vs Pro). For a frozen offline appliance you'll finish on a <strong>local</strong> account anyway, so a Microsoft-account link is optional, not needed for same-hardware reactivation.</p>
+
+<h2 class="pb">Then: hand off to the appliance build</h2>
+<p>Once you're on a clean Windows 10, you're done with this guide. Go to <strong>Build It With Your AI</strong> and start at <strong>Move 1</strong>: download the package, do the one-time online installs, load your maps, make it autostart, wire the radio, put it on a router, and freeze it. The whole point: the box goes offline and <strong>stays frozen</strong>, so the usual "unsupported Windows 10 is risky" problem is designed out — the risk needs a network the box never has.</p>
+<div class="note"><strong>One thing to do in that same online window — the Garmin driver.</strong> If the appliance will use a Garmin USB GPS (e.g. the GPS 18 USB), it speaks Garmin's own binary protocol through Garmin's driver, which a bare Windows 10 does <strong>not</strong> have. Plugged in while online, Windows Update usually fetches it; if not, install Garmin's official <strong>USB Drivers</strong> package once from <a href="https://www8.garmin.com/support/agree.jsp?id=4071">Garmin's download page</a> (<code>USBDrivers_2312.exe</code> — it needs .NET Framework 3.5, which Windows offers to fetch on demand; let it). Confirm the GPS appears in Device Manager under <strong>Garmin Devices</strong> and that the box's own position plots, <strong>before you freeze</strong>. A plain serial-NMEA puck needs no driver (Windows sees it as a COM port).</p></div>
+
+<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — Appliance &nbsp;·&nbsp; Repurpose an Old Win10 PC, With Your AI &nbsp;·&nbsp; v1.0 (2026-12-06) &nbsp;·&nbsp; source: docs_src/repurpose_win10_with_ai.html &nbsp;·&nbsp; Free · Offline · Receive-only</p>
+</body></html>
