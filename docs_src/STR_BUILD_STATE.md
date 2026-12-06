@@ -22,7 +22,7 @@ break-inside:avoid; h2/h3 break-after:avoid; NEVER section{break-inside:avoid} �
 - [x] Part F — The map server (units_kml: StreamParser, .tpkx bundle format, tiles, alarms, endpoints)
 - [x] Part G — Voice (dsd-fme integration + REBUILD APPENDIX: LDU/Annex-H/LC-source-ID/mbelib)
 - [x] Part H — Dispatch & offline directions (QR air-gap, OpenCV reader, Valhalla route_engine, qr_svg)
-- [ ] Part I — The appliance (boot orchestrator, P25Display/WebView2, install/autostart, OS harden, Win10 deploy, network)
+- [x] Part I — The appliance (boot orchestrator, P25Display/WebView2, install/autostart, OS harden, Win10 deploy, network)
 - [ ] Part J — The laws (version/sanctified-folder discipline, receive-only/offline/QR-only)
 - [ ] Appendix A — Dependency manifest
 - [ ] Appendix B — Constants reference (every magic number)

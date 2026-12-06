@@ -1263,5 +1263,128 @@ address, so a crew that types <code>192.168.x.x:8080</code> lands on nothing. A 
 IP at request time (a tiny <code>lan_ip()</code> that reads the primary route without sending a
 packet), so the code is correct no matter how the operator reached the page.</div>
 
+<section class="part">
+  <div class="pk">Part I</div>
+  <h1>The appliance</h1>
+  <p class="intro">Everything so far is the software that decodes and serves. This part is what turns a
+  Windows PC into a box that boots straight into service, serves itself, survives a power loss, and
+  never wanders off to sleep or to the internet — the difference between a demo and a tool a crew can
+  trust in a truck.</p>
+</section>
+
+<h2><span class="n">I1</span>The boot orchestrator</h2>
+<p>The real boot path is <b>not</b> the Start <code>.bat</code> — it is the orchestrator
+(<code>appliance_display.pyw</code>). The installer registers a logon task that runs
+<code>pythonw appliance_display.pyw "&lt;System Files&gt;"</code>; the Start <code>.bat</code> is only
+used by the installer to <em>locate</em> that folder, and is never run at boot. Anything that must come
+up on boot has to be started by the orchestrator. It brings the stack up in a strict order (because
+the readers must not race the splitter's socket), then shows the map, then watches everything:</p>
+
+<figure>
+<svg viewBox="0 0 900 150" role="img" aria-label="Appliance boot order">
+  <style>
+    .ob{fill:#fff;stroke:#16365c;stroke-width:1.2} .obt{font:700 9.5px -apple-system,Segoe UI,Arial;fill:#16365c}
+    .obs{font:8px -apple-system,Segoe UI,Arial;fill:#5c6b7a} .of{stroke:#5c6b7a;stroke-width:1.5;fill:none;marker-end:url(#ar)}
+    .num{font:700 9px ui-monospace,Consolas,monospace;fill:#b5862a}
+  </style>
+  <rect class="ob" x="6"   y="44" width="118" height="46"/><text class="num" x="14" y="38">1</text><text class="obt" x="16" y="64">Splitter</text><text class="obs" x="16" y="80">grabs card · :7355</text>
+  <rect class="ob" x="162" y="24" width="118" height="38"/><text class="num" x="170" y="20">2a</text><text class="obt" x="172" y="48">Map server</text>
+  <rect class="ob" x="162" y="74" width="118" height="38"/><text class="num" x="170" y="70">2b</text><text class="obt" x="172" y="98">Decoder</text>
+  <rect class="ob" x="318" y="24" width="118" height="38"/><text class="num" x="326" y="20">3</text><text class="obt" x="328" y="48">dsd‑fme</text>
+  <rect class="ob" x="318" y="74" width="118" height="38"/><text class="num" x="326" y="70">4</text><text class="obt" x="328" y="98">QR reader</text>
+  <rect class="ob" x="474" y="44" width="130" height="46" style="stroke-width:2"/><text class="num" x="482" y="38">5</text><text class="obt" x="484" y="64">P25Display.exe</text><text class="obs" x="484" y="80">full‑screen map</text>
+  <rect class="ob" x="648" y="44" width="246" height="46" fill="#f3f6fb"/><text class="obt" x="660" y="62">Watchdog loop (every 5 s)</text><text class="obs" x="660" y="80">respawn · heartbeat 30 s · single‑instance :8099</text>
+  <line class="of" x1="124" y1="60" x2="160" y2="44"/><line class="of" x1="124" y1="70" x2="160" y2="90"/>
+  <line class="of" x1="280" y1="44" x2="316" y2="44"/><line class="of" x1="280" y1="92" x2="316" y2="92"/>
+  <line class="of" x1="436" y1="52" x2="472" y2="60"/>
+  <line class="of" x1="604" y1="66" x2="646" y2="66"/>
+  <text class="obs" x="162" y="130">dsd waits until :7355 is listening · decoder gets NO --device (splitter owns the card) · display has NO browser fallback</text>
+</svg>
+<figcaption>The boot order. The splitter must bind <code>:7355</code> first; the decoder and dsd‑fme
+are its readers; the display is a local client of the map server on <code>:8080</code>.</figcaption>
+</figure>
+
+<p>The watchdog respawns the map server, decoder and QR reader on death; relaunches the splitter only
+after its feed has been down &gt;25&nbsp;s (grace, no flapping); and relaunches the display only on a
+<em>crash</em> — a clean exit (operator closed it) stands it down, and a crash loop is capped at 3 in
+60&nbsp;s (so a missing WebView2 runtime fails loud instead of thrashing). A single‑instance lock on
+<code>:8099</code> stops two orchestrators fighting, and a heartbeat line every 30&nbsp;s makes a
+field death diagnosable under <code>pythonw</code> (which has no console).</p>
+
+<h2><span class="n">I2</span>The display host (WebView2, no Edge)</h2>
+<p>The full‑screen map is shown by <b>our own lean WebView2 host</b> (<code>P25Display.exe</code>) —
+a borderless window pointed at <code>http://127.0.0.1:8080/</code>, no browser chrome, no tabs, no
+address bar. It is deliberately <b>our host or nothing</b>: there is no browser fallback, so a broken
+display fails loud instead of silently reverting to a browser and hiding the fault. The <b>MIN</b>
+button on the map posts a <code>minimize</code> message the host already handles (so no rebuild is
+needed to add it).</p>
+<div class="note"><b>Build note.</b> The <code>.exe</code> is built on the deployment PC from
+<code>Program.cs</code> (a WinForms + WebView2 project) — the sandbox can't compile .NET. Validate
+offline (XML/brace balance, member names), then <code>winget install Microsoft.DotNet.SDK.8</code>
+and build. WinForms has no control‑level <code>AcceleratorKeyPressed</code> (that's WPF only), so
+keyboard handling injects JS via <code>AddScriptToExecuteOnDocumentCreatedAsync</code> and handles
+<code>WebMessageReceived</code>; set high‑DPI with <code>Application.SetHighDpiMode</code>, not an
+app manifest.</div>
+
+<h2><span class="n">I3</span>Install, autostart &amp; OS hardening</h2>
+<p>Deployment is: the version folder lands on the box, then one click of
+<code>Install autostart.bat</code> (self‑elevating → <code>install_autostart.ps1</code>). The
+installer copies the orchestrator, the display host and the hardening script into a stable
+<code>%LOCALAPPDATA%\P25Appliance</code> location (so the setup folder stays disposable) and registers
+the logon tasks: <b>Receiver</b> (the orchestrator) and <b>Harden</b> (the power re‑assert). On reboot
+the box comes up hands‑off.</p>
+<div class="warn"><b>Landmine — the installer uses the Start bat only to find the folder.</b> Its file
+picker defaults to the last folder used, so it's easy to re‑pick the <em>old</em> version's Start bat.
+Navigate out to the new version folder and pick <em>its</em> Start bat. And remember the Start bat is
+never run at boot — the <b>orchestrator</b> is the boot path.</div>
+<p><b>OS hardening</b> (<code>harden_power.ps1</code>, re‑run at <em>every</em> logon) makes the box
+behave like an appliance: never sleep or blank, <b>USB selective suspend OFF</b> (AC and battery),
+hibernate off, power/sleep buttons do nothing, Fast Startup off, and boot‑time NTFS autocheck
+restored. It re‑asserts every logon because a Windows or vendor update can quietly re‑enable USB
+selective suspend — the documented cause of an overnight silent‑decode (the sound card naps and never
+wakes). The relevant powercfg GUIDs are in Appendix&nbsp;B.</p>
+
+<h2><span class="n">I4</span>Deploying to a fresh Windows 10 box</h2>
+<p>The appliance's natural home is a surplus Windows 10 laptop given a frozen second life: offline and
+single‑purpose, it needs no updates <em>because</em> it is air‑gapped. The governing rule is that
+<b>everything needing the internet must happen before the freeze</b>. The order that matters:</p>
+<ol>
+  <li><b>OOBE offline → a local admin.</b> At the network screen choose "I don't have internet →
+    Continue with limited setup"; the first local account is automatically the administrator — no
+    Microsoft account or PIN (which also sidesteps sign‑in gremlins).</li>
+  <li><b>Online once, do every install:</b> Python 3 (tick Add‑to‑PATH; winget is often absent on a
+    fresh Win10, so the Start bat falls back to python.org), the Start bat once (it pip‑installs
+    numpy, scipy, pyserial, sounddevice, opencv‑python, pillow, pyvalhalla==3.9.3), the
+    <b>Evergreen WebView2 Runtime</b> (the silent breaker — the full‑screen display needs it), and the
+    Garmin USB driver (its 2015 installer needs .NET&nbsp;3.5, which Windows fetches on demand). If
+    routing: copy the Valhalla tiles to <code>C:\valhalla_data</code>.</li>
+  <li><b>Install autostart → reboot → prove</b> the box comes up hands‑off to the map.</li>
+  <li><b>Set auto‑login</b> and reserve the box's address on the router (its MAC).</li>
+  <li><b>Freeze:</b> disable Windows Update, and add a router firewall rule blocking the box from the
+    WAN zone so it is <b>LAN‑only</b> (it still serves <code>:8080</code> to every device — that is
+    switched, never routed — but can't reach the internet).</li>
+</ol>
+<div class="warn"><b>Landmine — the built‑in Reset often fails on old hardware.</b> Reset rebuilds
+Windows from the on‑disk component store and aborts if those parts are corrupt (both local and cloud
+failing points at the store or a dying drive, not the image). Ladder: <code>reagentc /info</code> →
+<code>DISM /Online /Cleanup-Image /RestoreHealth</code> → <code>sfc /scannow</code> → retry; then a
+<b>USB clean install</b> as the guaranteed bypass (Rufus; match the partition scheme to the target's
+<code>msinfo32</code> BIOS mode → GPT/UEFI; the "revoked UEFI bootloader" warning on a genuine current
+ISO is normal). The "Windows User Experience" screen can bake the appliance's clean local admin.</div>
+
+<h2><span class="n">I5</span>The network</h2>
+<p>The box is a plain <b>DHCP client</b>; a small travel router owns the LAN. The router (gateway
+<code>192.168.8.1</code>) pins the box by a DHCP reservation on its MAC to
+<code>192.168.8.2</code> (below the router's <code>.100</code> pool), so the map address doesn't move;
+devices join the same router by <b>Wi‑Fi or Ethernet</b> and open <code>http://192.168.8.2:8080/</code>
+or scan the on‑screen Phone QR. The router's WAN is optional — a Starlink dish gives the <em>units</em>
+internet while the box itself stays offline. A wrong box IP breaks only a device using a <em>printed</em>
+address; the box is fully functional on any IP (everything internal is loopback) and a phone scanning
+the live on‑screen QR always connects (it's dynamic).</p>
+<div class="callout"><b>The whole threat model, in one line.</b> The router firewall blocks the box
+from the internet and the box can't phone out, so the only thing that can reach the box is a device on
+the trusted crew router — and the only thing that reaches it from the outside world is a QR, as light.
+There is no remote attacker in scope.</div>
+
 <!--NEXT-->
 </body></html>
