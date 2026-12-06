@@ -204,7 +204,10 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            Reference' title, as built: the insiders' joke, a solid read for the rest)
     Ver  : 2026-12-06  .  Source: [committed] docs_src/system_technical_reference.html
            (render: docs_src/render_str.py -- Playwright Chromium page.pdf, house style)
-    Last : 2026-12-06 (created; full self-contained reproduction reference)
+    Last : 2026-12-06 (created; then fresh-eyes audited + a full fix pass -- decode-kernel
+           tables now reproduced in Appendix B (fsk4 taps 129x8, _DEINT, GFexp/GFlog, voice
+           iW/iX/iY/iZ), NID coordinate frames reconciled, status phase + parity + BCH poly
+           given, P25 defined, acronym glossary added; 46 pp. 'Rebuild from this page alone' now holds.)
 
 ================================================================================
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
