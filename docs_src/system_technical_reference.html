@@ -180,6 +180,12 @@
     <span class="pt">Part J · The laws</span>
     <li><span class="num">J1</span><span class="s">The sanctified‑folder &amp; version discipline</span></li>
     <li><span class="num">J2</span><span class="s">Receive‑only · offline · QR‑only</span></li>
+    <span class="pt">Part K · The code, coder to coder</span>
+    <li><span class="num">K1</span><span class="s">The house style</span></li>
+    <li><span class="num">K2</span><span class="s">The decode kernel — look but don't touch</span></li>
+    <li><span class="num">K3</span><span class="s">The plumbing</span></li>
+    <li><span class="num">K4</span><span class="s">The specialist files &amp; the libraries</span></li>
+    <li><span class="num">K5</span><span class="s">The .bat files — a Python coder's nightmare</span></li>
     <span class="pt">Appendices</span>
     <li><span class="num">A</span><span class="s">Dependency manifest</span></li>
     <li><span class="num">B</span><span class="s">Constants reference</span></li>
@@ -1385,6 +1391,359 @@ the live on‑screen QR always connects (it's dynamic).</p>
 from the internet and the box can't phone out, so the only thing that can reach the box is a device on
 the trusted crew router — and the only thing that reaches it from the outside world is a QR, as light.
 There is no remote attacker in scope.</div>
+
+<section class="part">
+  <div class="pk">Part J</div>
+  <h1>The laws</h1>
+  <p class="intro">A system is only reproducible if the rules that keep it coherent survive the next
+  pair of hands. Two sets of laws do that here: the discipline that keeps the living copy of the code
+  honest, and the three absolutes that define what this box is and is not.</p>
+</section>
+
+<h2><span class="n">J1</span>The sanctified‑folder &amp; version discipline</h2>
+<p>There is exactly one authoritative copy of the project — the <b>master folder</b> on the
+deployment machine. Source pushed to a repository is scratch space for testing (<em>"GitHub is
+RAM"</em>); the folder wins, always. A single ruling file in that folder carries the version history
+and this rule. Nothing on any file changes without the full sequence, in order:</p>
+<ol>
+  <li><b>Freeze</b> — copy the current (soon‑to‑be‑old) version folder intact into an Archive, one
+    frozen copy per version, never overwritten. <em>Archive holds only superseded versions; the
+    current version lives only in the root; the same version name is never in both at once.</em></li>
+  <li><b>Bump</b> — rename the root folder to the new version <em>and</em> update every in‑app version
+    string together, so the running build always equals the folder name.</li>
+  <li><b>Note</b> — add a dated entry to the ruling file saying exactly what changed.</li>
+  <li><b>Edit</b> — only now make the change, and never edit the current version in place.</li>
+</ol>
+<div class="law"><b>The three version strings that must move together</b> (so the box never says one
+number outside and runs another): the decoder's <code>VERSION</code>, the launcher's window title, and
+the map page's <code>&lt;title&gt;</code> plus its on‑screen bar. Component files (the map server, the
+self‑check) carry their own component versions that track those files, not the product.</div>
+<p>The other half of the discipline is the build philosophy (Invariant 5): the proven signal kernel is
+reused verbatim as a sealed unit; the plumbing around it is written clean and coherent, never
+byte‑copied together from old pieces. Reusing a validated engine is encouraged; Frankenstein plumbing
+is the thing forbidden.</p>
+
+<h2><span class="n">J2</span>Receive‑only · offline · QR‑only</h2>
+<p>Three absolutes define the box. They are repeated here, last, because they are the easiest to erode
+in a rebuild and the most important to keep:</p>
+<div class="law"><b>Receive‑only.</b> The box only ever listens. It never transmits on the air and
+never changes a radio's settings; the GPS readers send only a device's own standard start/stop
+commands. If a rebuild adds a transmit path, it is no longer this system.</div>
+<div class="law"><b>Fully offline.</b> No internet, no cell, no cloud. Maps are local files, routing is
+computed on the box, nothing phones home — and on a dedicated appliance that is why it needs no
+updates. Offline is a feature, not a limitation.</div>
+<div class="law"><b>Only a QR gets in.</b> The single thing that ever crosses from the outside world
+into the box is a dispatched QR, read by the camera as light — never a network connection. Keep that
+the only inbound path and the box stays safe to freeze and firewall off the internet entirely.</div>
+
+<!-- ===================== APPENDICES ===================== -->
+<section class="part">
+  <div class="pk">Part K</div>
+  <h1>The code, coder to coder</h1>
+  <p class="intro">Pull up a chair. The formal reference is behind us; this is the file‑by‑file tour
+  the way you'd give it to another Python dev who just cloned the repo — what each script is, why it's
+  built the way it is, which library is pulling its weight, and where the bodies are buried. Same
+  facts, looser tie.</p>
+</section>
+
+<h2><span class="n">K1</span>The house style</h2>
+<p>First, the vibe, because it explains every file: <b>stdlib first, numpy/scipy only where the math
+earns it, and processes over threads‑sharing‑everything.</b> The map server, the feed server, the
+splitter's fan‑out, the whole HTTP layer, the QR encoder, the Garmin driver — all pure standard
+library. numpy and scipy show up only in the decode engine and the voice demod, where you genuinely
+want vectorized FFTs and <code>resample_poly</code>. Nothing reaches for a framework. There's no
+Flask, no asyncio, no message bus — just <code>http.server</code>, <code>socket</code>,
+<code>threading</code>, and <code>subprocess</code>, wired by hand.</p>
+<p>The other half of the style is the rule from Invariant&nbsp;5: the signal‑processing kernel is a
+<b>sealed, bit‑exact unit</b> you bolt in and do not touch, and everything around it is clean,
+coherent plumbing you're free to rewrite. So when you open these files you'll feel two different
+temperaments — the kernel files read like transcribed math with "do not re‑derive" energy, and the
+plumbing reads like ordinary, friendly Python. That's on purpose.</p>
+
+<h2><span class="n">K2</span>The decode kernel — look but don't touch</h2>
+<p>These six are the crown jewels, ported from the OP25 lineage and proven bit‑for‑bit. Treat the
+tables as constants of nature.</p>
+<ul>
+  <li><b><code>frontend.py</code></b> — tiny, ~40 lines, and the one that humbled everyone: a
+    hand‑rolled moving‑average pre‑filter will <em>not</em> decode, and it took a while to accept
+    that. The fix is the real C4FM RX de‑emphasis matched filter, generated from the
+    <code>sin(t)/t</code> transfer function via <code>irfft</code>. <code>rmsagc</code> is a scalar
+    one‑pole loop — not vectorized, and that's fine, it runs once per burst.</li>
+  <li><b><code>fsk4_demod.py</code></b> — the MMSE symbol‑clock recovery. This is the one that's a
+    scalar per‑sample loop in Python and looks like it <em>should</em> be slow, but bursts are ~0.5&nbsp;s
+    and ~10&nbsp;s apart, so who cares. The <code>fsk4_taps.npy</code> next to it is a 129×8 machine‑
+    generated interpolator table; don't regenerate it, just <code>np.load</code> it. Every gain in
+    here (<code>K_SYMBOL_SPREAD</code>, etc.) is OP25 verbatim — the comment literally says "don't
+    re‑derive," and it's right.</li>
+  <li><b><code>bch_nid.py</code></b> — the BCH(63,16) decoder for the Network ID. Pure integer math
+    over GF(2⁶) with two lookup tables (<code>GFexp</code>/<code>GFlog</code>), Berlekamp–Massey, and
+    a Chien search. It's dense and unlovely and completely correct; port it as a black box.</li>
+  <li><b><code>pdu_blocks.py</code></b> — the FEC primitives. The money function is
+    <code>viterbi_deinterleave_12</code> (replacing OP25's greedy decoder, which hard‑failed on
+    residual errors). The <code>_DEINT</code>, <code>_NEXT</code>, <code>_STMAP</code>,
+    <code>_PAIRS</code> tables are the P25 trellis and interleave — sacred. <code>count_bits</code> is
+    a Kernighan popcount; everything leans on it.</li>
+  <li><b><code>framer.py</code></b> — glues sync‑finding + NID validation + PDU assembly. The sync
+    search is a sliding 48‑bit accumulator with a popcount threshold — no correlation, no numpy, just
+    a loop. Clean seam between the sacred (what it calls) and the plumbing (how it iterates).</li>
+  <li><b><code>live_core.py</code></b> — the orchestration of the above into <code>decode_at</code>
+    (one burst → NMEA or nothing), plus the streaming <code>LiveDecoder</code> and the band‑ratio
+    onset detector. The lead‑in sweep and dual‑polarity retry live here; it's the "try hard before
+    giving up" layer.</li>
+</ul>
+<div class="note"><b>Jam note.</b> If you're re‑implementing in another language, the kernel is the
+only part where you should copy the constants exactly and test against known‑good captures bit‑for‑bit.
+Everything else you can write in your own idiom.</div>
+
+<h2><span class="n">K3</span>The plumbing — write it however you like</h2>
+<ul>
+  <li><b><code>combo_core.py</code></b> — the two‑rooms gate. Room&nbsp;1 is the <code>feed()</code>
+    band‑ratio state machine; Room&nbsp;2 is a daemon thread draining a bounded
+    <code>queue.Queue</code> (drop‑oldest on overflow — a nice, honest backpressure choice). This is
+    where the half‑duplex "GPS‑or‑voice, never both" rule lives. The whole thing is maybe 200 lines
+    and has no numpy in the hot path except the FFT for the ratio.</li>
+  <li><b><code>traveler_pc.py</code></b> — the decoder's shell and the one with the <code>main()</code>.
+    It opens the <code>:7355</code> socket, turns bytes into float samples (<code>np.frombuffer</code>
+    on <code>&lt;i2</code>, scale by 1/32768), feeds the <code>ComboDecoder</code>, and runs a tiny
+    hand‑rolled NMEA‑over‑TCP server (<code>NmeaServer</code>) plus the self‑GPS threads. Nice touches
+    to steal: it reconfigures stdout to line‑buffered so the log is live under redirection, and it
+    carries a <code>--replay &lt;wav&gt;</code> mode so you can self‑test the whole chain against a
+    recording with no hardware.</li>
+  <li><b><code>splitter.py</code></b> — the only file that imports <code>sounddevice</code>. The
+    PortAudio dance is all here: WASAPI exclusive with <code>blocksize=0</code>, the by‑name
+    re‑resolve, the <code>sd._terminate()/_initialize()</code> bus rescan. The fan‑out server is a
+    <code>set</code> of client sockets under a lock and a <code>sendall</code> loop — the same
+    pattern as the NMEA server, applied to raw PCM. If you've ever written a toy TCP broadcaster,
+    this will feel like home.</li>
+  <li><b><code>units_kml.py</code></b> — the big one (~1,100 lines) and the most fun to read. It's a
+    single <code>ThreadingHTTPServer</code> with one handler doing routing by hand. Highlights: the
+    <code>_Tpkx</code> class reads Esri Compact Cache bundles by <code>struct.unpack</code> and
+    <code>seek</code> with a <code>threading.local</code> file handle (thread‑safe reads, no locks on
+    the hot path); <code>StreamParser</code> is the same frame‑agnostic NMEA parser the GPS tracker
+    used; and the routing cache is guarded by a dedicated compute lock because the Valhalla Actor
+    isn't thread‑safe. It's a clinic in doing a real server with nothing but
+    <code>http.server</code>.</li>
+  <li><b><code>route_engine.py</code></b> — the only <code>pyvalhalla</code> consumer. Thin: find the
+    config, load the Actor once, re‑point the tile dir, decode the precision‑6 polyline by hand. The
+    graceful‑off path (no pyvalhalla → <code>available=False</code>) means the whole map runs fine
+    without it, which is exactly how an optional feature should degrade.</li>
+  <li><b><code>appliance_display.pyw</code></b> — the orchestrator, pure <code>subprocess</code> +
+    <code>threading</code>. No supervisor library; it rolls its own crash‑only‑respawn, backoff cap,
+    heartbeat log, and single‑instance lock (bind a localhost port, hold it for process life). The
+    patterns were cross‑checked against systemd/supervisord semantics, done in ~500 lines of stdlib.</li>
+</ul>
+
+<h2><span class="n">K4</span>The specialist files</h2>
+<ul>
+  <li><b><code>garmin_usb.py</code></b> — the gnarliest file, and the most satisfying. Pure
+    <code>ctypes</code> against SetupAPI + kernel32 to talk Garmin's binary protocol with no driver
+    change. The lesson stamped all over it: set <code>restype</code>/<code>argtypes</code> on every
+    Win32 function or your 64‑bit handles get silently truncated. The interrupt‑read reassembly
+    (64‑byte chunks until a short one) is the kind of thing you only learn by losing a longitude.</li>
+  <li><b><code>nmea_gps.py</code></b> — the friendly cousin. <code>pyserial</code>, probe each COM
+    port at a list of bauds, keep the first that streams <code>GGA,</code>. Read‑only, buffered line
+    split, nothing clever — exactly right.</li>
+  <li><b><code>qr_svg.py</code></b> — a from‑scratch QR encoder because the PyPI QR libraries were
+    blocked in the build sandbox, and honestly it's a gem: Reed–Solomon over GF(256), the
+    finder/alignment/timing/format patterns, the zig‑zag placement, all eight masks scored by the
+    real penalty rules. ~200 lines, no dependencies, and it has a JavaScript twin running the dispatch
+    Broadcaster. If you ever wondered how a QR code is actually built, read this one top to bottom.</li>
+  <li><b><code>voice_frames.py</code> + <code>voice_build/imbe_ota.c</code></b> — the voice jam.
+    Python pulls the IMBE frames out of the LDUs (fixed‑timing demod, the DSD‑style status‑skip
+    reader, the Annex‑H interleave tables) and the link‑control source ID; the C driver hands the
+    frames to vendored <b>mbelib</b> for the actual vocoding. The one thing to internalize: use the
+    144‑bit over‑air mbelib path, and gate on quality before you vocode or you'll ship screech.</li>
+</ul>
+
+<h4>The library lineup, and why each made the cut</h4>
+<table>
+<tr><th>Library</th><th>Used by</th><th>Why it, and not stdlib</th></tr>
+<tr><td class="k">numpy</td><td>decode engine, voice</td><td>vectorized FFTs, convolutions, buffer views over int16 PCM</td></tr>
+<tr><td class="k">scipy.signal</td><td>front end, gate, voice</td><td><code>lfilter</code>, <code>resample_poly</code>, <code>spectrogram</code> — the DSP you don't want to hand‑roll</td></tr>
+<tr><td class="k">sounddevice</td><td>splitter</td><td>the only clean way to open WASAPI exclusive from Python (PortAudio)</td></tr>
+<tr><td class="k">pyserial</td><td>serial GPS</td><td>cross‑platform COM port I/O + port enumeration</td></tr>
+<tr><td class="k">opencv‑python</td><td>QR reader</td><td>camera capture + a battle‑tested QR detector</td></tr>
+<tr><td class="k">pillow</td><td>QR reader</td><td>image handling around the camera frames</td></tr>
+<tr><td class="k">pyvalhalla</td><td>route_engine</td><td>an actual offline routing engine with local tiles — the one genuinely heavy dependency</td></tr>
+<tr><td class="k">ctypes (stdlib)</td><td>garmin_usb</td><td>raw Win32 to talk to a device with no Python driver</td></tr>
+<tr><td class="k">http.server, socket, threading, subprocess, struct, sqlite3, zipfile (stdlib)</td><td>everything else</td><td>because they're enough, and "enough" ships</td></tr>
+</table>
+<h2><span class="n">K5</span>The .bat files — a Python coder's nightmare</h2>
+<p>Now the part nobody warns you about. All this clean Python is launched by <b>Windows batch
+files</b>, because the deployment reality is a crew member who double‑clicks an icon — not a dev at a
+terminal. And batch is a <em>different</em> language with its own cruel sense of humor. These little
+<code>.bat</code> files cost more debugging sweat per line than anything in the DSP. The scars, so you
+don't earn them again:</p>
+<ul>
+  <li><b>The flash‑and‑close.</b> A double‑clicked <code>.bat</code> that errors just <em>vanishes</em>
+    — the window closes before you can read why, and you're left guessing. <b>The fix is never another
+    blind code edit; it's to SEE the error:</b> open a Command Prompt first, <code>cd /d "&lt;folder&gt;"</code>,
+    and run the <code>.bat</code> by name. Now the window stays and the real error prints. This one rule
+    retires hours of thrashing.</li>
+  <li><b>Unescaped parentheses inside an <code>if ( … )</code> block abort the batch</b> — <em>before</em>
+    any <code>pause</code>, so it flashes. An innocent <code>echo Installing X (one-time)...</code>
+    inside an <code>if errorlevel 1 ( … )</code> closes the block early and dies with
+    "<code>… was unexpected at this time.</code>" Remove the parens or escape them <code>^(</code>
+    <code>^)</code>. The <code>…</code> in that error is the tell.</li>
+  <li><b>Always end a launcher with <code>pause</code></b> — the batch owns its window; never rely on
+    the child program's own prompt to hold it open. If it still flashes despite a <code>pause</code>, it
+    errored before reaching it (see above).</li>
+  <li><b>Don't use Python <code>input()</code> for a menu in a double‑clicked console.</b> stdin there
+    is unreliable and will blow past your prompt to "no choice." Have the <em>batch</em> read the choice
+    with <code>set /p</code> and pass it as an argument (<code>--state N</code>); keep the Python fully
+    non‑interactive. Batch <code>set /p</code> is rock‑solid on a double‑click; Python's stdin is not.</li>
+  <li><b>The UNC‑path trap.</b> Run a <code>.bat</code> from <code>\\server\share</code> and
+    <code>cd /d</code> fails ("CMD does not support UNC paths"), silently dumping you in
+    <code>C:\Windows</code> so every relative lookup misses. Copy the folder local first, or make the
+    batch UNC‑safe with <code>pushd</code>/<code>popd</code> (which maps the share to a temp drive letter).</li>
+  <li><b>winget is often missing on a fresh Win10</b>, so the install launcher can't assume it — it
+    detects winget, and falls back to opening python.org. And it <em>never</em> does a silent
+    download‑and‑run (that trips Defender); it offers a visible install or sends you to the page.</li>
+</ul>
+<p>With that pain understood, the actual cast of batch files is short and each has one job:</p>
+<table>
+<tr><th>.bat</th><th>Job</th></tr>
+<tr><td class="k">Start Claude McNally P25 Receiver.bat</td><td>the one‑time online install (pip the libs, detect Python) + the manual‑run launcher. Not the boot path.</td></tr>
+<tr><td class="k">Start Splitter.bat</td><td>launches the splitter in its own console (installs its own sounddevice/numpy first).</td></tr>
+<tr><td class="k">start-dsd-fme.bat</td><td>waits for <code>:7355</code> to listen, then launches dsd‑fme; relaunches it if the feed drops.</td></tr>
+<tr><td class="k">Install autostart.bat</td><td>self‑elevating → the PowerShell installer that registers the logon tasks. Picks the Start bat only to <em>locate</em> the folder.</td></tr>
+<tr><td class="k">Harden the power settings.bat</td><td>self‑elevating → the powercfg re‑assert (re‑run every logon).</td></tr>
+<tr><td class="k">Build imbe_ota.bat</td><td>the one‑off C build of the voice vocoder (MinGW‑w64 gcc, static link).</td></tr>
+</table>
+<div class="note"><b>Jam note.</b> The deepest lesson across all of them is the diagnostic discipline:
+reproduce the failure in isolation, <em>read the actual error</em> instead of theorizing, and when a
+tool "should" work, diff the working invocation against the broken one — the difference is the one
+variable. That's how every one of these got solved.</div>
+
+<div class="callout"><b>The takeaway for a fellow coder.</b> The whole system is seven dependencies and
+a lot of standard library, decoding a federal radio standard off a sound card — launched by a handful
+of batch files that fought back the whole way. The hard part was never the frameworks; it was the
+physics, the FEC, and Windows. Keep the kernel sacred, keep the plumbing simple, end every launcher
+with <code>pause</code>, and the thing stays reproducible on an island.</div>
+
+<section class="part">
+  <div class="pk">Appendices</div>
+  <h1>Bench reference</h1>
+  <p class="intro">The dense back matter: everything the box needs to run, every magic number with a
+  home, the exact wire protocol on the feeds, and the compendium of holes already fallen into.</p>
+</section>
+
+<h2><span class="n">A</span>Dependency manifest</h2>
+<table>
+<tr><th>Component</th><th>Source</th><th>Needed for</th></tr>
+<tr><td class="k">Python 3</td><td>python.org (Add to PATH)</td><td>the whole stack</td></tr>
+<tr><td class="k">numpy, scipy</td><td>pip</td><td>the decode engine (DSP)</td></tr>
+<tr><td class="k">sounddevice</td><td>pip</td><td>the splitter (sound‑card capture)</td></tr>
+<tr><td class="k">pyserial</td><td>pip</td><td>serial‑NMEA GPS</td></tr>
+<tr><td class="k">opencv‑python, pillow</td><td>pip</td><td>the QR directions reader (camera)</td></tr>
+<tr><td class="k">pyvalhalla == 3.9.3</td><td>pip</td><td>offline routing</td></tr>
+<tr><td class="k">WebView2 Runtime</td><td>Microsoft Evergreen</td><td>the full‑screen display host</td></tr>
+<tr><td class="k">dsd‑fme (portable)</td><td>bundled in the package</td><td>voice</td></tr>
+<tr><td class="k">Garmin USB driver</td><td>Garmin (link, don't bundle)</td><td>binary Garmin GPS</td></tr>
+<tr><td class="k">Valhalla tiles</td><td>built offline (Geofabrik → valhalla_build_tiles) → <code>C:\valhalla_data</code></td><td>offline routing</td></tr>
+<tr><td class="k">mbelib (C source)</td><td>vendored (ISC license)</td><td>only to rebuild voice without dsd‑fme (Part G3)</td></tr>
+</table>
+<p class="small">The box needs the internet exactly <b>once</b>, during setup, to pip‑install the
+libraries and fetch WebView2 + the Garmin driver. After that it runs fully offline, forever.</p>
+
+<h2><span class="n">B</span>Constants reference</h2>
+<p>Every value the system turns on, by subsystem. Change these only knowing what they are.</p>
+<h4>Ports &amp; feeds</h4>
+<table>
+<tr><th>Const</th><th>Value</th><th>Meaning</th></tr>
+<tr><td class="k">splitter PCM</td><td><code>127.0.0.1:7355</code></td><td>s16le mono 48 kHz, fan‑out to all readers</td></tr>
+<tr><td class="k">NMEA feed</td><td><code>0.0.0.0:10110</code></td><td>decoded positions + $PLKT heartbeats</td></tr>
+<tr><td class="k">map server</td><td><code>0.0.0.0:8080</code></td><td>the live map + tiles + endpoints</td></tr>
+<tr><td class="k">single‑instance lock</td><td><code>127.0.0.1:8099</code></td><td>orchestrator (not a served port)</td></tr>
+<tr><td class="k">heartbeat cadence</td><td>5 s (feed) · 30 s (orchestrator)</td><td>$PLKT / orchestrator log</td></tr>
+</table>
+<h4>Decode engine (DSP)</h4>
+<table>
+<tr><th>Const</th><th>Value</th><th>Meaning</th></tr>
+<tr><td class="k">sample / symbol rate</td><td>48000 / 4800 Hz</td><td>exactly 10 samples per symbol</td></tr>
+<tr><td class="k">rmsagc alpha, k</td><td>0.01, 1.0</td><td>front‑end level normalizer</td></tr>
+<tr><td class="k">C4FM filter span</td><td>9 symbols</td><td>matched‑filter length = (sps·9)|1</td></tr>
+<tr><td class="k">normalize target</td><td>std = √5</td><td>levels near ±1, ±3 before the demod</td></tr>
+<tr><td class="k">MMSE taps</td><td>129 × 8</td><td>interpolator table (fsk4_taps.npy)</td></tr>
+<tr><td class="k">K_SYMBOL_SPREAD / TIMING</td><td>0.01 / 0.025</td><td>spread AGC / timing loop gains</td></tr>
+<tr><td class="k">K_FINE / K_COARSE</td><td>0.125 / 0.00125</td><td>frequency integrator gains</td></tr>
+<tr><td class="k">spread nominal / clamp</td><td>2.0 / [1.6, 2.4]</td><td>symbol‑spread AGC</td></tr>
+<tr><td class="k">LVL2DIBIT</td><td>[3, 2, 0, 1]</td><td>sliced level index → dibit</td></tr>
+<tr><td class="k">frame sync (MAGIC)</td><td><code>0x5575F5FF77FF</code></td><td>48 bits = 24 dibits</td></tr>
+<tr><td class="k">sync error threshold</td><td>≤ 6 bits</td><td>popcount(acc ^ MAGIC)</td></tr>
+<tr><td class="k">NID code</td><td>BCH(63,16)</td><td>NAC (12b) + DUID (4b); valid ec 0–4</td></tr>
+<tr><td class="k">data PDU DUID</td><td><code>0xC</code></td><td>the GPS‑carrying frame type</td></tr>
+<tr><td class="k">status symbol</td><td>every 36th dibit</td><td>stripped before FEC</td></tr>
+<tr><td class="k">block offset / size</td><td>112 + k·196 / 196 bits</td><td>rate‑½ Viterbi blocks</td></tr>
+<tr><td class="k">crc16 / crc32 poly</td><td>x¹²+x⁵+1 / 0x04C11DB7</td><td>block / packet CRC</td></tr>
+<tr><td class="k">trust gate</td><td>"GGA" and "$PP25,907"</td><td>fleet‑specific accept check</td></tr>
+</table>
+<h4>Gate, GPS, map &amp; voice</h4>
+<table>
+<tr><th>Const</th><th>Value</th><th>Meaning</th></tr>
+<tr><td class="k">gate bands</td><td>100–2900 / 3000–10000 Hz</td><td>low / high band‑ratio</td></tr>
+<tr><td class="k">gate WIN / HOP</td><td>1024 / 512</td><td>FFT window / hop</td></tr>
+<tr><td class="k">gate trigger</td><td>max(8, 8·noise_median)</td><td>burst ≈1600–3500, idle ≈1–2</td></tr>
+<tr><td class="k">pre‑roll / max TX</td><td>0.35 s / 40 s</td><td>capture window bounds</td></tr>
+<tr><td class="k">Garmin USB id / GUID</td><td>091E:0003 / {2C9C45C2‑…‑816BBAE722C0}</td><td>device + interface</td></tr>
+<tr><td class="k">Garmin IOCTLs</td><td>0x222140 (INT_IN) · 0x222144</td><td>interrupt read · bulk size</td></tr>
+<tr><td class="k">GPS fix trust</td><td>fix ≥ 1</td><td>reject only 0 (failed integrity)</td></tr>
+<tr><td class="k">SELF_ID</td><td><code>LOOKOUT</code></td><td>MY POSITION unit id</td></tr>
+<tr><td class="k">STALE_S / EXPIRE_S</td><td>90 / 7200 s (0 = never)</td><td>label stale / drop from map</td></tr>
+<tr><td class="k">SPEAKER_HOLD_S / ALARM_AFTER_S</td><td>8 / 15 s</td><td>speaker hold / no‑status alarm</td></tr>
+<tr><td class="k">splitter STALL_S</td><td>12 s</td><td>silence watchdog → rescan</td></tr>
+<tr><td class="k">voice gaps / quality</td><td>[0,0,20,20,20,20,20,20,16] / bad_frac ≤ 0.55</td><td>IMBE frame gaps / Rule #1 mute</td></tr>
+<tr><td class="k">QR max bytes</td><td>78 (byte mode, v1–4, EC M→L)</td><td>pure‑Python encoder limit</td></tr>
+<tr><td class="k">route polyline precision</td><td>6 (÷1e6)</td><td>Valhalla, not Google's 1e5</td></tr>
+<tr><td class="k">network</td><td>gw 192.168.8.1 · box 192.168.8.2</td><td>router owns LAN; box reserved by MAC</td></tr>
+<tr><td class="k">powercfg (USB suspend)</td><td>subgroup 2a737441 / setting 48e6b7a6 = 0</td><td>the overnight‑silent‑decode fix</td></tr>
+</table>
+
+<h2><span class="n">C</span>NMEA / $PLKT wire protocol</h2>
+<p>Everything on the <code>:10110</code> feed is standard NMEA‑0183 framing: <code>$</code>, a body,
+<code>*</code>, and a two‑hex‑digit XOR checksum of the body. Three sentence families flow:</p>
+<table>
+<tr><th>Sentence</th><th>From</th><th>Meaning</th></tr>
+<tr><td class="k">$G?GGA,…</td><td>decode engine / self‑GPS</td><td>a position fix (held, paired with the next $PP25)</td></tr>
+<tr><td class="k">$PP25,&lt;unit‑id&gt;</td><td>decode engine / self‑GPS</td><td>names the unit the preceding GGA belongs to (SELF = <code>LOOKOUT</code>)</td></tr>
+<tr><td class="k">$G?RMC,…</td><td>self‑GPS (if present)</td><td>supplies the date for offline‑accurate track logs</td></tr>
+<tr><td class="k">$PLKT,LINK,UP|DOWN</td><td>feed server</td><td>the position feed is alive</td></tr>
+<tr><td class="k">$PLKT,AUDIO,UP|DOWN</td><td>feed server</td><td>the splitter audio feed → SOUND CARD LOST</td></tr>
+<tr><td class="k">$PLKT,GPS,UP|DOWN</td><td>feed server</td><td>self‑GPS fixes flowing → GPS LOST</td></tr>
+<tr><td class="k">$PLKT,SPEAKER,&lt;id&gt;[,&lt;tg&gt;]</td><td>a voice build</td><td>ring the talking unit (‑ clears it)</td></tr>
+<tr><td class="k">$PLKT,NAC,&lt;hex&gt;</td><td>a voice build</td><td>the system NAC for the top bar</td></tr>
+</table>
+<p>On <code>:8080</code> the map server speaks HTTP/JSON (Part F3). The map page carries no secrets;
+state that must persist lives in three small files beside the server: <code>aliases.json</code>
+(id → name), <code>destination.json</code> (the active route), <code>settings.json</code>
+(stale‑linger + camera flag).</p>
+
+<h2><span class="n">D</span>Landmines compendium</h2>
+<p>Each of these cost a real debugging cycle. Pay once, here.</p>
+<table>
+<tr><th>Where</th><th>The trap, and the fix</th></tr>
+<tr><td class="k">Front end</td><td>A hand‑rolled pre‑filter does <em>not</em> decode; only the real C4FM RX matched filter does. Scale to std √5 before the MMSE loop.</td></tr>
+<tr><td class="k">Demod</td><td>The MMSE loop wobbles for ~30 symbols after each sync (fs = 10× baud), landing error on the NID. Fine for the body‑deep GPS payload; use <b>fixed‑timing</b> demod for anything needing the NID/LC region (voice).</td></tr>
+<tr><td class="k">Slicer</td><td>FM has a polarity ambiguity — always try both <code>±sym</code>.</td></tr>
+<tr><td class="k">FEC</td><td>OP25's greedy rate‑½ decoder hard‑fails on residual errors; use the proper <b>Viterbi</b>. Keep the trellis/interleave tables byte‑exact.</td></tr>
+<tr><td class="k">Garmin USB</td><td>Reassemble interrupt reads (64‑byte chunks until one &lt;64) or you silently lose longitude. Set ctypes <code>restype/argtypes</code> on every call or 64‑bit handles truncate.</td></tr>
+<tr><td class="k">Serial GPS</td><td>A second/built‑in GPS wins the auto‑probe → MY POSITION blank. Disable it or pass <code>--gps-serial COMx</code>. A COM port opens for one program at a time.</td></tr>
+<tr><td class="k">Splitter</td><td>WASAPI exclusive needs the WASAPI host‑API instance + <code>blocksize=0</code>. Match the card by a normalized name prefix (MME truncates names to 31 chars). On a re‑enumerated card, rescan by name (PortAudio's cached index is the <code>-9996</code> trap).</td></tr>
+<tr><td class="k">dsd‑fme</td><td>Opens <code>:7355</code> once, never retries — wait for the socket to listen before launching it.</td></tr>
+<tr><td class="k">Voice vocoder</td><td>Use mbelib's 144‑bit <code>…7200x4400Frame</code> path (over‑air), not the 88‑bit Data path. Gate on quality <b>before</b> the vocoder (Rule #1).</td></tr>
+<tr><td class="k">Map tiles</td><td>A yanked SSD must drop the stale reader and serve a blank tile, never crash. <code>.mbtiles</code> needs the TMS→XYZ row flip.</td></tr>
+<tr><td class="k">Routing</td><td>Valhalla Actor isn't thread‑safe — serialize the compute. Polyline precision is 6, not 5. Don't build tiles in a dotted folder at a drive root.</td></tr>
+<tr><td class="k">Boot</td><td>The orchestrator is the boot path, not the Start bat. Start the splitter first; the decoder gets no <code>--device</code>.</td></tr>
+<tr><td class="k">Display</td><td>Our WebView2 host or nothing — no browser fallback (it hides a broken display). WinForms has no control‑level <code>AcceleratorKeyPressed</code>; inject JS.</td></tr>
+<tr><td class="k">OS</td><td>Re‑assert USB‑selective‑suspend‑off every logon — an update re‑enables it and the card naps overnight (silent decode). Install WebView2 before freezing.</td></tr>
+<tr><td class="k">Win10</td><td>Built‑in Reset fails on a corrupt component store → DISM/sfc ladder, then a USB clean install.</td></tr>
+<tr><td class="k">Deploy</td><td>Verify every write actually landed (a success return is not proof); build each file from the master folder's exact bytes, never a stale copy.</td></tr>
+</table>
+
+<hr>
+<p class="small" style="text-align:center;color:#8696a5;margin-top:1.4em">
+Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — System Technical Reference.<br>
+Radio → live map and live voice, offline, receive‑only. The full blueprint. An original, built by Claude McNally.</p>
 
 <!--NEXT-->
 </body></html>

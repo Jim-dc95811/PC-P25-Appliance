@@ -23,12 +23,14 @@ break-inside:avoid; h2/h3 break-after:avoid; NEVER section{break-inside:avoid} �
 - [x] Part G — Voice (dsd-fme integration + REBUILD APPENDIX: LDU/Annex-H/LC-source-ID/mbelib)
 - [x] Part H — Dispatch & offline directions (QR air-gap, OpenCV reader, Valhalla route_engine, qr_svg)
 - [x] Part I — The appliance (boot orchestrator, P25Display/WebView2, install/autostart, OS harden, Win10 deploy, network)
-- [ ] Part J — The laws (version/sanctified-folder discipline, receive-only/offline/QR-only)
-- [ ] Appendix A — Dependency manifest
-- [ ] Appendix B — Constants reference (every magic number)
-- [ ] Appendix C — NMEA / $PLKT wire protocol
-- [ ] Appendix D — Landmines compendium
-- [ ] RENDER → PDF, deliver to Downloads, commit, add Document-List ledger row
+- [x] Part J — The laws (version/sanctified-folder discipline, receive-only/offline/QR-only)
+- [x] Part K — The code, coder to coder (jam session: K1 house style, K2 kernel, K3 plumbing, K4 specialist+libs, K5 the .bat nightmare)  [Jim adds, 2026-12-06]
+- [x] Appendix A — Dependency manifest
+- [x] Appendix B — Constants reference (every magic number)
+- [x] Appendix C — NMEA / $PLKT wire protocol
+- [x] Appendix D — Landmines compendium
+- [x] RENDER → 42-page PDF, delivered to Jim's Downloads 2026-12-06. SOURCE committed docs_src/system_technical_reference.html + render_str.py.
+- [ ] Document-List ledger row (repo docs/DOCUMENT_LIST.md + master C:\Current Master Folder\Document List.txt) — pending
 
 ## Key derived facts already captured from the live v4.0 source (so they're banked even pre-draft)
 - Ports: splitter PCM 127.0.0.1:**7355** (s16le mono 48k); map **8080**; NMEA feed **10110**; single-instance lock 8099.
