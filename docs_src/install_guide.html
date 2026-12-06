@@ -96,7 +96,7 @@
 
   <div class="meta">
     <b>For:</b> Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — appliance build (v4.0)<br>
-    <b>You need:</b> a working Windows PC, the downloaded folder, and about half an hour.<br>
+    <b>You need:</b> a working Windows PC, the downloaded folder, and about an hour.<br>
     <b>An original, built by Claude McNally.</b><br>
     <span style="opacity:.7;font-style:italic">Claude McNally is a fictional character of an AI who likes to make maps.</span>
   </div>
@@ -112,10 +112,11 @@
     this box runs best when it's the only thing on the PC, so nothing else fights it for the sound
     card, the screen, or power. If this PC has lots of other programs, consider setting the
     appliance up on a spare one instead.</li>
-  <li><b>About <span class="big">50&nbsp;GB</span> of free disk space.</b> Your maps are the big part.</li>
+  <li><b>About <span class="big">50&nbsp;GB</span> of free disk space.</b> Your maps and road data
+    are the big part.</li>
   <li><b>Your maps, ready.</b> The box ships with <em>no</em> imagery — you supply it. Have at
     least one of your own <code>.tpkx</code> map files of your area on hand to drop onto the box.</li>
-  <li><b>The two USB devices in the box</b> (you'll plug them in during Part&nbsp;3):
+  <li><b>The two USB devices that came with your kit</b> (you'll plug them in during Part&nbsp;3):
     <ul style="list-style:disc;margin:.3em 0 0 1.4em">
       <li>a <b>Behringer&nbsp;UFO202</b> sound card — the radio's audio feeds into it;</li>
       <li>a <b>Garmin&nbsp;GPS&nbsp;18X&nbsp;USB</b> — it puts your own position on the map.</li>
@@ -161,7 +162,10 @@ drive (the C: drive), where software belongs — not left sitting in Downloads.<
 <div class="step"><div class="b">2</div><div class="t">
   <p class="act">In that box, <b>erase everything that's there</b> and type exactly these three
   characters: <code>C:\</code> &nbsp;— then click <b>Extract</b>.</p>
-  <span class="see"><b>You'll see</b> a progress bar, then a window open on the C: drive. Click
+  <span class="ss"><b>If Windows asks</b> "Do you want to allow…" or says it needs permission to
+  write here, click <b>Yes</b> (or <b>Continue</b>). That's expected when putting files on the main
+  drive.</span>
+  <span class="see"><b>You'll see</b> a progress bar, then a window on the C: drive. Click
   <b>This&nbsp;PC → Local&nbsp;Disk&nbsp;(C:)</b> in File&nbsp;Explorer's left pane and confirm you
   now have a folder named <code>Claude McNally P25 Receiver v4.0</code> at
   <code>C:\Claude McNally P25 Receiver v4.0\</code>, with the program files inside it. That folder
@@ -195,7 +199,7 @@ internet happens here, now.</div>
   <p class="act"><b>Install the WebView2 Runtime.</b> This is what lets the box show the map
   full-screen. Go to Microsoft's page at
   <code>https://developer.microsoft.com/microsoft-edge/webview2/</code>, download the
-  <b>Evergreen Standalone Installer</b>, and run it.</p>
+  <b>Evergreen Bootstrapper</b> (the small one that picks the right version for you), and run it.</p>
   <span class="see"><b>You'll see</b> a quick progress window, then it closes on its own.
   <span class="small">(If it says it's already installed, you're fine — move on.)</span></span>
 </div></div>
@@ -222,12 +226,38 @@ internet happens here, now.</div>
 them on its own. With no map file, the box still runs but the map comes up empty — so add at least
 one before you expect to see anything.</div>
 
+<h3>Build your driving-directions map (one time, for your state)</h3>
+<p>Your box can draw turn-by-turn directions to a spot dispatch sends it — but only if it carries
+road maps for your state. We build those <b>now, while you're online</b>; they install to a folder
+the box checks on its own (<code>C:\valhalla_data</code>). Do this once. <b>Skip it only if you
+will never use driving directions.</b></p>
+
+<div class="step"><div class="b">5</div><div class="t">
+  <p class="act">In <code>C:\Claude McNally P25 Receiver v4.0\</code>, open the folder
+  <b>Build Routing Tiles</b> and <b>double-click</b> <b>Build Routing Tiles</b>
+  <span class="small">(it may show without the ".bat" on the end)</span>.</p>
+  <span class="ss"><b>If the blue "Windows protected your PC" box appears:</b> click
+  <b>More info → Run anyway</b>.</span>
+  <span class="see"><b>You'll see</b> a black window list all the states, each with a number, and
+  the prompt <b>"Type your state's number, then press Enter."</b></span>
+</div></div>
+
+<div class="step"><div class="b">6</div><div class="t">
+  <p class="act">Type the number next to <b>the state your crews work in</b> and press <b>Enter</b>.
+  Then leave it alone — it has a long job to do.</p>
+  <span class="see"><b>You'll see</b> it download your state's road data (a counting percentage),
+  then "<b>Building the routing tiles</b> — a few minutes; don't close the window," and finally
+  <b>"SUCCESS — directions are ready,"</b> installed to <code>C:\valhalla_data</code>. Press a key
+  to close it. <span class="small">(Work in two states? Run it again and pick the other one —
+  once per state.)</span></span>
+</div></div>
+
 <h3>Now run the appliance's own setup</h3>
 <p>The box's setup is a single file you double-click. The <b>first time</b> you run it, it
 installs Python's helper parts and then asks you to close it and run it once more — that's
 normal, and it only happens once.</p>
 
-<div class="step"><div class="b">5</div><div class="t">
+<div class="step"><div class="b">7</div><div class="t">
   <p class="act">Open the folder <code>C:\Claude McNally P25 Receiver v4.0\</code> and
   <b>double-click</b> the file <b>Start Claude McNally P25 Receiver</b>
   <span class="small">(it may show without the ".bat" on the end — that's the one)</span>.</p>
@@ -240,7 +270,7 @@ normal, and it only happens once.</p>
   again."</b></span>
 </div></div>
 
-<div class="step"><div class="b">6</div><div class="t">
+<div class="step"><div class="b">8</div><div class="t">
   <p class="act"><b>Why we run it twice:</b> Windows only notices a brand-new program (Python)
   in a <em>fresh</em> window — so the first run installs it, and the second run actually uses it.
   Close that black window, then in <code>C:\Claude McNally P25 Receiver v4.0\</code>
@@ -254,7 +284,7 @@ normal, and it only happens once.</p>
 <p>Right now the box only runs when you double-click it. This last step makes it come up on its
 own every time the PC is turned on — hands-off, like an appliance — and show the map full-screen.</p>
 
-<div class="step"><div class="b">7</div><div class="t">
+<div class="step"><div class="b">9</div><div class="t">
   <p class="act">Inside <code>C:\Claude McNally P25 Receiver v4.0\</code>, open the folder named
   <b>Appliance Autostart</b>, and <b>double-click</b> the file
   <b>Install autostart</b>. When Windows asks "Do you want to allow this app to make
@@ -271,7 +301,7 @@ own every time the PC is turned on — hands-off, like an appliance — and show
   </figure>
 </div></div>
 
-<div class="step"><div class="b">8</div><div class="t">
+<div class="step"><div class="b">10</div><div class="t">
   <p class="act"><b>Restart the PC</b> to prove it. Turn it off and on (or sign out and back in).</p>
   <span class="see"><b>You'll see</b> the box come up <b>on its own</b> to the full-screen map —
   no clicking, no windows to chase. That's your appliance, done.
@@ -308,7 +338,7 @@ That's why, even when we add a router to serve other units, we give the box a de
 appliance, your phones, your tablets — gets its own house number on that same street
 (<code>192.168.137.something</code>), and everyone on the street can talk to each other directly.
 That's how a phone opens the map: the phone and the box are on the same street, so the phone just
-walks next door to <b>192.168.137.1</b> and there's the map.</p>
+walks next door to <b>192.168.137.1:8080</b> and there's the map.</p>
 <p>The router also has a <b>second door</b> — the WAN / Internet port — that leads out to the wider
 world (your Starlink). Any device that uses the router as its "way out" goes through that door to
 the internet. <b>Your phones and tablets do exactly that</b> — the router tells them "I'm your way
@@ -344,8 +374,8 @@ gives those devices internet, while the appliance stays offline. We put the rout
 </div></div>
 
 <div class="step"><div class="b">2</div><div class="t">
-  <p class="act">Open a web browser and go to <code>http://192.168.8.1</code>. Sign in with the
-  admin password you just set.</p>
+  <p class="act">If you're not already looking at the router's dashboard, open a web browser and go
+  to <code>http://192.168.8.1</code>, and sign in with the admin password you just set.</p>
   <span class="see"><b>You'll see</b> the router's dashboard (the GL.iNet admin page).</span>
 </div></div>
 
@@ -357,8 +387,8 @@ gives those devices internet, while the appliance stays offline. We put the rout
 </div></div>
 
 <div class="step"><div class="b">4</div><div class="t">
-  <p class="act">On the same page, set the DHCP <b>Start IP</b> to <code>192.168.137.3</code> and
-  the number of addresses (the lease count / <b>IP pool</b>) to <b>5</b>, so it hands out
+  <p class="act">On the same page, set the <b>Start IP</b> to <code>192.168.137.3</code> and the
+  <b>number of addresses to hand out</b> to <b>5</b>, so it gives out
   <code>.3</code> through <code>.7</code>. Leave DHCP turned <b>ON</b>.</p>
   <span class="see"><b>You'll see</b> the start address read <code>192.168.137.3</code>.
   <span class="small">(Need more than five devices on the map at once? Just set a bigger number
