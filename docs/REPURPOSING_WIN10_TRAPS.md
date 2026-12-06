@@ -121,10 +121,13 @@ official Microsoft ISO for you; Microsoft's **Media Creation Tool** is the alter
    is >4 GB — leave it. If a legacy box's boot menu can't see a GPT/UEFI stick, it's a 2-minute
    re-flash to MBR.)
 4. Click **START**. Two dialogs are normal, not errors:
-   - **"Revoked UEFI bootloader detected" → OK.** This appears on *every* genuine current
-     Microsoft ISO (post-"BlackLotus" revocation) — not malware, the ISO is fine. Its only
-     effect: if the target has **Secure Boot ON**, first boot from the stick may show a
-     **"Security Violation"** screen. Fix in 30 s — temporarily turn **Secure Boot OFF** in the
+   - **"Revoked UEFI bootloader detected" → OK.** Rufus is flagging that the ISO's boot manager
+     is on Microsoft's Secure Boot revocation list (the CVE-2023-24932 / "BlackLotus" fix) —
+     **not malware, the ISO is genuine and fine.** In practice it still boots normally on **most**
+     machines: that revocation only blocks a bootloader on a box whose Secure Boot block-list
+     (**DBX**) has actually been **updated** with it (a deliberate mitigation most old refurb
+     machines never had applied). IF a particular target *does* reject it (a **"Security
+     Violation"** at first boot), it's a 30-s fix — temporarily turn **Secure Boot OFF** in the
      target's BIOS, install, then turn it back on.
    - **"Windows User Experience" (Customize installation?).** For an appliance, tick
      **Create a local account** (name it, e.g. `p25`) **and Disable data collection (Skip
