@@ -135,6 +135,10 @@ binary kind is covered too.)</div>
 <!-- ===================== PART 1 ===================== -->
 <h2 class="part"><span class="n">1</span>Download the folder from Google Drive</h2>
 <p class="lede">The whole appliance arrives as one folder you download from Google&nbsp;Drive.</p>
+<div class="note"><b>Do everything in this guide on the one PC you are turning into the appliance.</b>
+The download, the unzip, and every install (Parts&nbsp;1&ndash;3) all happen <b>on that same PC</b> —
+not on your phone and not on another laptop. If you download the folder somewhere else, the box won't
+have it. So go to that PC now and do the steps there.</div>
 
 <div class="step"><div class="b">1</div><div class="t">
   <p class="act">Open the Google&nbsp;Drive link you were given — if you're reading this guide on the
@@ -178,6 +182,11 @@ drive (the C: drive), where software belongs — not left sitting in Downloads.<
   underscores from the zip's name back into spaces here) at
   <code>C:\Claude McNally P25 Receiver v4.0\</code>, with the program files inside it. That folder
   is the appliance.</span>
+  <span class="ss"><b>If it came out wrong</b> — the program files sitting loose on the C: drive, or
+  a folder with a different name, or a folder tucked inside another folder — don't go on. Delete what
+  it made and extract again (back to step&nbsp;1), making sure the box reads exactly <code>C:\</code>.
+  Every later step uses the exact path <code>C:\Claude McNally P25 Receiver v4.0\</code>, so it has to
+  land there.</span>
 </div></div>
 
 <!-- ===================== PART 3 ===================== -->
@@ -279,20 +288,23 @@ normal, and it only happens once.</p>
   <b>More info</b> link, then the <b>Run anyway</b> button that appears. That's Windows being
   cautious about a file it hasn't seen before — this is expected, and you only see it the first
   time.</span>
-  <span class="see"><b>You'll see</b> a black window open and start installing things. When it's
-  done it will say something like <b>"Close this window and run Start Claude McNally P25 Receiver
-  again."</b></span>
+  <span class="see"><b>You'll see</b> a black window open and start installing things. When it
+  finishes it will say <b>one of two things</b>:<br>
+  &bull; <b>"All three are up … you can close this window"</b> — great, the box is already running.
+  Close that window and go to step&nbsp;9. (It did it all in one pass — you can skip step&nbsp;8.)<br>
+  &bull; <b>"Close this window and run Start Claude McNally P25 Receiver again"</b> — that means it had
+  to install Python first. Close the window and do step&nbsp;8.</span>
 </div></div>
 
 <div class="step"><div class="b">8</div><div class="t">
-  <p class="act"><b>Why we run it twice:</b> Windows only notices a brand-new program (Python)
-  in a <em>fresh</em> window — so the first run installs it, and the second run actually uses it.
-  Close that black window, then in <code>C:\Claude McNally P25 Receiver v4.0\</code>
-  <b>double-click <code>Start Claude McNally P25 Receiver</code> again</b>.</p>
-  <span class="see"><b>You'll see</b> several windows open and stay open — that's normal; it means the
-  box is running, so leave them open.
-  <b>This two-step only happens this one time</b> — from now on it starts in a single step. (Don't
-  worry if you don't see a full-screen map yet; that comes up on its own after the next steps.)</span>
+  <p class="act"><b>Only if it told you to run it again:</b> in
+  <code>C:\Claude McNally P25 Receiver v4.0\</code>, <b>double-click <code>Start Claude McNally P25
+  Receiver</code> a second time</b>. (If step&nbsp;7 already said "you can close this window," you're
+  done — skip to step&nbsp;9.)</p>
+  <span class="see"><b>You'll see</b> it finish this time with <b>"All three are up … you can close
+  this window."</b> That means the box is running. <b>Close that window</b> — the box keeps running on
+  its own in the background. <b>This two-step only ever happens this once.</b> (Don't worry if you
+  don't see a full-screen map yet; that comes up on its own after the next steps.)</span>
 </div></div>
 
 <h3>Make it start by itself on every boot</h3>
@@ -350,6 +362,14 @@ That's why, even when we add a router to serve other units, we give the box a de
 (below) so it can serve your phones but can never reach the internet.</div>
 
 <h3>How the little network works (and why your devices still get internet)</h3>
+<figure>
+  <img src="install_img/network_serving.png" alt="The box wired to a router by Ethernet, serving the map over Wi-Fi to a phone, tablet and laptop, each with its own address">
+  <figcaption>The whole picture: the box (static <code>192.168.137.1</code>, dead-end gateway, Wi-Fi off)
+  wires into the router (<code>192.168.137.2</code>), which hands each phone, tablet or laptop an
+  address in <code>192.168.137.3</code>&ndash;<code>.7</code> and Wi-Fi; every device opens the same map at
+  <code>http://192.168.137.1:8080/</code>. An optional Starlink on the router's WAN gives the
+  <i>devices</i> internet — the box never gets it.</figcaption>
+</figure>
 <p>Think of the router as a small neighborhood with one street. Every device you connect — the
 appliance, your phones, your tablets — gets its own house number on that same street
 (<code>192.168.137.something</code>), and everyone on the street can talk to each other directly.
@@ -398,8 +418,11 @@ gives those devices internet, while the appliance stays offline. We put the rout
 </div></div>
 
 <div class="step"><div class="b">3</div><div class="t">
-  <p class="act">Go to <b>Network → LAN IP</b> (on some router firmware this is under
-  <b>More Settings → LAN IP</b>). Change the router's <b>IP Address</b> to
+  <p class="act">Find the <b>LAN</b> settings page. On the recommended <b>GL.iNet</b> routers
+  (GL-MT3000 / MT6000) it's under <b>Network → LAN</b> — if you don't see it, click
+  <b>More Settings</b> at the bottom of the menu first. (On other brands it's usually labelled
+  <b>Network</b>, <b>LAN</b>, or <b>LAN IP</b> — the picture below shows roughly what you're after.)
+  Change the router's <b>IP Address</b> to
   <code>192.168.137.2</code> and the <b>Subnet Mask</b> to <code>255.255.255.0</code>.</p>
   <span class="see"><b>You'll see</b> the IP Address box now reads <code>192.168.137.2</code>.</span>
 </div></div>
