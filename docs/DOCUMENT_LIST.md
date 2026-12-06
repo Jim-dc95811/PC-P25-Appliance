@@ -242,9 +242,16 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            C:\valhalla_data (per-state, online-once) -- an INSTALL step, not a use-
            feature; without it route_engine draws no route. Fill-ins FILLED (Drive
            1aKmmkvgdi39wM4HU4iPOOrBPWfAig0Gu, Garmin agree.jsp?id=4071, 50 GB).
-           Verified against the real Drive download: zip wraps one
-           "Claude McNally P25 Receiver v4.0/" folder (extract-to-C:\ correct); the
-           .zip file name is underscored+timestamped. 2026-12-06 (later): migrated
+           CORRECTED 2026-12-06 from Jim's REAL select-all download (zip inspected):
+           the link lands INSIDE the folder; the user selects all + hits the download
+           arrow, producing a "drive-download-<ts>.zip" whose contents are LOOSE at the
+           top level (Appliance Autostart/, System Files/, Start ....bat, the PDFs) with
+           NO wrapping folder. So Part 2 now extracts into a NAMED folder: type
+           C:\Claude McNally P25 Receiver v4.0 in the Extract-All box (NOT just C:\), so
+           the loose contents land inside it and every downstream path holds. Earlier
+           "zip wraps a folder / type C:\" note was the FOLDER-download method, not this
+           one. Screenshot install_img/drive_download.png added to Part 1.
+           2026-12-06 (later): migrated
            to the OFFICIAL .137 static network scheme (box static 192.168.137.1 /
            dead-gw .233 / Wi-Fi off; router .137.2 / DHCP .3-.7) -- PROVEN LIVE by
            Jim on the router + PC. Part 4A router section no longer "thin": added a

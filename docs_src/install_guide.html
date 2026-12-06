@@ -141,17 +141,24 @@ not on your phone and not on another laptop. If you download the folder somewher
 have it. So go to that PC now and do the steps there.</div>
 
 <div class="step"><div class="b">1</div><div class="t">
-  <p class="act">Open the Google&nbsp;Drive link you were given — if you're reading this guide on the
-  screen, just click it:
+  <p class="act">On the appliance PC, open the Google&nbsp;Drive link you were given — if you're reading
+  this guide on that PC's screen, just click it:
   <span class="url">https://drive.google.com/drive/folders/1aKmmkvgdi39wM4HU4iPOOrBPWfAig0Gu</span>.
-  On that page, click the <b>Download</b> arrow at the top (a small down-arrow icon), or right-click
-  the folder and choose <b>Download</b>.</p>
-  <span class="see"><b>You'll see</b> Google take a moment to "zip" the folder, then your browser
-  save a <code>.zip</code> file into your <b>Downloads</b> folder. Its name will look like
-  <span class="url">Claude_McNally_P25_Receiver_v4_0-&lt;a long string of numbers&gt;.zip</span>
-  (underscores, with a long date-and-number string on the end) — that's normal, it's the same file.</span>
+  The link opens <b>the folder</b> and lists all its files and folders.</p>
+  <p class="act"><b>Select everything:</b> click any one item in the list, then press <b>Ctrl+A</b> to
+  highlight them all. A bar appears at the top saying how many are selected (e.g. <b>"26 selected"</b>).
+  Then click the <b>Download</b> button in that bar — the small <b>down-arrow</b> icon.</p>
+  <figure>
+    <img src="install_img/drive_download.png" alt="The Drive folder with all files and folders selected and the download arrow in the top bar">
+    <figcaption>What the link opens: the folder's contents. Select them all (the bar reads
+    <b>"26 selected"</b>), then click the <b>download arrow</b> in that top bar. Google zips them for you
+    (<b>"Preparing download — Zipping… files"</b>).</figcaption>
+  </figure>
+  <span class="see"><b>You'll see</b> a small <b>"Preparing download — Zipping… files"</b> box, then your
+  browser saves a single <code>.zip</code> file into your <b>Downloads</b> folder. (Its name is a string
+  of numbers and letters — that's normal; it's the bundle you just selected.)</span>
   <span class="ss"><b>If a box says</b> it "can't scan this file for viruses" or asks to confirm a
-  large download, click <b>Download anyway</b> (or <b>Keep</b>). That's just Windows being careful
+  large download, click <b>Download anyway</b> (or <b>Keep</b>). That's just the browser being careful
   about a big file — it's expected.</span>
 </div></div>
 
@@ -163,30 +170,32 @@ drive (the C: drive), where software belongs — not left sitting in Downloads.<
 <div class="step"><div class="b">1</div><div class="t">
   <p class="act">Open <b>File&nbsp;Explorer</b> and go to your <b>Downloads</b> folder.
   <b>Right-click</b> the <code>.zip</code> file you just downloaded (its name starts with
-  <code>Claude_McNally_P25_Receiver_v4_0</code>) and choose <b>Extract&nbsp;All…</b></p>
+  <code>drive-download-</code>) and choose <b>Extract&nbsp;All…</b></p>
   <span class="see"><b>You'll see</b> a window titled <b>Extract Compressed (Zipped) Folders</b>
   with a box showing where it will unpack to.</span>
 </div></div>
 
 <div class="step"><div class="b">2</div><div class="t">
   <p class="act">Click inside that box, press <b>Ctrl+A</b> to select everything in it, then press
-  <b>Delete</b> to empty it. Now type exactly: a capital <b>C</b>, a colon <b>:</b>, then a backslash
-  <b>\</b> (the <code>\</code> key is usually just above the <b>Enter</b> key). The box should read
-  <code>C:\</code> and nothing else. Then click <b>Extract</b>.</p>
+  <b>Delete</b> to empty it. Now type exactly this — <b>a folder name, not just the drive</b>:
+  <code>C:\Claude McNally P25 Receiver v4.0</code> (a capital <b>C</b>, a colon <b>:</b>, a backslash
+  <b>\</b> — the <code>\</code> key is just above <b>Enter</b> — then the name with its spaces). Then
+  click <b>Extract</b>. This drops everything into that one tidy folder on the C: drive.</p>
   <span class="ss"><b>If Windows asks</b> "Do you want to allow…" or says it needs permission to
   write here, click <b>Yes</b> (or <b>Continue</b>). That's expected when putting files on the main
   drive.</span>
   <span class="see"><b>You'll see</b> a progress bar, then a window on the C: drive. Click
   <b>This&nbsp;PC → Local&nbsp;Disk&nbsp;(C:)</b> in File&nbsp;Explorer's left pane and confirm you
-  now have a folder named <code>Claude McNally P25 Receiver v4.0</code> (Windows turns the
-  underscores from the zip's name back into spaces here) at
-  <code>C:\Claude McNally P25 Receiver v4.0\</code>, with the program files inside it. That folder
-  is the appliance.</span>
-  <span class="ss"><b>If it came out wrong</b> — the program files sitting loose on the C: drive, or
-  a folder with a different name, or a folder tucked inside another folder — don't go on. Delete what
-  it made and extract again (back to step&nbsp;1), making sure the box reads exactly <code>C:\</code>.
-  Every later step uses the exact path <code>C:\Claude McNally P25 Receiver v4.0\</code>, so it has to
-  land there.</span>
+  now have a folder named <code>Claude McNally P25 Receiver v4.0</code> at
+  <code>C:\Claude McNally P25 Receiver v4.0\</code>. Open it and you should see the program folders
+  (<b>System Files</b>, <b>Appliance Autostart</b>, <b>Build Routing Tiles</b>, <b>Maps</b>, and more),
+  the <b>Start Claude McNally P25 Receiver</b> file, and the PDF guides, all inside. That folder is the
+  appliance.</span>
+  <span class="ss"><b>If it came out wrong</b> — the folders (System Files, Appliance Autostart…) and
+  PDFs sitting <b>loose directly on the C: drive</b> instead of inside one folder — you typed just
+  <code>C:\</code> in the box. Don't go on: delete those loose items and extract again (back to
+  step&nbsp;1), this time typing the <b>full folder name</b> <code>C:\Claude McNally P25 Receiver v4.0</code>
+  in the box. Every later step uses that exact path, so everything has to land inside that one folder.</span>
 </div></div>
 
 <!-- ===================== PART 3 ===================== -->
