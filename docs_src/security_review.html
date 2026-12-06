@@ -1,0 +1,204 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Software and Security Assessment</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#24323f;
+ font-size:10.6pt;line-height:1.55;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1{font-size:24pt;font-weight:800;color:#16365c;margin:.1em 0 .15em;line-height:1.15}
+.sub{color:#5a6b7b;font-size:12pt;margin:0 0 .3em}
+.by{color:#8595a4;font-size:9.5pt;border-bottom:3px solid #16365c;padding-bottom:1em;margin-bottom:1.4em}
+h2{position:relative;font-size:15pt;font-weight:700;color:#16365c;border-top:1px solid #e1e6ea;
+ padding:.95em 0 0 15px;margin:1.9em 0 .7em;break-after:avoid}
+h2::before{content:"";position:absolute;left:0;top:1.08em;width:6px;height:1.05em;background:#16365c}
+h3{font-size:11.6pt;font-weight:700;color:#1b4a74;margin:1.25em 0 .35em;break-after:avoid}
+p,li{margin:.5em 0;break-inside:avoid}
+strong{color:#16365c;font-weight:700}
+em{color:#33475b}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef1f4;color:#294058;
+ padding:.08em .34em;border-radius:3px;font-size:.86em}
+pre{background:#0f2133;color:#dbe6f0;border-radius:6px;padding:.85em 1em;overflow:auto;font-size:8.6pt;line-height:1.45}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+ul,ol{padding-left:1.45em;margin:.5em 0}
+li{margin:.32em 0}
+hr{border:0;border-top:1px solid #e1e6ea;margin:1.6em 0}
+table{border-collapse:collapse;margin:1em 0;width:100%;font-size:9.1pt;break-inside:avoid}
+th,td{border:1px solid #d3dae1;padding:.4em .55em;text-align:left;vertical-align:top}
+th{background:#16365c;color:#fff;font-weight:600}
+tr:nth-child(even) td{background:#f5f8fa}
+.callout{border-left:4px solid #1b7a46;background:#f0f8f3;padding:.6em .9em;margin:1em 0;border-radius:0 4px 4px 0;break-inside:avoid}
+.warn{border-left:4px solid #b5862a;background:#fbf6ec;padding:.6em .9em;margin:1em 0;border-radius:0 4px 4px 0;break-inside:avoid}
+.lede{font-size:11pt;color:#33475b}
+.tag{display:inline-block;background:#16365c;color:#fff;font-size:7.5pt;font-weight:700;letter-spacing:.04em;
+ padding:.12em .5em;border-radius:3px;vertical-align:middle;margin-left:.4em}
+.ok{color:#1b7a46;font-weight:700}
+.no{color:#9a3b3b;font-weight:700}
+.rk{display:inline-block;color:#fff;font-size:8pt;font-weight:700;padding:.1em .5em;border-radius:3px;margin-right:.4em}
+.rk.lo{background:#1b7a46}.rk.me{background:#b5862a}.rk.hi{background:#9a3b3b}
+</style></head><body>
+
+<h1>Software Component Listing &amp; Security Assessment</h1>
+<p class="sub">A deployment review prepared for an IT / information&#8209;security team</p>
+<p class="by">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; v4.0 &nbsp;·&nbsp; 2026&#8209;12&#8209;05</p>
+
+<p class="lede">This document is written for the IT or security team being asked to approve this software on a managed Windows PC. It lists every component that ships in the package, every third&#8209;party library it installs, exactly what it does on the network and on disk, and an honest assessment of its attack surface and known risks &mdash; including the items a reviewer should push back on. It is deliberately specific: ports, bind addresses, file paths, and the one thing it sends outbound (nothing, after a one&#8209;time library install). It covers both ways the package is used: as a <strong>double&#8209;click application</strong> a user launches, and as a <strong>dedicated appliance</strong> that boots straight into service &mdash; the appliance install is more invasive by design, and §5 says exactly how. Nothing here is marketing; a reviewer can verify every claim against the readable source, which ships in full.</p>
+
+<h2>1 · What you are being asked to approve, in one paragraph</h2>
+<p>This is a <strong>receive&#8209;only radio utility.</strong> It reads a two&#8209;way radio's detector audio from a USB sound card and (optionally) a USB GPS, decodes the GPS position and voice that P25 radios already broadcast over the air, plays the voice aloud on the PC, and shows the positions as a live map in a browser &mdash; on the PC's own screen and on any device on the same local network. A dispatched destination can be dropped onto the map by holding a QR code up to the PC's camera, and the route to it is computed on the PC from offline map data. To run it, a user needs <strong>Python 3</strong> and <strong>seven open&#8209;source Python libraries</strong>, plus the Microsoft <strong>WebView2</strong> runtime for the full&#8209;screen display; the program opens <strong>two local&#8209;network ports</strong> (plus one loopback&#8209;only internal port) so a browser can view the map. The base application installs no drivers, creates no services, writes nothing to the registry, and makes <strong>no outbound network connections</strong> once its libraries are installed. The optional appliance install (§5) does more &mdash; it registers logon tasks and adjusts power settings to make the PC a hands&#8209;off box &mdash; and is called out separately. The radio is only ever <em>received</em>; the software cannot and does not transmit.</p>
+
+<h2>2 · Behaviour at a glance</h2>
+<table>
+<tr><th>Question a reviewer asks</th><th>Answer</th></tr>
+<tr><td>Does it make outbound/internet connections at runtime?</td><td><span class="no">No.</span> Zero. No telemetry, no update check, no "phone home." (One&#8209;time library install needs internet, and the optional routing&#8209;tiles builder downloads a map extract once &mdash; §4, §5.)</td></tr>
+<tr><td>Does it listen on the network?</td><td><span class="ok">Yes</span> &mdash; two LAN ports (map, position feed), read&#8209;only display of radio data, plus one <em>loopback&#8209;only</em> internal audio port (§6). No remote command/control shell.</td></tr>
+<tr><td>Does it require administrator rights?</td><td><span class="ok">Base app: no</span> &mdash; runs as the logged&#8209;in user. <span class="no">Appliance install: yes</span> &mdash; the autostart installer self&#8209;elevates to register logon tasks (§5).</td></tr>
+<tr><td>Does it install drivers, services, or scheduled tasks?</td><td>Base app: <span class="no">no.</span> Appliance install: <span class="ok">yes</span> &mdash; it registers <strong>Windows logon scheduled tasks</strong> so the box comes up on its own (§5). No kernel drivers either way.</td></tr>
+<tr><td>Does it modify Windows settings?</td><td>Base app: one optional user&#8209;made audio setting (§5). Appliance install: <span class="ok">yes</span> &mdash; it sets auto&#8209;login and hardens power/sleep so the box never drops (§5). Nothing is written to the registry by the base app.</td></tr>
+<tr><td>Does it transmit on the radio?</td><td><span class="no">Never.</span> The sound card, GPS and camera are inputs only; there is no transmit path in the code.</td></tr>
+<tr><td>Does it collect or store personal data?</td><td><span class="no">No PII.</span> It handles radio positions and unit IDs already broadcast over the air. Local files only (§7).</td></tr>
+<tr><td>Is the source auditable?</td><td><span class="ok">Fully.</span> Every component is readable Python or a well&#8209;known open&#8209;source program; nothing is obfuscated. (Two helper binaries &mdash; the WebView2 display host and the bundled voice decoder &mdash; are open&#8209;source&#8209;built; §3.)</td></tr>
+</table>
+
+<h2>3 · Component listing — what ships in the package</h2>
+<p>After extraction the package is one folder with a <code>.bat</code> launcher, PDF references, a <code>Maps</code> folder, a <code>Troubleshooting</code> folder, a <code>System&nbsp;Files</code> folder (the map/GPS program), a <code>P25&nbsp;Voice&nbsp;Receiver</code> folder (the audio split + the voice decoder), a <code>QR&nbsp;Directions</code> folder (the camera QR reader), an <code>Appliance&nbsp;Autostart</code> folder (the optional hands&#8209;off install), and a <code>Build&nbsp;Routing&nbsp;Tiles</code> folder (a one&#8209;time offline&#8209;routing map builder).</p>
+
+<h3>3.1 · The audio split and voice — <code>P25 Voice Receiver</code></h3>
+<p>This is the heart of the 4.0 design: <strong>one program owns the sound card and shares its audio</strong>; everything else just reads that share.</p>
+<table>
+<tr><th>Item</th><th>Role</th></tr>
+<tr><td><code>splitter.py</code></td><td>The <strong>only</strong> program that opens the USB sound card. It captures the radio's detector audio in WASAPI exclusive mode (so Windows cannot alter it) and fans an identical copy of the raw PCM to every local reader over <strong>loopback TCP 127.0.0.1:7355</strong>. Two readers connect: the voice decoder and the map/GPS program.</td></tr>
+<tr><td><code>dsd-fme</code> (portable build)</td><td>A mature, well&#8209;known <strong>open&#8209;source P25 decoder</strong> (lwvmobile/dsd&#8209;fme). It reads the <code>:7355</code> share and plays the decoded <strong>voice aloud on the PC</strong>, in its own window. It is bundled as a pre&#8209;built program; its source is public. Voice is <em>not</em> served to the network.</td></tr>
+</table>
+
+<h3>3.2 · Map, GPS and directions (readable Python) — <code>System Files</code></h3>
+<table>
+<tr><th>File</th><th>Role</th></tr>
+<tr><td><code>traveler_pc.py</code></td><td>The map/GPS program. It <strong>reads the audio share on <code>:7355</code></strong> (it has no sound&#8209;card code of its own), runs the P25 decode to recover GPS positions, folds in the USB GPS for the operator's own position, and serves the decoded positions as a local NMEA feed on port <strong>10110</strong>.</td></tr>
+<tr><td><code>live_core.py</code>, <code>combo_core.py</code></td><td>Streaming engine that turns the continuous audio stream into decoded position bursts.</td></tr>
+<tr><td><code>frontend.py</code>, <code>fsk4_demod.py</code>, <code>framer.py</code>, <code>pdu_blocks.py</code>, <code>bch_nid.py</code></td><td>The signal&#8209;processing chain: symbol recovery, framing, and error correction of the P25 data. Pure math on the audio samples.</td></tr>
+<tr><td><code>fsk4_taps.npy</code></td><td>A small table of fixed filter coefficients (numbers) used by the demodulator. Data, not code.</td></tr>
+<tr><td><code>units_kml.py</code></td><td>The map server (port <strong>8080</strong>): serves the map page, the map tiles from your offline map files, the live unit positions, and the directions endpoints (destination + route).</td></tr>
+<tr><td><code>route_engine.py</code></td><td>Computes a driving route from your position to a dispatched destination, entirely <strong>on the PC</strong> using offline Valhalla routing data. No internet, no lookup.</td></tr>
+<tr><td><code>map.html</code>, <code>leaflet.js</code>, <code>leaflet.css</code></td><td>The map web page and its map&#8209;drawing library (Leaflet, BSD&#8209;2&#8209;Clause). Served locally; no CDN, no internet.</td></tr>
+<tr><td><code>garmin_usb.py</code></td><td>Reads a Garmin USB GPS for the operator's own position (see risk R3). Local hardware read only.</td></tr>
+<tr><td><code>nmea_gps.py</code></td><td>Reads a plain serial&#8209;NMEA USB GPS as an alternative to the Garmin. Local serial read only.</td></tr>
+<tr><td><code>qr_svg.py</code>, <code>phone_qr.png</code></td><td>Generates the on&#8209;screen QR code (image math only) that a phone scans to open the map. No network use.</td></tr>
+<tr><td><code>pick_maps.py</code>, <code>traveler_launch.pyw</code></td><td>A native file&#8209;picker for choosing a map, and a small control window, both launched locally.</td></tr>
+<tr><td><code>Troubleshooting/…/self_check.py</code></td><td>An operator self&#8209;test: checks Python, the libraries, a one&#8209;second audio reading, GPS, and the ports, and prints pass/fail. Read&#8209;only inspection.</td></tr>
+</table>
+<div class="callout"><strong>Note for a reviewer comparing to an earlier (v2.x) copy of this document:</strong> the voice path changed in 4.0. Earlier versions decoded voice <em>inside</em> the map program (files <code>imbe_decode.py</code> / <code>voice_frames.py</code> / <code>voice_ws.py</code>) and served it to a browser "Listen" button on <strong>port 8081</strong>. <strong>None of that exists in 4.0</strong> &mdash; voice is handled by the bundled <code>dsd-fme</code> off the <code>:7355</code> share and played on the PC, and port 8081 is gone. If you see those files or that port referenced anywhere, that reference is stale.</div>
+
+<h3>3.3 · The camera QR reader — <code>QR Directions</code></h3>
+<p>A small program that uses the PC's <strong>camera</strong> to read a dispatched QR code (coordinates) and posts the destination to the map server on <code>:8080</code>. The camera is <strong>off by default</strong> and only turns on when the operator presses the on&#8209;screen Camera button; the video never leaves the PC &mdash; only the decoded coordinates are used, locally. Uses OpenCV (§4).</p>
+
+<h3>3.4 · The optional appliance install — <code>Appliance Autostart</code></h3>
+<table>
+<tr><th>Item</th><th>Role</th></tr>
+<tr><td><code>Install autostart.bat</code> → <code>install_autostart.ps1</code></td><td>Self&#8209;elevating installer. Registers <strong>Windows logon scheduled tasks</strong> so the box boots straight into service, copies the orchestrator and display host into <code>%LOCALAPPDATA%</code>, and (for a dedicated box) hardens power/sleep. Run by choice, only when the PC is to be a dedicated appliance.</td></tr>
+<tr><td><code>appliance_display.pyw</code></td><td>The boot orchestrator: starts the splitter, the map/GPS program, dsd&#8209;fme and the QR reader in order, then shows the full&#8209;screen map. Respawns a piece if it stops. No network of its own.</td></tr>
+<tr><td><code>P25Display.exe</code></td><td>A lean full&#8209;screen display host built on Microsoft's <strong>WebView2</strong> (so no full browser is needed on the box). It shows the local map page (<code>:8080</code>) and nothing else. Built from readable source in the repository.</td></tr>
+<tr><td><code>harden_power.ps1</code>, <code>stand_up_ap.ps1</code></td><td>Power/sleep hardening (so the box never drops) and an optional Wi&#8209;Fi hotspot helper (unused when a separate router provides the network, §6).</td></tr>
+</table>
+
+<h3>3.5 · The routing&#8209;tiles builder — <code>Build Routing Tiles</code></h3>
+<p>A one&#8209;time, user&#8209;initiated tool that downloads an open map extract (OpenStreetMap data via Geofabrik) and builds the offline routing tiles the directions feature uses. It is the only component that deliberately reaches the internet, it is run once at setup, and the finished tiles are then used fully offline.</p>
+
+<h2>4 · Third&#8209;party dependencies installed at first run</h2>
+<p>On first launch the <code>.bat</code> checks whether the libraries below are present and, if not, installs them from the public Python Package Index (PyPI) with <code>pip</code>. These are mainstream, widely&#8209;used open&#8209;source packages. In addition, the full&#8209;screen display needs Microsoft's <strong>WebView2</strong> runtime (present on current Windows; installed once if absent).</p>
+<table>
+<tr><th>Package</th><th>Why it is needed</th><th>Typical license</th></tr>
+<tr><td><code>numpy</code></td><td>Numerical array math &mdash; the backbone of the signal processing.</td><td>BSD&#8209;3&#8209;Clause</td></tr>
+<tr><td><code>scipy</code></td><td>Signal&#8209;processing routines used in the demodulator.</td><td>BSD&#8209;3&#8209;Clause</td></tr>
+<tr><td><code>sounddevice</code></td><td>Reads audio samples from the USB sound card, in the splitter (wraps PortAudio).</td><td>MIT</td></tr>
+<tr><td><code>pyserial</code></td><td>Reads a serial&#8209;NMEA USB GPS (only used if that kind of GPS is attached).</td><td>BSD&#8209;3&#8209;Clause</td></tr>
+<tr><td><code>opencv-python</code></td><td>Reads the camera and decodes the dispatched QR code (QR Directions).</td><td>Apache&#8209;2.0 / BSD</td></tr>
+<tr><td><code>pillow</code></td><td>Image handling for the QR reader.</td><td>HPND (MIT&#8209;style)</td></tr>
+<tr><td><code>pyvalhalla</code></td><td>The offline routing engine that computes turn&#8209;by&#8209;turn directions on the PC.</td><td>MIT</td></tr>
+</table>
+<div class="warn"><strong>Reviewer note (see risk R5):</strong> the installer does not pin exact versions. If your policy requires pinned, pre&#8209;vetted versions or an internal mirror, install these packages yourself from your approved source <em>before</em> deploying, and the program will use them as&#8209;is (it never re&#8209;installs once they are present). <code>dsd-fme</code> and <code>P25Display.exe</code> are bundled in the package, not pulled from PyPI.</div>
+
+<h2>5 · Installation &amp; runtime footprint</h2>
+<h3>Base application (double&#8209;click)</h3>
+<ul>
+<li><strong>What the install does:</strong> downloads the libraries above from PyPI, once (plus WebView2 if absent). This is the <em>only</em> time the base app needs internet. After that it runs fully offline.</li>
+<li><strong>Where it writes:</strong> inside its own folder &mdash; a <code>Maps</code> subfolder (if absent), local log files, an optional <code>aliases.json</code> (unit nicknames) and <code>destination.json</code> (the current dispatched pin). It does not write outside its own folder, and the base app makes <strong>no registry writes.</strong></li>
+<li><strong>What the base app does <span class="no">not</span> touch:</strong> no administrator elevation, no kernel driver, no Windows service, no scheduled task, no registry writes, no system configuration change.</li>
+<li><strong>The one operator setting:</strong> to keep Windows from altering the radio audio, the user ticks <em>"Allow applications to take exclusive control"</em> on the sound card in Windows Sound settings &mdash; a standard per&#8209;device setting applied by hand. The program does not change it.</li>
+</ul>
+<h3>Optional appliance install (hands&#8209;off box)</h3>
+<div class="warn">A reviewer approving <strong>appliance mode</strong> should know it is deliberately more invasive than the double&#8209;click app, because its job is to make a dedicated PC boot straight into service unattended. Running <code>Appliance Autostart\Install autostart.bat</code> will, with an administrator consent prompt (it self&#8209;elevates):
+<ul>
+<li>register <strong>Windows logon scheduled tasks</strong> that start the receiver (and a power&#8209;hardening task) at each logon;</li>
+<li>copy the orchestrator, the display host (<code>P25Display.exe</code>) and helper scripts into <code>%LOCALAPPDATA%\P25Appliance</code>;</li>
+<li>harden <strong>power/sleep</strong> settings so the box never sleeps or blanks;</li>
+<li>and (set up separately by the operator) enable <strong>auto&#8209;login</strong> so a power&#8209;on lands on the map with no sign&#8209;in.</li>
+</ul>
+This is normal, reversible appliance provisioning &mdash; the tasks are visible in Task Scheduler, the files are in one folder, and there is a remove script &mdash; but it is an administrator&#8209;level change to a dedicated machine, not a standard&#8209;user app, and should be approved as such. The base double&#8209;click app above needs none of it.</div>
+
+<h2>6 · Network behaviour — the part to scrutinise</h2>
+<p>At runtime the program opens <strong>two listening TCP ports bound to the LAN</strong> (<code>0.0.0.0</code>) so other devices (e.g. a phone viewing the map) can reach them, plus <strong>one loopback&#8209;only internal port</strong> that never leaves the machine. All LAN services are read&#8209;only data/display. There are no connections to any external host, no internet DNS lookups, and no update or telemetry traffic.</p>
+<table>
+<tr><th>Port</th><th>Protocol</th><th>Bind</th><th>Serves</th><th>Direction</th></tr>
+<tr><td><strong>7355</strong></td><td>TCP (raw PCM)</td><td><strong>127.0.0.1 (loopback only)</strong></td><td>The splitter's internal audio share, read by dsd&#8209;fme and the map program on the same PC. <strong>Not reachable from the network.</strong></td><td>Loopback only</td></tr>
+<tr><td><strong>8080</strong></td><td>HTTP</td><td>0.0.0.0 (LAN)</td><td>The map page, offline map tiles, live unit positions, and the directions endpoints. Any browser or phone on the LAN can view it.</td><td>Inbound view / small writes (§8)</td></tr>
+<tr><td><strong>10110</strong></td><td>TCP (NMEA&#8209;0183)</td><td>0.0.0.0 (LAN)</td><td>The decoded position feed (standard NMEA&#8209;over&#8209;TCP). A mapping app on the LAN can read it.</td><td>Inbound read only</td></tr>
+</table>
+<div class="callout"><strong>No port 8081.</strong> Earlier versions served decoded voice on a WebSocket at 8081; in 4.0 voice is played on the PC by dsd&#8209;fme and is never put on the network, so that port no longer exists. The source contains no HTTP client, no <code>urlopen</code>/<code>requests</code>, no mail, and no socket connection to any non&#8209;loopback address.</div>
+<p><strong>The appliance's offline posture:</strong> a deployed appliance is intended to sit behind a small router that provides the crew's Wi&#8209;Fi. A one&#8209;line router firewall rule that blocks the box's address from the internet (WAN) makes it <strong>local&#8209;only</strong> &mdash; it still serves the map to every device on the LAN (that traffic never leaves the local switch) but can neither reach the internet nor be reached from it. <strong>Firewall:</strong> because the two LAN ports bind to all interfaces, Windows Firewall prompts once to allow the Python process on <em>private</em> networks; denying it leaves the services reachable only from the PC itself.</p>
+
+<h2>7 · Data handling &amp; privacy</h2>
+<ul>
+<li><strong>What it processes:</strong> GPS positions, radio unit IDs, and voice that P25 radios already transmit over the air, plus the operator's own GPS position and a dispatched destination coordinate (read from a QR, locally). The program is a passive receiver &mdash; it does not originate or alter the broadcast.</li>
+<li><strong>What it stores:</strong> only local files inside its own folder &mdash; rolling log files; an optional track log (CSV) of positions for the shift; an optional <code>aliases.json</code> (unit ID &rarr; friendly name); and <code>destination.json</code> (the current pin). The operator's own position is shown on the local map and never leaves the machine.</li>
+<li><strong>The camera:</strong> used only to read a QR code when the operator turns it on; the video is processed locally and not recorded or transmitted.</li>
+<li><strong>What it never does:</strong> no accounts, no sign&#8209;in, no credentials, no cloud storage, no upload, no analytics. Nothing is transmitted off the PC.</li>
+</ul>
+
+<h2>8 · Access control on the local services</h2>
+<p>The design assumption is a trusted local network (a single PC, or a small dedicated/crew Wi&#8209;Fi behind a router). Within that assumption:</p>
+<ul>
+<li>The map (8080) and feed (10110) are <strong>unauthenticated to anyone on the same LAN</strong> &mdash; by design, so a phone can open the map with no sign&#8209;in. They expose a read&#8209;only view of the radio data; there is no shell, no file upload, no command surface.</li>
+<li>The map server accepts a small number of <strong>LAN writes</strong> that change only what is displayed: setting the dispatched <strong>destination</strong> (drops a pin + route for all viewers) and clearing it, setting how long stale units linger, and dropping a unit from the display. None run code or touch files beyond the small state files above.</li>
+<li>The unit&#8209;nickname endpoint (<code>/admin/aliases</code>) is <strong>token&#8209;guarded</strong> (a shared token; default <code>lookout</code>, overridable via <code>admin_token.txt</code>). Its worst case is changing display labels.</li>
+<li>The map&#8209;file picker (<code>/pick-map</code>) is restricted to <strong>localhost only</strong> &mdash; a LAN client cannot trigger a file dialog on the PC.</li>
+<li>Map&#8209;tile and asset serving has a <strong>path&#8209;traversal guard</strong>: names containing separators or <code>..</code> are rejected, and a served file must resolve to the program's own asset folder or the request returns 404.</li>
+</ul>
+
+<h2>9 · Known risks &amp; attack surface — the honest list</h2>
+<p>Ranked by what a security reviewer should weigh, not by what flatters the software.</p>
+
+<h3><span class="rk me">MED</span>R1 — Unauthenticated LAN services</h3>
+<p>Anyone on the same network segment can view the map and read the position feed with no authentication, and can issue the small display writes in §8 (e.g. move the dispatched pin). This is intentional (zero&#8209;friction phone viewing) but means the radio picture is visible, and the displayed destination changeable, to every device on that LAN. <strong>Mitigation:</strong> run the PC on an isolated/dedicated network (a crew Wi&#8209;Fi, an ad&#8209;hoc segment, or a VLAN), not a general corporate LAN; apply the router&#8209;firewall local&#8209;only rule (§6); or deny the Windows Firewall prompt for single&#8209;PC use. The exposure is read&#8209;only radio data (already broadcast over the air) plus display&#8209;only writes.</p>
+
+<h3><span class="rk me">MED</span>R5 — Dependencies installed unpinned from PyPI</h3>
+<p>The first&#8209;run installer pulls the current release of the seven packages (§4) without version pinning or hash checking, over the internet. A standard supply&#8209;chain consideration for any pip&#8209;based tool. <strong>Mitigation:</strong> pre&#8209;install the vetted packages from your approved internal mirror or pinned wheels before deployment; the program never re&#8209;installs once they are present, so it then runs with exactly the versions you approved and needs no further internet.</p>
+
+<h3><span class="rk lo">LOW</span>R2 — Weak default on the alias write endpoint</h3>
+<p>The nickname endpoint ships with a shared default token. <strong>Mitigation:</strong> set a private token in <code>admin_token.txt</code>. Even unmitigated, the only capability is renaming on&#8209;screen unit labels &mdash; no code execution, no file access.</p>
+
+<h3><span class="rk lo">LOW</span>R3 — Antivirus / Defender false positive on the GPS reader</h3>
+<p>The optional Garmin&#8209;USB reader (<code>garmin_usb.py</code>) talks to the GPS through Windows' own kernel driver using raw device I/O via <code>ctypes</code>. That low&#8209;level USB access, in unsigned Python, is a pattern some antivirus machine&#8209;learning models flag by reputation (e.g. a generic "<code>Wacatac</code>"&#8209;style heuristic) even though it is benign and fully readable. It is <strong>not</strong> malware and does nothing but read position. <strong>Mitigation:</strong> review the short source, allowlist by file hash, or submit it as a false positive. Users who attach a serial&#8209;NMEA GPS instead do not exercise this code.</p>
+
+<h3><span class="rk lo">LOW</span>R4 — One&#8209;time internet exposure at install / tile build</h3>
+<p>The base app reaches the internet only at the first&#8209;run <code>pip</code> install; the optional routing&#8209;tiles builder downloads an open map extract once when used. <strong>Mitigation:</strong> perform both on a staging machine or from an internal mirror; thereafter the deployed PC can run on an air&#8209;gapped or offline network indefinitely.</p>
+
+<h3><span class="rk lo">LOW</span>R6 — Appliance install is an administrator change</h3>
+<p>Appliance mode (§5) self&#8209;elevates to register logon tasks, enable auto&#8209;login, and harden power settings on a dedicated box. This is deliberate, visible (Task Scheduler), and reversible (a remove script), but it is an admin&#8209;level change to that machine. <strong>Mitigation:</strong> approve appliance mode only for dedicated, single&#8209;purpose PCs; use the double&#8209;click app (no admin) on shared machines.</p>
+
+<h3><span class="rk lo">LOW</span>R7 — Local hardware access (audio + USB + camera)</h3>
+<p>The program reads a sound card, a USB GPS, and (on operator command) the camera. These are ordinary local&#8209;hardware reads with no network implication; the camera is off by default and its video is never stored or sent. Listed for completeness.</p>
+
+<div class="callout"><strong>Not a risk — stated for the record:</strong> the software is <strong>receive&#8209;only</strong>. There is no code path that transmits on the radio or keys a transmitter; the sound card, GPS and camera are inputs. It cannot interfere with radio traffic.</div>
+
+<h2>10 · Recommendation checklist for approval</h2>
+<ol>
+<li>Pre&#8209;install the seven packages (§4) from your approved source / internal mirror (addresses R4, R5); the tool then needs no internet.</li>
+<li>Run the PC on an isolated or dedicated network segment, apply the router local&#8209;only rule, or deny the firewall prompt for single&#8209;PC use (addresses R1).</li>
+<li>Set a private token in <code>admin_token.txt</code> (addresses R2).</li>
+<li>If endpoint protection flags the Garmin reader, review and allowlist it by hash, or use a serial&#8209;NMEA GPS instead (addresses R3).</li>
+<li>Approve the <strong>double&#8209;click app</strong> as a standard&#8209;user application (no admin). Approve <strong>appliance mode</strong> separately, for dedicated boxes only, understanding it registers logon tasks and adjusts power/login settings (addresses R6).</li>
+</ol>
+<p>The complete source ships with the package and is readable end to end; every claim in this document can be verified against it.</p>
+
+<hr>
+<p style="color:#8595a4;font-size:9pt">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — receive&#8209;only, offline, open source (MIT). This assessment describes package version 4.0.</p>
+
+</body></html>

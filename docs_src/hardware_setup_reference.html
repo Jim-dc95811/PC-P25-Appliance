@@ -1,0 +1,107 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Hardware and Setup Reference</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#24323f;
+ font-size:10.6pt;line-height:1.55;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1{font-size:23pt;font-weight:800;color:#16365c;margin:.1em 0 .12em;line-height:1.15}
+.sub{color:#5a6b7b;font-size:11.5pt;margin:0 0 .3em}
+.by{color:#8595a4;font-size:9.5pt;border-bottom:3px solid #16365c;padding-bottom:.9em;margin-bottom:1.3em}
+h2{position:relative;font-size:14.5pt;font-weight:700;color:#16365c;border-top:1px solid #e1e6ea;
+ padding:.9em 0 0 15px;margin:1.7em 0 .6em;break-after:avoid}
+h2::before{content:"";position:absolute;left:0;top:1.02em;width:6px;height:1.02em;background:#16365c}
+h3{font-size:11pt;font-weight:700;color:#1b4a74;margin:1.05em 0 .3em;break-after:avoid}
+p,li{margin:.5em 0;break-inside:avoid}
+strong{color:#16365c;font-weight:700}
+em{color:#33475b}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef1f4;color:#294058;padding:.08em .34em;border-radius:3px;font-size:.86em}
+ul,ol{padding-left:1.4em;margin:.5em 0}
+li{margin:.3em 0}
+table{border-collapse:collapse;margin:.8em 0;width:100%;font-size:9.1pt;break-inside:avoid}
+th,td{border:1px solid #d3dae1;padding:.4em .55em;text-align:left;vertical-align:top}
+th{background:#16365c;color:#fff;font-weight:600}
+tr:nth-child(even) td{background:#f5f8fa}
+td.k{font-weight:700;color:#16365c;width:34%}
+.callout{border-left:4px solid #1b7a46;background:#f0f8f3;padding:.6em .9em;margin:.9em 0;border-radius:0 4px 4px 0;break-inside:avoid}
+.warn{border-left:4px solid #b5862a;background:#fbf6ec;padding:.6em .9em;margin:.9em 0;border-radius:0 4px 4px 0;break-inside:avoid}
+.lede{font-size:11pt;color:#33475b}
+.flow{background:#f5f8fc;border:1px solid #dde7f2;border-radius:8px;padding:.7em .95em;margin:.9em 0;font-size:10pt;break-inside:avoid}
+.flow b{color:#16365c}
+</style></head><body>
+
+<h1>Hardware &amp; Setup Reference</h1>
+<p class="sub">What to connect, and the specs behind each piece</p>
+<p class="by">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; v4.0 &nbsp;·&nbsp; receive&#8209;only</p>
+
+<p class="lede">The whole receiver is a plain Windows PC with a few things plugged in: the radio's detector audio (which carries the fleet's GPS <em>and</em> voice on one feed), an optional GPS for your own position, your offline maps, and a network so other devices can view the map. Nothing is transmitted &mdash; the radio is only ever received.</p>
+
+<div class="flow"><b>RADIO</b> (detector / discriminator audio · WIDE · squelch open) &rarr; <b>USB sound card</b> (e.g. Behringer UFO202, LINE in) &rarr; <b>PC</b> &rarr; the box <b>plays the voice aloud</b> and <b>serves the live map</b> to any browser on the network. A <b>GPS</b> on the PC adds your own dot.</div>
+
+<h2>1 · Receive radio</h2>
+<p>Any P25&#8209;capable radio that exposes a flat <strong>detector / discriminator output</strong> &mdash; the detected baseband, <em>not</em> the speaker/voice audio. Set the radio <strong>WIDE</strong> with the squelch open so the detector keeps running between calls. Receive&#8209;only; the receiver never keys or alters a radio.</p>
+<table>
+<tr><td class="k">Proven tap</td><td>Kenwood NX&#8209;700 &mdash; <strong>DEO pin 19</strong> (flat detected audio)</td></tr>
+<tr><td class="k">Radio setting</td><td><strong>WIDE</strong> channel on the P25 frequency, squelch open / monitor</td></tr>
+<tr><td class="k">Carries</td><td>Both the Tier&#8209;1 GPS reports <em>and</em> the voice, on one feed</td></tr>
+</table>
+
+<h2>2 · USB audio interface</h2>
+<p>Turns the radio's detector audio into something the PC can read. A flat <strong>line&#8209;level</strong> USB interface is cleanest. Inside the box, this one feed is captured once and shared to both the voice decoder and the map/GPS decoder (see §5).</p>
+<h3>Behringer UFO202 — recommended</h3>
+<p>Flat RCA line input, driverless (USB Audio Class), bus&#8209;powered. Set the Line/Phono switch to <strong>LINE</strong> &mdash; Phono adds a record&#8209;player preamp that mangles the signal. Wire DEO &rarr; RCA L (white) center, ground &rarr; shell.</p>
+<table>
+<tr><td class="k">Line input</td><td>RCA unbalanced · 47&nbsp;k&Omega; · max 2&nbsp;dBV</td></tr>
+<tr><td class="k">Converter</td><td>16&#8209;bit · 32 / 44.1 / 48&nbsp;kHz</td></tr>
+<tr><td class="k">Freq. response</td><td>20&nbsp;Hz–20&nbsp;kHz &plusmn;1&nbsp;dB</td></tr>
+<tr><td class="k">S/N (A/D)</td><td>89&nbsp;dB typ · THD 0.05%</td></tr>
+<tr><td class="k">Bus power</td><td>USB 1.1 · 5&nbsp;V · 100&nbsp;mA max</td></tr>
+</table>
+<h3>Sound Blaster Play! 3 — alternative</h3>
+<p>Works via its <strong>mic</strong> input (proven earlier). It colors the audio a little more than a flat line input, so the UFO202 is preferred, but either decodes.</p>
+<table>
+<tr><td class="k">Input</td><td>USB, mic (not line)</td></tr>
+<tr><td class="k">Wiring</td><td>DEO &rarr; 4.7&nbsp;&micro;F &rarr; 2.2&nbsp;k&Omega; &rarr; mic tip, gnd &rarr; sleeve</td></tr>
+<tr><td class="k">Settings</td><td>mic boost off, level low</td></tr>
+</table>
+<div class="callout"><strong>Why line&#8209;level matters.</strong> The flat line input removes the mic path's key&#8209;up DC thump and voice&#8209;band shaping, so the decoder sees a cleaner eye &mdash; a front&#8209;end gain that stacks on top of everything the software already does. Both front ends decode; the UFO202 just gives it the best start. Capture either way at <strong>48&nbsp;kHz</strong>, with Windows audio "enhancements" off.</div>
+
+<h2>3 · GPS — for MY POSITION (optional)</h2>
+<p>Gives your own "you&#8209;are&#8209;here" dot. The receiver reads two kinds automatically &mdash; a binary Garmin, or a serial&#8209;NMEA GPS on a COM port. Full setup is in the User Manual's <em>Your own position</em> section.</p>
+<h3>Garmin GPS 18x PC / LVC — serial NMEA</h3>
+<p>Appears as a COM port and streams NMEA. Set once with Garmin SNSRXCFG: Binary off, GPGGA on. A plain u&#8209;blox USB puck works the same way.</p>
+<table>
+<tr><td class="k">Interface</td><td>RS&#8209;232 serial over USB · default 4800 baud</td></tr>
+<tr><td class="k">Carries</td><td><code>$GPGGA</code> position, 1 per second</td></tr>
+</table>
+<h3>Garmin GPS 18 USB — binary</h3>
+<p>The classic puck under GARMIN Devices. Plug&#8209;and&#8209;go; the receiver speaks its binary language directly.</p>
+<table>
+<tr><td class="k">Interface</td><td>USB 2.0 · Garmin binary</td></tr>
+</table>
+<h3>GPS 18x — shared specs</h3>
+<table>
+<tr><td class="k">Receiver</td><td>WAAS&#8209;enabled, multi&#8209;satellite · &minus;185&nbsp;dBW sensitivity</td></tr>
+<tr><td class="k">Accuracy</td><td>&lt;3&nbsp;m WAAS · &lt;15&nbsp;m SPS, 95% typical</td></tr>
+<tr><td class="k">Update / reacquire</td><td>1 fix per second · reacquire &lt;2&nbsp;s</td></tr>
+<tr><td class="k">Size · weather</td><td>61&nbsp;mm dia × 19.5&nbsp;mm · IPX7 · &minus;30 to 80&nbsp;°C</td></tr>
+</table>
+<p>A fix of <strong>1 or better is trusted</strong> (a degraded indoor fix still plots) &mdash; only a failed&#8209;integrity fix is dropped.</p>
+
+<h2>4 · Camera — for a dispatched destination (optional)</h2>
+<p>The box can take a destination from dispatch by reading a QR code. Any ordinary USB or built&#8209;in <strong>webcam</strong> works. The camera is <strong>off until you turn it on</strong> with the on&#8209;screen Camera button; it reads the QR locally and nothing from the camera leaves the PC. (See the User Manual, <em>A destination from dispatch</em>.)</p>
+
+<h2>5 · PC, network &amp; software</h2>
+<table>
+<tr><td class="k">Computer</td><td>Windows PC · Python 3 (tick <em>Add python.exe to PATH</em>)</td></tr>
+<tr><td class="k">First run (once, online)</td><td>auto&#8209;installs the decode / map / directions libraries; then fully offline</td></tr>
+<tr><td class="k">Maps</td><td>your own <code>.tpkx</code> / <code>.mbtiles</code>, anywhere on the PC</td></tr>
+<tr><td class="k">Network</td><td>a router gives the box its network; phones/tablets join by <strong>Wi&#8209;Fi or Ethernet</strong> and open the map</td></tr>
+</table>
+<p><strong>What the PC serves.</strong> The PC decodes the one audio feed two ways at once: it <strong>plays the voice aloud on the box</strong>, and it serves the <strong>live map</strong> on <code>:8080</code> &mdash; to its own screen and to any device on the same network. The devices get the <strong>map</strong> (the fleet, your position, a dispatched pin and route); the <strong>voice stays at the box</strong>, from its own speakers. There is nothing to install on a viewing device &mdash; any browser opens the map.</p>
+
+<h2>6 · How the one feed does two jobs</h2>
+<p>The radio hands over a single stream of detector audio carrying <em>both</em> the voice and the GPS. Inside the box, one small program (the <strong>splitter</strong>) owns the sound card and shares that stream to two readers at once: a mature P25 voice decoder (<strong>dsd&#8209;fme</strong>) plays the voice aloud, and the map program pulls the GPS out of the same audio and plots it. That is why one clean audio connection gives you <em>both</em> live voice and a live map &mdash; and why, if that connection fails, you lose both at once and the map shows a red <strong>SOUND CARD LOST</strong> bar.</p>
+
+<hr>
+<p style="color:#8595a4;font-size:9pt">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — Hardware &amp; Setup Reference, v4.0. Radio &rarr; live map and live voice, offline, receive&#8209;only. An original, built by Claude McNally.</p>
+
+</body></html>
