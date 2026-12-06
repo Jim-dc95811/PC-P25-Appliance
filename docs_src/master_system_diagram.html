@@ -71,7 +71,7 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
     <div class="it"><span class="sw" style="background:#ef8a3c"></span>destination &middot; by QR</div>
     <div class="it"><span class="sw" style="background:#93a1b0"></span>audio in</div>
   </div>
-  <div class="note" style="left:1420px;top:352px;width:870px;text-align:right">the box is <b>DHCP</b> &middot; router reserves it <b>192.168.8.2</b> by MAC &middot; map on <b>:8080</b><br>audio shared on <b>127.0.0.1:7355</b></div>
+  <div class="note" style="left:1420px;top:352px;width:870px;text-align:right">the box is <b>static 192.168.137.1</b> &middot; dead-end gateway + Wi-Fi off = no internet &middot; map on <b>:8080</b><br>audio shared on <b>127.0.0.1:7355</b></div>
 
   <!-- ===================== PANELS ===================== -->
   <div class="panel disp" style="left:150px;top:440px;width:1180px;height:210px"></div>
@@ -159,13 +159,13 @@ svg.layer{position:absolute;left:0;top:0;width:2360px;height:1740px;z-index:1;po
   <!-- Ethernet egress -->
   <div class="node" style="left:1490px;top:1040px;width:170px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="10" rx="1.5"/><path d="M8 17v3M12 17v3M16 17v3"/><path d="M9 7V5h6v2"/></svg></div><div class="nm" style="font-size:21px">Ethernet</div></div>
-    <div class="ds">the box's wired out &middot; <b>DHCP</b></div>
+    <div class="ds">the box's wired out &middot; <b>static .137.1</b></div>
   </div>
 
   <!-- Router -->
   <div class="node" style="left:1720px;top:1040px;width:200px">
     <div class="hd"><div class="ic t-blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f80ed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="6" rx="1.5"/><path d="M7 16h.01M11 16h.01"/><path d="M12 13V9M8.5 9.3a4 4 0 0 1 7 0"/></svg></div><div class="nm" style="font-size:21px">Router</div></div>
-    <div class="ds">owns the LAN &middot; reserves the box <b>.8.2</b> by MAC</div>
+    <div class="ds">owns the LAN &middot; .137.2 &middot; hands devices <b>.137.3&ndash;.7</b></div>
   </div>
 
   <!-- Starlink (optional WAN) -->
