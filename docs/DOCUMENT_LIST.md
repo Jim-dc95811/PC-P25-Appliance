@@ -199,7 +199,9 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            it-yourself appendix), dispatch + offline directions, the appliance OS
            layer, the laws, a coder-to-coder 'Py Script' jam (incl. the .bat files),
            and full constants / wire-protocol / landmines appendices. 42 pp.
-    Lives: Jim's Downloads (candidate for Google Drive + the package)
+    Lives: Jim's Downloads; on Google Drive as "Wizard Eyes Only" (Drive
+           label only -- the PDF opens with its real 'System Technical
+           Reference' title, as built: the insiders' joke, a solid read for the rest)
     Ver  : 2026-12-06  .  Source: [committed] docs_src/system_technical_reference.html
            (render: docs_src/render_str.py -- Playwright Chromium page.pdf, house style)
     Last : 2026-12-06 (created; full self-contained reproduction reference)
