@@ -59,3 +59,19 @@ Marker colors verified against `map.html` L129: GREEN #2ecc71 live fleet · AMBE
 · SELF #17c3b2 teal = MY POSITION. Corrected PDFs delivered to Jim's Downloads ("… (corrected)").
 Still open: the `setup_guide.html` opener (wrong cell-phone dispatch) rides with the setup-guide
 rebuild, not this batch.*
+
+---
+*Round 2 (2026-12-05, Jim live) — visual pass on all three:*
+- *Real scannable QR codes (project's own `qr_svg.py` encoder; payload `30.39710,-81.93920` → the
+  reader turns it into a pin): L3 at QR Broadcaster + Teams + crew phone (the one QR flowing through);
+  L2 beside the camera; L1 in the dispatch box.*
+- *Renamed SPLITTER → "Virtual PCM Splitter" (L2 + L3).*
+- *QR-reader output relabeled "a pin drop" (L2 + L3).*
+- *Arrow out of the crew phone labeled "to camera ↓" (L3).*
+- *Small Starlink dish beside the router, WAN side (L2 + L3).*
+- *Router→devices link relabeled "Ethernet / Wi-Fi" (L2 + L3).*
+- *Overlap/readability fix: no arrow crosses any label now — air-gap rerouted below the dispatch
+  strip into the camera, the self-GPS "fix" label lifted clear of the green arrow, the truncated
+  "detector audio" label dropped; L3 moved to a larger (17×11) sheet + bumped the tiniest fonts so
+  the dense diagram is legible. All three render on ONE page; verified by screenshot.*
+- *Delivered to Downloads as "… (corrected 2).pdf".*
