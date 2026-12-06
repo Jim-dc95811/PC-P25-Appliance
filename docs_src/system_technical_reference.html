@@ -1170,5 +1170,98 @@ chase it.)</div>
 and tied the voice to the plotted unit by its Link‑Control source ID — the voice half of the system,
 with no SDR and no dongle.</div>
 
+<section class="part">
+  <div class="pk">Part H</div>
+  <h1>Dispatch &amp; offline directions</h1>
+  <p class="intro">A dispatcher far away can drop a pin and a route onto the crew's screen with
+  nothing wired between them. The destination crosses into the offline box as a QR code read by a
+  camera — light, not a network — and the box computes the route itself from its own maps. This is
+  what makes it a dispatch‑in‑a‑box.</p>
+</section>
+
+<h2><span class="n">H1</span>The dispatch side &amp; the optical air gap</h2>
+<p>At the office — a <em>separate</em>, online PC, never connected to the box — the dispatcher works
+across two screens. On one, Google Maps is open; a right‑click on the location reveals its
+coordinates, and a click copies them. On the other, a single offline web page — the <b>Dispatch QR
+Broadcaster</b> — is waiting; the dispatcher presses <b>Ctrl+V</b> (or a Paste button) and a QR code
+appears instantly. That tab is being screen‑shared into a running Teams meeting the crew is already
+in. On the crew's phone, in that same meeting, the identical QR appears.</p>
+
+<figure>
+<svg viewBox="0 0 900 128" role="img" aria-label="Dispatch to box: the optical air gap">
+  <defs></defs>
+  <style>
+    .hb{fill:#fff;stroke:#16365c;stroke-width:1.2} .hbt{font:700 10px -apple-system,Segoe UI,Arial;fill:#16365c}
+    .hbs{font:8.3px -apple-system,Segoe UI,Arial;fill:#5c6b7a} .hf{stroke:#c6952a;stroke-width:1.6;fill:none;marker-end:url(#arg)}
+  </style>
+  <rect class="hb" x="6"   y="34" width="120" height="44"/><text class="hbt" x="16" y="54">Google Maps</text><text class="hbs" x="16" y="70">copy lat,lon</text>
+  <rect class="hb" x="176" y="34" width="130" height="44"/><text class="hbt" x="186" y="54">QR Broadcaster</text><text class="hbs" x="186" y="70">paste → live QR</text>
+  <rect class="hb" x="356" y="34" width="110" height="44"/><text class="hbt" x="366" y="54">Teams</text><text class="hbs" x="366" y="70">screen‑shared</text>
+  <rect class="hb" x="516" y="34" width="120" height="44"/><text class="hbt" x="526" y="54">Crew phone</text><text class="hbs" x="526" y="70">shows the QR</text>
+  <rect class="hb" x="760" y="34" width="134" height="44" style="stroke-width:2"/><text class="hbt" x="770" y="54">Box camera</text><text class="hbs" x="770" y="70">reads the QR</text>
+  <line class="hf" x1="126" y1="56" x2="174" y2="56"/><line class="hf" x1="306" y1="56" x2="354" y2="56"/><line class="hf" x1="466" y1="56" x2="514" y2="56"/>
+  <line class="hf" x1="636" y1="56" x2="758" y2="56" stroke-dasharray="5 4"/>
+  <text class="hbs" x="648" y="48" style="fill:#b5862a;font-weight:700">optical air gap</text>
+  <text class="hbs" x="648" y="92" style="fill:#b5862a">photons only — no network ever reaches the box</text>
+  <rect x="6" y="8" width="466" height="112" fill="none" stroke="#e4cf9e" stroke-dasharray="4 3" rx="8"/>
+  <text class="hbs" x="14" y="24" style="fill:#b5862a;font-weight:700">ONLINE · A SEPARATE PC</text>
+  <rect x="736" y="8" width="160" height="112" fill="none" stroke="#c9d6e5" stroke-dasharray="4 3" rx="8"/>
+  <text class="hbs" x="744" y="24" style="fill:#8696a5;font-weight:700">THE OFFLINE BOX</text>
+</svg>
+<figcaption>The destination's only path into the box is a picture of a QR, read by the camera as
+light. No network ever reaches in — which is exactly why the box can stay completely offline and
+still take a destination from the outside world.</figcaption>
+</figure>
+
+<p>The Broadcaster is a single self‑contained HTML page (works fully offline). The dispatcher pastes
+a Google‑Maps coordinate and, optionally, a short (≤30‑char) address; it parses the coordinate with
+three regex forms (labeled lat/lon; a decimal pair; space‑separated) and validates the range, then
+renders the QR live, flashing on each change. The QR's <b>payload</b> is minimal and ASCII (≤78 bytes):</p>
+<pre>with an address:   {"name":"&lt;address&gt;","message":"&lt;lat&gt;, &lt;lon&gt;"}      <span class="cm"># JSON, name trimmed to fit</span>
+bare coordinate:   "&lt;lat.6f&gt;, &lt;lon.6f&gt;"
+</pre>
+<p>The encoder is the same pure‑Python QR encoder used on the box (Part H4), ported to JavaScript
+verbatim — no library, no internet.</p>
+
+<h2><span class="n">H2</span>The box QR reader</h2>
+<p>On the box, the <b>GMDS QR reader</b> (launched by the orchestrator) opens the camera through
+OpenCV, decodes a QR in frame, parses the same coordinate forms and the JSON
+<code>{name,message}</code>, and POSTs <code>{lat,lon,label}</code> to the map server's
+<code>:8080/destination</code>. A failed POST is swallowed inside the reader, so it can never touch
+the map or the feed. The camera is <b>off by default</b> — the reader keeps running but polls the map
+server's <code>/camera.json</code> flag: OFF releases the camera and hides the preview (it isn't
+watching); ON opens the camera, shows a preview positioned clear of the top bar, and scans. The
+operator toggles it with the on‑screen Camera button.</p>
+
+<h2><span class="n">H3</span>Offline routing (Valhalla)</h2>
+<p>Once the pin drops and MY&nbsp;POSITION is known, the map server routes from your position to the
+destination entirely on the box, using <b>Valhalla</b> over local routing tiles. The engine
+(<code>route_engine.py</code>) loads the Valhalla Actor once and re‑points the tile directory to the
+folder beside <code>valhalla.json</code> so a tile set built elsewhere and copied over works at any
+path (it looks in <code>C:\valhalla_data</code> first). It returns a simple
+<code>{coords, steps, miles, minutes}</code>; if pyvalhalla or the tiles are absent it stays off and
+the map runs exactly as before, with no line.</p>
+<div class="warn"><b>Landmine — the polyline precision.</b> Valhalla encodes the road line at
+<b>precision 6</b> (divide by 1,000,000), <em>not</em> Google's 100,000. Decode with factor 1e6 or
+the route draws scrambled. Routing tiles are built offline from a Geofabrik extract with
+<code>valhalla_build_tiles</code> (a one‑click "Routing Tiles Builder" wraps: pick a state → download
+the extract → build → install <code>C:\valhalla_data</code>). <b>Build in a normal folder, then move
+it</b> — <code>valhalla_build_tiles</code> crashes if the build path is a dotted folder at a drive
+root (Windows treats <code>.building</code> as an extension).</div>
+
+<h2><span class="n">H4</span>The pure‑Python QR encoder</h2>
+<p>Both the phone‑share QR on the box and the dispatch Broadcaster use one small from‑scratch QR
+encoder (<code>qr_svg.py</code>; the Broadcaster is its JavaScript twin). It is byte‑mode, QR
+versions 1–4, error‑correction level M stepping down to L, a single data block, maximum 78 bytes —
+enough for a coordinate or a <code>http://192.168.8.2:8080/</code> address. It implements the real QR
+pipeline: Reed–Solomon over GF(256) (primitive polynomial <code>0x11d</code>), the finder/alignment/
+timing patterns, the format‑information bits, the zig‑zag data placement, and the 8‑mask penalty
+evaluation to pick the best mask — then renders crisp SVG.</p>
+<div class="note"><b>Why a QR at all.</b> Phones force <code>https</code> when you <em>type</em> an
+address, so a crew that types <code>192.168.x.x:8080</code> lands on nothing. A QR encodes
+<code>http://</code> explicitly, so a camera scan opens the map directly. The box fills in its own LAN
+IP at request time (a tiny <code>lan_ip()</code> that reads the primary route without sending a
+packet), so the code is correct no matter how the operator reached the page.</div>
+
 <!--NEXT-->
 </body></html>
