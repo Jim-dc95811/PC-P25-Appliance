@@ -190,6 +190,20 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
     Last : 2026-12-05 (re-rendered to v4.0; added the "no new deps" note.
            Supersedes PC_P25_v3.28_Dependency_Manifest.pdf.)
 
+- System_Technical_Reference.pdf
+    What : THE full reproduction blueprint (the "mother of all" reference) -- the
+           whole system derived to the metal for a from-scratch rebuild: radio
+           physics + C4FM, the decode engine (FULL DSP: frontend/fsk4_demod/
+           framer/bch_nid/pdu_blocks), GPS (Garmin D800 + serial), the map server
+           (.tpkx bundle format, alarms), voice (dsd-fme integration + a rebuild-
+           it-yourself appendix), dispatch + offline directions, the appliance OS
+           layer, the laws, a coder-to-coder 'Py Script' jam (incl. the .bat files),
+           and full constants / wire-protocol / landmines appendices. 42 pp.
+    Lives: Jim's Downloads (candidate for Google Drive + the package)
+    Ver  : 2026-12-06  .  Source: [committed] docs_src/system_technical_reference.html
+           (render: docs_src/render_str.py -- Playwright Chromium page.pdf, house style)
+    Last : 2026-12-06 (created; full self-contained reproduction reference)
+
 ================================================================================
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
 ================================================================================
