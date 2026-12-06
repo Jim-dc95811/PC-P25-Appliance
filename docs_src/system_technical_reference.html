@@ -81,6 +81,7 @@
   .lgnd span{display:inline-flex;align-items:center;gap:5px}
   .sw{width:22px;height:4px;border-radius:2px;display:inline-block}
   .tcap{font-variant:small-caps;letter-spacing:.03em;color:var(--navy2);font-weight:700}
+pre.tiny{font-size:7.5px;line-height:1.25}
 </style></head><body>
 
 <!-- ============================== COVER ============================== -->
@@ -192,6 +193,39 @@
     <li><span class="num">C</span><span class="s">NMEA / $PLKT wire protocol</span></li>
     <li><span class="num">D</span><span class="s">Landmines compendium</span></li>
   </ol>
+
+  <h2><span class="n">§0.2</span>Acronyms &amp; terms</h2>
+  <p>Load‑bearing terms, defined once. Monospace names are literal identifiers used in the code.</p>
+  <table>
+  <tr><th>Term</th><th>Meaning</th></tr>
+<tr><td class="k">P25</td><td>Project 25 (APCO‑25): the North American digital land‑mobile‑radio standard for public safety.</td></tr>
+<tr><td class="k">C4FM</td><td>Compatible 4‑level FM — P25 Phase‑1 modulation: 4800 symbols/s, 2 bits each.</td></tr>
+<tr><td class="k">dibit</td><td>one C4FM symbol = 2 bits (one of four levels).</td></tr>
+<tr><td class="k">NID</td><td>Network ID: the 64‑bit field after the sync (NAC + DUID), BCH‑protected.</td></tr>
+<tr><td class="k">NAC</td><td>Network Access Code: 12‑bit “which P25 system,” like a digital squelch code.</td></tr>
+<tr><td class="k">DUID</td><td>Data Unit ID: 4‑bit frame type (0xC = data PDU/GPS; 5,10 = voice LDU1/LDU2).</td></tr>
+<tr><td class="k">BCH</td><td>Bose–Chaudhuri–Hocquenghem: the cyclic error‑correcting code on the NID.</td></tr>
+<tr><td class="k">Viterbi</td><td>optimal trellis decoder used for the rate‑½ data blocks.</td></tr>
+<tr><td class="k">FEC</td><td>Forward Error Correction.</td></tr>
+<tr><td class="k">PDU</td><td>Protocol Data Unit: a P25 data frame.</td></tr>
+<tr><td class="k">NMEA</td><td>NMEA‑0183: the ASCII GPS sentence format ($GPGGA, $PP25…).</td></tr>
+<tr><td class="k">MMSE</td><td>Minimum Mean‑Square‑Error: the fractional‑interpolation symbol‑clock loop (D4).</td></tr>
+<tr><td class="k">AGC</td><td>Automatic Gain Control.</td></tr>
+<tr><td class="k">PVT</td><td>Position/Velocity/Time — the Garmin binary record (E1).</td></tr>
+<tr><td class="k">IMBE</td><td>Improved Multi‑Band Excitation: P25 Phase‑1 voice codec (patents expired).</td></tr>
+<tr><td class="k">LDU</td><td>Logical Data Unit: a voice frame group (LDU1/LDU2).</td></tr>
+<tr><td class="k">LCO</td><td>Link Control Opcode (LCO 0 = group voice; carries the source unit ID).</td></tr>
+<tr><td class="k">WASAPI</td><td>Windows Audio Session API (exclusive mode gives the raw card).</td></tr>
+<tr><td class="k">.tpkx</td><td>Esri Compact Cache V2 offline tile package — the map media (F2).</td></tr>
+<tr><td class="k">OP25</td><td>the open‑source P25 project the decode kernel is ported from.</td></tr>
+<tr><td class="k">DSD</td><td>Digital Speech Decoder: the open P25 project the voice interleave tables come from.</td></tr>
+<tr><td class="k">GMDS</td><td>the project's own name for the box QR‑reader component (not a standard).</td></tr>
+<tr><td class="k">RNDIS</td><td>USB‑ethernet‑gadget protocol a cooperating base once used to hand over NMEA (historical; not used here).</td></tr>
+<tr><td class="k">OOBE</td><td>Windows Out‑Of‑Box Experience (first‑boot setup).</td></tr>
+<tr><td class="k">$PP25 / $PLKT</td><td>the project's own NMEA‑style sentences: unit id / box health.</td></tr>
+<tr><td class="k">LOOKOUT</td><td>SELF_ID — the name the box gives its own GPS unit (a legacy name meaning “this box”).</td></tr>
+<tr><td class="k">Tier‑1</td><td>P25 Location Services (TIA‑102.BAJB): standardized NMEA carried in a data PDU.</td></tr>
+  </table>
 </section>
 
 <!-- ============================== PART A ============================== -->
@@ -317,8 +351,10 @@ the way this one already learned not to.</p>
 single RF frequency. Only one radio can transmit at any instant, and a transmission is
 <em>either</em> voice <em>or</em> a GPS data burst — never both. Position reports ride the quiet
 gaps between voice calls. There is therefore no "decode GPS during a voice call" except the
-<em>talking</em> unit's own fix (recovered from the voice frame's Link‑Control source ID). Any
-design that assumes two simultaneous transmitters, or voice+GPS at once, is wrong here.</div>
+<em>talking</em> unit's own fix — and even that is not pulled from the voice frame: its Link‑Control
+<em>source ID</em> is the unit's <em>identity</em>, which the map matches to a position that unit already
+reported in an earlier GPS burst. Any design that assumes two simultaneous transmitters, or voice+GPS at
+once, is wrong here.</div>
 
 <div class="law"><b>2 · One feed, two jobs.</b> Voice and the map both come off the <em>same</em>
 detector‑audio stream, split once at <code>:7355</code>. They live and die together: if the audio
@@ -763,22 +799,34 @@ for i, d in enumerate(dibits):
   </g>
   <text class="tick" x="306" y="106" style="fill:#b5862a">↑ status symbols (every 36th dibit) — stripped before FEC</text>
 </svg>
-<figcaption>The P25 Phase‑1 frame as the decoder reads it. Status symbols, interleaved every 36th
-dibit through the whole frame, are removed before the data blocks are deinterleaved and Viterbi‑decoded.</figcaption>
+<figcaption>The P25 Phase‑1 frame as the decoder reads it. Status symbols fall on every 36th dibit
+counted from the start of the frame — the first lands at dibit 35, inside the NID region, which is why
+the NID skips two bits (fb[70], fb[71]). All are removed before the data blocks are deinterleaved and
+Viterbi‑decoded.</figcaption>
 </figure>
 
 <p>The <b>NID</b> is 64 bits carrying a 12‑bit <b>NAC</b> (Network Access Code — which P25 system
 this is) and a 4‑bit <b>DUID</b> (Data Unit ID — what kind of frame). It is protected by a
-<b>BCH(63,16)</b> shortened cyclic code. The decoder pulls the NID bits from the frame body (bits
-48…114, skipping bits 70,71 which are status), runs the BCH decoder, and validates:</p>
+<b>BCH(63,16)</b> cyclic code. The decoder pulls the NID from the <em>raw</em> frame bits
+<code>fb</code> as the half‑open slice <code>fb[48:114]</code> (66 positions) with the two status bits
+<code>fb[70]</code> and <code>fb[71]</code> removed — leaving exactly 64 bits — then runs the BCH
+decoder and validates:</p>
 <pre>nac, duid, ec = bch_nid.nid_codeword(nid_bits)     <span class="cm"># ec = # bit errors corrected, or &lt;0 = fail</span>
+parity = nid_bits &amp; 1                               <span class="cm"># the final (64th) NID bit: an even-parity bit</span>
 valid if:  0 &lt;= ec &lt;= 4
        and (duid in {0,3,7,12,15} and parity==0)    <span class="cm"># OP25 DUID/parity rule</span>
         or (duid in {5,10}        and parity==1)
 </pre>
+<p><b>Two coordinate frames — don't let the offsets confuse you.</b> The <code>fb[48:114]</code> above
+is the <em>raw</em> frame (status symbols still present). D7 reads the data blocks at <code>bit 112</code>,
+but that is in the <em>status‑stripped</em> vector <code>bv</code>. After the strip the same NID occupies
+the contiguous <code>bv[48:112]</code> (sync 48 + NID 64 = 112) and block 0 begins at <code>bv[112]</code> —
+so the two numbers never actually overlap; they are measured in different frames.</p>
 <p>The BCH decoder (<code>bch_nid.py</code>) is a textbook GF(2⁶) implementation ported verbatim
 from OP25: syndrome computation over the 63 code positions, the Berlekamp–Massey error‑locator
-polynomial, and a Chien search to find and flip the error bits. It corrects up to the code's limit
+polynomial, and a Chien search to find and flip the error bits. The field GF(2⁶) is built on the
+primitive polynomial <b>x⁶ + x + 1</b> (so α⁶ = α + 1); its power/log tables <code>GFexp</code>/<code>GFlog</code>
+(64 entries each) are reproduced in full in Appendix&nbsp;B. It corrects up to the code's limit
 and returns the error count, which doubles as a confidence signal. DUID <code>0xC</code> marks a
 <b>data PDU</b> — the frame type that carries the GPS NMEA.</p>
 
@@ -792,16 +840,19 @@ of lead‑in offsets and both polarities before giving up.</p>
 <h2><span class="n">D7</span>The data PDU: status strip + rate‑½ Viterbi</h2>
 <p>Inside a data PDU the body is a sequence of <b>196‑bit blocks</b> (98 dibits each), rate‑½
 trellis‑coded and interleaved. Two steps recover each block. First, strip the status symbols — every
-36th dibit is a channel‑status symbol, not data — and read blocks at bit offset
-<code>112 + k·196</code>. Second, deinterleave and Viterbi‑decode:</p>
-<pre><span class="cm"># strip every 36th dibit, then for each block k:</span>
-block_bits = bits at offset <b>112 + k*196</b>
+36th dibit is a channel‑status symbol, not data. They sit on a fixed phase: dibit indices where
+<code>(d+1) % 36 == 0</code> — i.e. 35, 71, 107, … counting from the start of the frame (the first
+status dibit is index 35). Removing them yields the bit‑vector <code>bv</code>; the data blocks are read
+in <code>bv</code> at bit offset <code>112 + k·196</code> (sync 48 + NID 64 = 112). Second, deinterleave
+and Viterbi‑decode:</p>
+<pre><span class="cm"># strip every 36th dibit (first at dibit 35) -> bv, then for each block k:</span>
+block_bits = bv at offset <b>112 + k*196</b>
 twelve_bytes = viterbi_deinterleave_12(block_bits)   <span class="cm"># optimal 49-step, 4-state trellis</span>
 </pre>
 <p>The rate‑½ code is a 4‑state trellis. The project uses a proper <b>Viterbi</b> decode (not OP25's
 greedy per‑symbol decoder, which hard‑fails on residual errors): 49 trellis steps, 4 states, the
 state‑transition table <code>_NEXT[state][input]→codeword</code>, and the fixed 196‑bit deinterleave
-map <code>_DEINT</code>. The branch metric is the Hamming distance between the observed 4‑bit
+map <code>_DEINT</code> (given in full in Appendix&nbsp;B). The branch metric is the Hamming distance between the observed 4‑bit
 codeword and each expected codeword; the survivor path is traced back to recover 48 dibits →
 12 bytes. This single change — greedy → Viterbi — is what let the full NMEA sentence survive bursts
 that otherwise lost 4 of 12 blocks.</p>
@@ -1143,8 +1194,8 @@ hex words (11…0); for a group‑voice call (LCO 0) the talkgroup is info bits 
 
 <h4>3 · Deinterleave each IMBE frame (Annex‑H)</h4>
 <p>Each IMBE frame is 72 dibits, deinterleaved into <code>imbe_fr[8][23]</code> (8 code vectors) by the
-P25 Phase‑1 schedule — the TIA‑102.BABA tables <code>iW/iX/iY/iZ</code> (ported from DSD's
-<code>p25p1_const.h</code>): for j in 0…71, the two bits of the j‑th read dibit go to
+P25 Phase‑1 schedule — the TIA‑102.BABA tables <code>iW/iX/iY/iZ</code> (from DSD's
+<code>p25p1_const.h</code>, <b>reproduced in full in Appendix&nbsp;B</b>): for j in 0…71, the two bits of the j‑th read dibit go to
 <code>fr[iW[j]][iX[j]]</code> (high) and <code>fr[iY[j]][iZ[j]]</code> (low).</p>
 
 <h4>4 · Extract the Link‑Control source ID (the speaker)</h4>
@@ -1154,8 +1205,9 @@ layout is <code>service‑options[8] · reserved[8] · group‑address[16] · so
 talkgroup = bits 16…32 and the source unit = bits 32…56.</p>
 
 <h4>5 · Vocode with mbelib</h4>
-<p>The 9 <code>imbe_fr[8][23]</code> frames per LDU go to a tiny C driver over mbelib (vendored, ISC
-license). Use the <b>144‑bit over‑the‑air</b> path, not the 88‑bit already‑de‑FEC'd path:</p>
+<p>The 9 <code>imbe_fr[8][23]</code> frames per LDU go to a tiny C driver over mbelib (vendored, ISC license — it ships with the package, Appendix&nbsp;A;
+an island build carries it rather than fetching it). Use the <b>144‑bit over‑the‑air</b> path, not the
+88‑bit already‑de‑FEC'd path:</p>
 <pre><span class="cm"># imbe_ota.c: each frame is 8*23 bytes of 0/1 on stdin; writes s16 PCM @8kHz, 160 samples/frame</span>
 mbe_processImbe7200x4400Frame(aout, &amp;errs, &amp;errs2, errstr, imbe_fr, imbe_d, &amp;cur, &amp;prev, &amp;penh, 3);
 <span class="cm"># mbelib does C0 Golay, PN descramble, Golay/Hamming ECC and IMBE synthesis internally.</span>
@@ -1713,6 +1765,205 @@ libraries and fetch WebView2 + the Garmin driver. After that it runs fully offli
 <tr><td class="k">network</td><td>gw 192.168.8.1 · box 192.168.8.2</td><td>router owns LAN; box reserved by MAC</td></tr>
 <tr><td class="k">powercfg (USB suspend)</td><td>subgroup 2a737441 / setting 48e6b7a6 = 0</td><td>the overnight‑silent‑decode fix</td></tr>
 </table>
+
+<h2><span class="n">B.1</span>Big tables — the full reproduction constants</h2>
+<p>The objects below are the ones the code <em>loads</em> rather than prints inline — reproduced here in
+full so the decode kernel can be rebuilt from this page with no files. They are regulated P25 primitives
+(ported verbatim from the OP25 / DSD lineage); transcribe them exactly, do not re‑derive.</p>
+
+<h4>MMSE interpolator taps — <code>fsk4_taps.npy</code> (129 rows × 8)</h4>
+<p>The symbol‑clock interpolator filterbank (D4): 128 fractional phases + one guard row, 8 taps each.
+It is the standard GNU&nbsp;Radio / OP25 MMSE interpolating filterbank (an MMSE least‑squares
+fractional‑delay design, OP25's <code>gen_interpolator_taps</code>). Row <code>imu</code> interpolates
+the 8‑sample history at that fractional offset; row 0 is the identity (pick the sample), row 128 is the
+one‑sample‑shifted guard used for the next‑phase timing estimate. Values to 6 decimals:</p>
+<pre class="tiny">  0: +0.000000  +0.000000  +0.000000  +0.000000  +1.000000  +0.000000  +0.000000  +0.000000
+  1: -0.000155  +0.000854  -0.002770  +0.007893  +0.998534  -0.005411  +0.001246  -0.000199
+  2: -0.000309  +0.001709  -0.005551  +0.015884  +0.996891  -0.010721  +0.002479  -0.000396
+  3: -0.000464  +0.002565  -0.008344  +0.023971  +0.995074  -0.015931  +0.003699  -0.000592
+  4: -0.000619  +0.003421  -0.011145  +0.032153  +0.993082  -0.021039  +0.004903  -0.000786
+  5: -0.000773  +0.004278  -0.013955  +0.040427  +0.990917  -0.026046  +0.006093  -0.000978
+  6: -0.000927  +0.005134  -0.016771  +0.048792  +0.988580  -0.030950  +0.007268  -0.001168
+  7: -0.001080  +0.005989  -0.019592  +0.057245  +0.986071  -0.035752  +0.008426  -0.001356
+  8: -0.001233  +0.006843  -0.022418  +0.065785  +0.983392  -0.040452  +0.009569  -0.001542
+  9: -0.001386  +0.007695  -0.025246  +0.074410  +0.980543  -0.045048  +0.010695  -0.001726
+ 10: -0.001538  +0.008544  -0.028075  +0.083116  +0.977526  -0.049541  +0.011803  -0.001907
+ 11: -0.001689  +0.009392  -0.030903  +0.091903  +0.974342  -0.053930  +0.012895  -0.002086
+ 12: -0.001839  +0.010236  -0.033730  +0.100769  +0.970992  -0.058216  +0.013968  -0.002263
+ 13: -0.001989  +0.011076  -0.036554  +0.109710  +0.967477  -0.062397  +0.015023  -0.002437
+ 14: -0.002137  +0.011912  -0.039373  +0.118725  +0.963798  -0.066474  +0.016060  -0.002609
+ 15: -0.002285  +0.012745  -0.042187  +0.127812  +0.959958  -0.070447  +0.017078  -0.002778
+ 16: -0.002431  +0.013572  -0.044993  +0.136968  +0.955956  -0.074315  +0.018076  -0.002944
+ 17: -0.002576  +0.014393  -0.047790  +0.146192  +0.951795  -0.078079  +0.019054  -0.003107
+ 18: -0.002720  +0.015210  -0.050577  +0.155480  +0.947477  -0.081739  +0.020013  -0.003267
+ 19: -0.002863  +0.016019  -0.053352  +0.164831  +0.943001  -0.085293  +0.020952  -0.003425
+ 20: -0.003004  +0.016823  -0.056114  +0.174242  +0.938371  -0.088744  +0.021870  -0.003579
+ 21: -0.003144  +0.017618  -0.058862  +0.183711  +0.933586  -0.092089  +0.022766  -0.003731
+ 22: -0.003282  +0.018407  -0.061593  +0.193236  +0.928650  -0.095331  +0.023642  -0.003879
+ 23: -0.003418  +0.019188  -0.064307  +0.202814  +0.923564  -0.098468  +0.024497  -0.004024
+ 24: -0.003553  +0.019960  -0.067002  +0.212443  +0.918329  -0.101501  +0.025330  -0.004166
+ 25: -0.003686  +0.020723  -0.069676  +0.222120  +0.912947  -0.104430  +0.026140  -0.004304
+ 26: -0.003817  +0.021477  -0.072329  +0.231843  +0.907420  -0.107256  +0.026929  -0.004440
+ 27: -0.003946  +0.022222  -0.074958  +0.241609  +0.901749  -0.109978  +0.027696  -0.004571
+ 28: -0.004073  +0.022956  -0.077562  +0.251417  +0.895936  -0.112597  +0.028440  -0.004700
+ 29: -0.004198  +0.023680  -0.080140  +0.261263  +0.889984  -0.115113  +0.029161  -0.004825
+ 30: -0.004321  +0.024393  -0.082690  +0.271144  +0.883893  -0.117526  +0.029859  -0.004946
+ 31: -0.004441  +0.025095  -0.085211  +0.281060  +0.877666  -0.119837  +0.030534  -0.005064
+ 32: -0.004559  +0.025784  -0.087701  +0.291006  +0.871305  -0.122047  +0.031187  -0.005178
+ 33: -0.004675  +0.026462  -0.090159  +0.300980  +0.864812  -0.124154  +0.031815  -0.005288
+ 34: -0.004789  +0.027127  -0.092583  +0.310980  +0.858189  -0.126161  +0.032420  -0.005395
+ 35: -0.004900  +0.027779  -0.094973  +0.321004  +0.851437  -0.128068  +0.033002  -0.005498
+ 36: -0.005008  +0.028418  -0.097325  +0.331048  +0.844559  -0.129874  +0.033560  -0.005597
+ 37: -0.005114  +0.029043  -0.099640  +0.341109  +0.837557  -0.131581  +0.034094  -0.005693
+ 38: -0.005217  +0.029654  -0.101915  +0.351186  +0.830432  -0.133189  +0.034604  -0.005784
+ 39: -0.005317  +0.030251  -0.104150  +0.361276  +0.823188  -0.134699  +0.035090  -0.005872
+ 40: -0.005415  +0.030832  -0.106342  +0.371376  +0.815826  -0.136111  +0.035553  -0.005956
+ 41: -0.005509  +0.031399  -0.108490  +0.381484  +0.808348  -0.137426  +0.035991  -0.006036
+ 42: -0.005601  +0.031949  -0.110593  +0.391596  +0.800757  -0.138644  +0.036404  -0.006112
+ 43: -0.005690  +0.032484  -0.112650  +0.401710  +0.793055  -0.139767  +0.036794  -0.006185
+ 44: -0.005775  +0.033003  -0.114659  +0.411823  +0.785244  -0.140794  +0.037160  -0.006253
+ 45: -0.005858  +0.033505  -0.116618  +0.421934  +0.777327  -0.141727  +0.037501  -0.006317
+ 46: -0.005937  +0.033989  -0.118526  +0.432038  +0.769305  -0.142566  +0.037818  -0.006377
+ 47: -0.006014  +0.034457  -0.120382  +0.442134  +0.761181  -0.143313  +0.038111  -0.006434
+ 48: -0.006087  +0.034907  -0.122185  +0.452218  +0.752958  -0.143968  +0.038380  -0.006486
+ 49: -0.006156  +0.035338  -0.123933  +0.462289  +0.744637  -0.144531  +0.038625  -0.006534
+ 50: -0.006223  +0.035752  -0.125624  +0.472342  +0.736222  -0.145004  +0.038845  -0.006578
+ 51: -0.006286  +0.036147  -0.127258  +0.482377  +0.727714  -0.145387  +0.039042  -0.006619
+ 52: -0.006345  +0.036523  -0.128832  +0.492389  +0.719116  -0.145682  +0.039215  -0.006655
+ 53: -0.006401  +0.036880  -0.130347  +0.502377  +0.710431  -0.145889  +0.039364  -0.006687
+ 54: -0.006454  +0.037217  -0.131800  +0.512337  +0.701661  -0.146009  +0.039489  -0.006715
+ 55: -0.006503  +0.037534  -0.133190  +0.522267  +0.692808  -0.146043  +0.039590  -0.006739
+ 56: -0.006548  +0.037831  -0.134515  +0.532164  +0.683875  -0.145993  +0.039668  -0.006759
+ 57: -0.006590  +0.038108  -0.135775  +0.542025  +0.674865  -0.145859  +0.039722  -0.006776
+ 58: -0.006628  +0.038365  -0.136969  +0.551849  +0.665779  -0.145641  +0.039753  -0.006788
+ 59: -0.006662  +0.038601  -0.138094  +0.561631  +0.656621  -0.145343  +0.039761  -0.006796
+ 60: -0.006693  +0.038815  -0.139150  +0.571370  +0.647394  -0.144963  +0.039746  -0.006800
+ 61: -0.006720  +0.039008  -0.140136  +0.581063  +0.638099  -0.144503  +0.039708  -0.006800
+ 62: -0.006743  +0.039180  -0.141050  +0.590706  +0.628739  -0.143965  +0.039647  -0.006797
+ 63: -0.006762  +0.039330  -0.141891  +0.600298  +0.619318  -0.143350  +0.039564  -0.006789
+ 64: -0.006778  +0.039458  -0.142658  +0.609836  +0.609836  -0.142658  +0.039458  -0.006778
+ 65: -0.006789  +0.039564  -0.143350  +0.619318  +0.600298  -0.141891  +0.039330  -0.006762
+ 66: -0.006797  +0.039647  -0.143965  +0.628739  +0.590706  -0.141050  +0.039180  -0.006743
+ 67: -0.006800  +0.039708  -0.144503  +0.638099  +0.581063  -0.140136  +0.039008  -0.006720
+ 68: -0.006800  +0.039746  -0.144963  +0.647394  +0.571370  -0.139150  +0.038815  -0.006693
+ 69: -0.006796  +0.039761  -0.145343  +0.656621  +0.561631  -0.138094  +0.038601  -0.006662
+ 70: -0.006788  +0.039753  -0.145641  +0.665779  +0.551849  -0.136969  +0.038365  -0.006628
+ 71: -0.006776  +0.039722  -0.145859  +0.674865  +0.542025  -0.135775  +0.038108  -0.006590
+ 72: -0.006759  +0.039668  -0.145993  +0.683875  +0.532164  -0.134515  +0.037831  -0.006548
+ 73: -0.006739  +0.039590  -0.146043  +0.692808  +0.522267  -0.133190  +0.037534  -0.006503
+ 74: -0.006715  +0.039489  -0.146009  +0.701661  +0.512337  -0.131800  +0.037217  -0.006454
+ 75: -0.006687  +0.039364  -0.145889  +0.710431  +0.502377  -0.130347  +0.036880  -0.006401
+ 76: -0.006655  +0.039215  -0.145682  +0.719116  +0.492389  -0.128832  +0.036523  -0.006345
+ 77: -0.006619  +0.039042  -0.145387  +0.727714  +0.482377  -0.127258  +0.036147  -0.006286
+ 78: -0.006578  +0.038845  -0.145004  +0.736222  +0.472342  -0.125624  +0.035752  -0.006223
+ 79: -0.006534  +0.038625  -0.144531  +0.744637  +0.462289  -0.123933  +0.035338  -0.006156
+ 80: -0.006486  +0.038380  -0.143968  +0.752958  +0.452218  -0.122185  +0.034907  -0.006087
+ 81: -0.006434  +0.038111  -0.143313  +0.761181  +0.442134  -0.120382  +0.034457  -0.006014
+ 82: -0.006377  +0.037818  -0.142566  +0.769305  +0.432038  -0.118526  +0.033989  -0.005937
+ 83: -0.006317  +0.037501  -0.141727  +0.777327  +0.421934  -0.116618  +0.033505  -0.005858
+ 84: -0.006253  +0.037160  -0.140794  +0.785244  +0.411823  -0.114659  +0.033003  -0.005775
+ 85: -0.006185  +0.036794  -0.139767  +0.793055  +0.401710  -0.112650  +0.032484  -0.005690
+ 86: -0.006112  +0.036404  -0.138644  +0.800757  +0.391596  -0.110593  +0.031949  -0.005601
+ 87: -0.006036  +0.035991  -0.137426  +0.808348  +0.381484  -0.108490  +0.031399  -0.005509
+ 88: -0.005956  +0.035553  -0.136111  +0.815826  +0.371376  -0.106342  +0.030832  -0.005415
+ 89: -0.005872  +0.035090  -0.134699  +0.823188  +0.361276  -0.104150  +0.030251  -0.005317
+ 90: -0.005784  +0.034604  -0.133189  +0.830432  +0.351186  -0.101915  +0.029654  -0.005217
+ 91: -0.005693  +0.034094  -0.131581  +0.837557  +0.341109  -0.099640  +0.029043  -0.005114
+ 92: -0.005597  +0.033560  -0.129874  +0.844559  +0.331048  -0.097325  +0.028418  -0.005008
+ 93: -0.005498  +0.033002  -0.128068  +0.851437  +0.321004  -0.094973  +0.027779  -0.004900
+ 94: -0.005395  +0.032420  -0.126161  +0.858189  +0.310980  -0.092583  +0.027127  -0.004789
+ 95: -0.005288  +0.031815  -0.124154  +0.864812  +0.300980  -0.090159  +0.026462  -0.004675
+ 96: -0.005178  +0.031187  -0.122047  +0.871305  +0.291006  -0.087701  +0.025784  -0.004559
+ 97: -0.005064  +0.030534  -0.119837  +0.877666  +0.281060  -0.085211  +0.025095  -0.004441
+ 98: -0.004946  +0.029859  -0.117526  +0.883893  +0.271144  -0.082690  +0.024393  -0.004321
+ 99: -0.004825  +0.029161  -0.115113  +0.889984  +0.261263  -0.080140  +0.023680  -0.004198
+100: -0.004700  +0.028440  -0.112597  +0.895936  +0.251417  -0.077562  +0.022956  -0.004073
+101: -0.004571  +0.027696  -0.109978  +0.901749  +0.241609  -0.074958  +0.022222  -0.003946
+102: -0.004440  +0.026929  -0.107256  +0.907420  +0.231843  -0.072329  +0.021477  -0.003817
+103: -0.004304  +0.026140  -0.104430  +0.912947  +0.222120  -0.069676  +0.020723  -0.003686
+104: -0.004166  +0.025330  -0.101501  +0.918329  +0.212443  -0.067002  +0.019960  -0.003553
+105: -0.004024  +0.024497  -0.098468  +0.923564  +0.202814  -0.064307  +0.019188  -0.003418
+106: -0.003879  +0.023642  -0.095331  +0.928650  +0.193236  -0.061593  +0.018407  -0.003282
+107: -0.003731  +0.022766  -0.092089  +0.933586  +0.183711  -0.058862  +0.017618  -0.003144
+108: -0.003579  +0.021870  -0.088744  +0.938371  +0.174242  -0.056114  +0.016823  -0.003004
+109: -0.003425  +0.020952  -0.085293  +0.943001  +0.164831  -0.053352  +0.016019  -0.002863
+110: -0.003267  +0.020013  -0.081739  +0.947477  +0.155480  -0.050577  +0.015210  -0.002720
+111: -0.003107  +0.019054  -0.078079  +0.951795  +0.146192  -0.047790  +0.014393  -0.002576
+112: -0.002944  +0.018076  -0.074315  +0.955956  +0.136968  -0.044993  +0.013572  -0.002431
+113: -0.002778  +0.017078  -0.070447  +0.959958  +0.127812  -0.042187  +0.012745  -0.002285
+114: -0.002609  +0.016060  -0.066474  +0.963798  +0.118725  -0.039373  +0.011912  -0.002137
+115: -0.002437  +0.015023  -0.062397  +0.967477  +0.109710  -0.036554  +0.011076  -0.001989
+116: -0.002263  +0.013968  -0.058216  +0.970992  +0.100769  -0.033730  +0.010236  -0.001839
+117: -0.002086  +0.012895  -0.053930  +0.974342  +0.091903  -0.030903  +0.009392  -0.001689
+118: -0.001907  +0.011803  -0.049541  +0.977526  +0.083116  -0.028075  +0.008544  -0.001538
+119: -0.001726  +0.010695  -0.045048  +0.980543  +0.074410  -0.025246  +0.007695  -0.001386
+120: -0.001542  +0.009569  -0.040452  +0.983392  +0.065785  -0.022418  +0.006843  -0.001233
+121: -0.001356  +0.008426  -0.035752  +0.986071  +0.057245  -0.019592  +0.005989  -0.001080
+122: -0.001168  +0.007268  -0.030950  +0.988580  +0.048792  -0.016771  +0.005134  -0.000927
+123: -0.000978  +0.006093  -0.026046  +0.990917  +0.040427  -0.013955  +0.004278  -0.000773
+124: -0.000786  +0.004903  -0.021039  +0.993082  +0.032153  -0.011145  +0.003421  -0.000619
+125: -0.000592  +0.003699  -0.015931  +0.995074  +0.023971  -0.008344  +0.002565  -0.000464
+126: -0.000396  +0.002479  -0.010721  +0.996891  +0.015884  -0.005551  +0.001709  -0.000309
+127: -0.000199  +0.001246  -0.005411  +0.998534  +0.007893  -0.002770  +0.000854  -0.000155
+128: +0.000000  +0.000000  +0.000000  +1.000000  +0.000000  +0.000000  +0.000000  +0.000000</pre>
+
+<h4>Rate‑½ deinterleave map — <code>_DEINT</code> (196 entries)</h4>
+<p>The fixed 196‑bit block deinterleave permutation (D7): <code>coded[i] = bv[start + _DEINT[i]]</code>.</p>
+<pre>_DEINT = [ 0,1,2,3,52,53,54,55,100,101,102,103,148,149,150,151,
+  4,5,6,7,56,57,58,59,104,105,106,107,152,153,154,155,
+  8,9,10,11,60,61,62,63,108,109,110,111,156,157,158,159,
+  12,13,14,15,64,65,66,67,112,113,114,115,160,161,162,163,
+  16,17,18,19,68,69,70,71,116,117,118,119,164,165,166,167,
+  20,21,22,23,72,73,74,75,120,121,122,123,168,169,170,171,
+  24,25,26,27,76,77,78,79,124,125,126,127,172,173,174,175,
+  28,29,30,31,80,81,82,83,128,129,130,131,176,177,178,179,
+  32,33,34,35,84,85,86,87,132,133,134,135,180,181,182,183,
+  36,37,38,39,88,89,90,91,136,137,138,139,184,185,186,187,
+  40,41,42,43,92,93,94,95,140,141,142,143,188,189,190,191,
+  44,45,46,47,96,97,98,99,144,145,146,147,192,193,194,195,
+  48,49,50,51 ]</pre>
+
+<h4>Rate‑½ trellis — <code>_NEXT</code> (4 states × 4 inputs → codeword)</h4>
+<pre>_NEXT = [[0x2,0xC,0x1,0xF],[0xE,0x0,0xD,0x3],[0x9,0x7,0xA,0x4],[0x5,0xB,0x6,0x8]]</pre>
+
+<h4>Rate‑¾ confirmed‑data tables — <code>_PAIRS</code>, <code>_STMAP</code> (8‑state)</h4>
+<p>Used by <code>block_deinterleave_34</code> for confirmed data blocks (18 bytes). Tier‑1 GPS rides the
+rate‑½ path, so these are secondary, but are included for completeness:</p>
+<pre>_PAIRS = [[0,2],[2,2],[1,3],[3,3],[3,2],[1,2],[2,3],[0,3],
+ [3,1],[1,1],[2,0],[0,0],[0,1],[2,1],[1,0],[3,0]]
+
+_STMAP = [[0,8,4,12,2,10,6,14],[4,12,2,10,6,14,0,8],[1,9,5,13,3,11,7,15],
+ [5,13,3,11,7,15,1,9],[3,11,7,15,1,9,5,13],[7,15,1,9,5,13,3,11],
+ [2,10,6,14,0,8,4,12],[6,14,0,8,4,12,2,10]]</pre>
+
+<h4>BCH(63,16) field tables — <code>GFexp</code>, <code>GFlog</code> (GF(2⁶), poly x⁶+x+1)</h4>
+<p>Power and log tables for GF(2⁶) built on the primitive polynomial <b>x⁶ + x + 1</b> (α⁶ = α + 1),
+indices 0…63. They drive the NID BCH decoder (D6): syndromes, Berlekamp–Massey, Chien search.</p>
+<pre>GFexp = [1,2,4,8,16,32,3,6,12,24,48,35,5,10,20,40,19,38,15,30,60,59,53,41,17,34,7,14,28,56,51,37,
+ 9,18,36,11,22,44,27,54,47,29,58,55,45,25,50,39,13,26,52,43,21,42,23,46,31,62,63,61,57,49,33,0]
+
+GFlog = [-1,0,1,6,2,12,7,26,3,32,13,35,8,48,27,18,4,24,33,16,14,52,36,54,9,45,49,38,28,41,19,56,
+ 5,62,25,11,34,31,17,47,15,23,53,51,37,44,55,40,10,61,46,30,50,22,39,43,29,60,42,21,20,59,57,58]</pre>
+
+<h4>Voice Annex‑H interleave — <code>iW/iX/iY/iZ</code> (72 entries each)</h4>
+<p>The P25 Phase‑1 IMBE deinterleave schedule (G3): for j in 0…71, the two bits of the j‑th read dibit
+go to <code>fr[iW[j]][iX[j]]</code> (high) and <code>fr[iY[j]][iZ[j]]</code> (low). From the
+TIA‑102.BABA / DSD <code>p25p1_const.h</code>.</p>
+<pre>iW = [0,2,4,1,3,5, 0,2,4,1,3,6, 0,2,4,1,3,6, 0,2,4,1,3,6,
+ 0,2,4,1,3,6, 0,2,4,1,3,6, 0,2,5,1,3,6, 0,2,5,1,3,6,
+ 0,2,5,1,3,7, 0,2,5,1,3,7, 0,2,5,1,4,7, 0,3,5,2,4,7]
+
+iX = [22,20,10,20,18,0, 20,18,8,18,16,13, 18,16,6,16,14,11, 16,14,4,14,12,9,
+ 14,12,2,12,10,7, 12,10,0,10,8,5, 10,8,13,8,6,3, 8,6,11,6,4,1,
+ 6,4,9,4,2,6, 4,2,7,2,0,4, 2,0,5,0,13,2, 0,21,3,21,11,0]
+
+iY = [1,3,5,0,2,4, 1,3,6,0,2,4, 1,3,6,0,2,4, 1,3,6,0,2,4,
+ 1,3,6,0,2,4, 1,3,6,0,2,5, 1,3,6,0,2,5, 1,3,6,0,2,5,
+ 1,3,6,0,2,5, 1,3,7,0,2,5, 1,4,7,0,3,5, 2,4,7,1,3,5]
+
+iZ = [21,19,1,21,19,9, 19,17,14,19,17,7, 17,15,12,17,15,5, 15,13,10,15,13,3,
+ 13,11,8,13,11,1, 11,9,6,11,9,14, 9,7,4,9,7,12, 7,5,2,7,5,10,
+ 5,3,0,5,3,8, 3,1,5,3,1,6, 1,14,3,1,22,4, 22,12,1,22,20,2]</pre>
 
 <h2><span class="n">C</span>NMEA / $PLKT wire protocol</h2>
 <p>Everything on the <code>:10110</code> feed is standard NMEA‑0183 framing: <code>$</code>, a body,
