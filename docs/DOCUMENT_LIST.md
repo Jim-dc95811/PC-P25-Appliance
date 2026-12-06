@@ -234,7 +234,9 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
     Lives: Jim's Downloads  (candidate to ship in the package + Drive once final)
     Ver  : v4.0 (2026-12-06)  .  Source: [committed] docs_src/install_guide.html
            (render: docs_src/render_str.py with abs paths -> Playwright page.pdf;
-            images in docs_src/install_img/: ip_before/ip_after/autostart_result.png)
+            images in docs_src/install_img/: ip_before/ip_after/autostart_result.png
+            + router_lan_mock.png (a hand-made brand-free router-admin LAN-IP mock,
+            source docs_src/router_lan_mock.html, rendered #card via scratchpad/render_el.py))
     Last : 2026-12-06 (draft Parts 1-4 + TWO blind-audit passes + the critical
            Build-Routing-Tiles step. Part 3 now builds the directions tiles to
            C:\valhalla_data (per-state, online-once) -- an INSTALL step, not a use-
@@ -242,9 +244,14 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            1aKmmkvgdi39wM4HU4iPOOrBPWfAig0Gu, Garmin agree.jsp?id=4071, 50 GB).
            Verified against the real Drive download: zip wraps one
            "Claude McNally P25 Receiver v4.0/" folder (extract-to-C:\ correct); the
-           .zip file name is underscored+timestamped. STILL thin (both readers):
-           Part 4A router has no screenshots (firmware-dependent) -- Jim's GL
-           screenshots would help; WebView2 page still a judgment call. Earlier
+           .zip file name is underscored+timestamped. 2026-12-06 (later): migrated
+           to the OFFICIAL .137 static network scheme (box static 192.168.137.1 /
+           dead-gw .233 / Wi-Fi off; router .137.2 / DHCP .3-.7) -- PROVEN LIVE by
+           Jim on the router + PC. Part 4A router section no longer "thin": added a
+           generic brand-free LAN-IP mock (router_lan_mock.png) since crews may use
+           ANY router model, and de-branded the GL.iNet-specific text (factory addr
+           -> "on the router's label"). THIRD blind low-skill-user audit launched
+           2026-12-06. WebView2 page still a judgment call. Earlier
            pass-1 detail: SmartScreen
            "More info -> Run anyway" at the .bat steps; real airgap (Part 4B now
            turns the box Wi-Fi OFF, not just a dead-end Ethernet gateway); Part 4
