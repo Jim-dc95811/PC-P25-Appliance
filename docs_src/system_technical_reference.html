@@ -1,0 +1,374 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>PC P25 Appliance — System Technical Reference</title>
+<style>
+  :root{
+    --navy:#16365c; --navy2:#1b4a74; --ink:#20303f; --mut:#5c6b7a; --faint:#8696a5;
+    --gold:#c6952a; --gold2:#b5862a; --rule:#dce3ea; --rule2:#e8edf1;
+    --codebg:#f4f6f9; --codeink:#223247; --green:#1b7a46; --greenbg:#eff8f2;
+    --warnbg:#fbf6ec; --warn:#b5862a; --notebg:#eef4fb; --note:#2f6fb0; --lawbg:#f3f6fb;
+  }
+  @page{ size:Letter; margin:17mm 16mm 16mm 16mm; }
+  *{box-sizing:border-box}
+  html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);
+       font-size:10.3pt;line-height:1.5;margin:0}
+  p{margin:.5em 0;break-inside:avoid}
+  li{margin:.28em 0;break-inside:avoid}
+  ul,ol{margin:.5em 0;padding-left:1.35em}
+  strong{color:var(--navy);font-weight:700}
+  em{color:#36485a}
+  h2{position:relative;font-size:15pt;font-weight:800;color:var(--navy);
+     padding:.55em 0 0 15px;margin:1.5em 0 .5em;border-top:1px solid var(--rule);break-after:avoid}
+  h2::before{content:"";position:absolute;left:0;top:.63em;width:6px;height:1.04em;background:var(--navy)}
+  h2 .n{color:var(--gold2);font-weight:800;margin-right:.45em}
+  h3{font-size:11.2pt;font-weight:700;color:var(--navy2);margin:1.05em 0 .25em;break-after:avoid}
+  h4{font-size:10.3pt;font-weight:700;color:var(--ink);margin:.85em 0 .2em;break-after:avoid;
+     text-transform:uppercase;letter-spacing:.03em}
+  code,.c{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.86em;
+     background:var(--codebg);color:var(--codeink);padding:.06em .32em;border-radius:3px}
+  pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:8.7pt;line-height:1.42;
+     background:var(--codebg);color:var(--codeink);border:1px solid var(--rule);border-left:3px solid var(--navy);
+     border-radius:0 5px 5px 0;padding:.7em .85em;margin:.7em 0;overflow-x:auto;white-space:pre;tab-size:2}
+  pre .cm{color:#7c8a99}  pre b{color:var(--navy);font-weight:700}
+  table{border-collapse:collapse;width:100%;margin:.75em 0;font-size:8.9pt;break-inside:auto}
+  th,td{border:1px solid #d3dbe3;padding:.38em .5em;text-align:left;vertical-align:top}
+  th{background:var(--navy);color:#fff;font-weight:600;break-inside:avoid}
+  tr{break-inside:avoid}
+  tr:nth-child(even) td{background:#f5f8fa}
+  td.k{font-weight:700;color:var(--navy);white-space:nowrap}
+  .callout,.warn,.note,.law{padding:.6em .9em;margin:.85em 0;border-radius:0 5px 5px 0;break-inside:avoid;font-size:9.6pt}
+  .callout{border-left:4px solid var(--green);background:var(--greenbg)}
+  .warn{border-left:4px solid var(--warn);background:var(--warnbg)}
+  .note{border-left:4px solid var(--note);background:var(--notebg)}
+  .law{border-left:4px solid var(--navy);background:var(--lawbg)}
+  .callout b,.warn b,.note b,.law b{color:var(--navy)}
+  figure{margin:1em 0;break-inside:avoid;text-align:center}
+  figure svg{max-width:100%;height:auto}
+  figcaption{font-size:8.6pt;color:var(--mut);font-style:italic;margin-top:.45em;text-align:center}
+  .lede{font-size:11pt;color:#33475b;line-height:1.5}
+  .small{font-size:8.7pt;color:var(--mut)}
+  hr{border:none;border-top:1px solid var(--rule);margin:1.4em 0}
+
+  /* cover */
+  .cover{min-height:245mm;display:flex;flex-direction:column;justify-content:center;page-break-after:always}
+  .cover .ey{color:var(--gold2);font-weight:800;letter-spacing:.14em;font-size:10pt;text-transform:uppercase}
+  .cover h1{font-size:40pt;line-height:1.04;font-weight:800;color:var(--navy);margin:.12em 0 .1em;letter-spacing:-.01em}
+  .cover h1 .sub2{color:var(--gold2)}
+  .cover .tag{font-size:13pt;color:#3a4e62;font-style:italic;max-width:46em;margin:.5em 0 1.3em}
+  .cover .rule{height:4px;width:160px;background:linear-gradient(90deg,var(--navy),var(--gold));border-radius:3px;margin:.2em 0 1.4em}
+  .cover .meta{font-size:9.4pt;color:var(--mut);line-height:1.7}
+  .cover .meta b{color:var(--navy)}
+  .cover .island{border:1px solid var(--rule);border-left:4px solid var(--gold);background:#fcfaf4;
+     padding:.8em 1em;margin:1.3em 0;border-radius:0 6px 6px 0;font-size:10pt;max-width:48em}
+
+  /* part dividers */
+  .part{break-before:page;padding-top:.3em;margin-bottom:.2em}
+  .part .pk{color:var(--gold2);font-weight:800;letter-spacing:.12em;font-size:9.5pt;text-transform:uppercase}
+  .part h1{font-size:25pt;font-weight:800;color:var(--navy);line-height:1.1;margin:.08em 0 .25em;border-bottom:3px solid var(--navy);padding-bottom:.3em}
+  .part .intro{font-size:10.6pt;color:#36485a}
+
+  /* TOC */
+  .toc{break-after:page}
+  .toc h2{border-top:none;margin-top:.2em}
+  .toc ol{list-style:none;padding-left:0;columns:2;column-gap:28px}
+  .toc li{break-inside:avoid;margin:.2em 0;font-size:9.4pt}
+  .toc .pt{font-weight:800;color:var(--navy);margin-top:.7em;display:block;font-size:9.6pt}
+  .toc .pt:first-child{margin-top:0}
+  .toc .s{color:var(--ink)}
+  .toc .num{color:var(--gold2);font-weight:700;display:inline-block;min-width:2.1em}
+
+  .lgnd{display:flex;gap:16px;flex-wrap:wrap;font-size:8.7pt;color:var(--ink);justify-content:center;margin:.3em 0 0}
+  .lgnd span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:22px;height:4px;border-radius:2px;display:inline-block}
+  .tcap{font-variant:small-caps;letter-spacing:.03em;color:var(--navy2);font-weight:700}
+</style></head><body>
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div class="ey">System Technical Reference &nbsp;·&nbsp; full reproduction blueprint</div>
+  <h1>The PC&nbsp;P25 Appliance<br><span class="sub2">from first principles</span></h1>
+  <div class="rule"></div>
+  <p class="tag">How a plain PC and a sound card pull a fleet's position <em>and</em> voice out of
+  the air, plot every unit on offline maps, take a destination from dispatch across an optical
+  air gap, and serve it all to any phone — receive‑only, fully offline. This is the whole machine,
+  derived to the metal: enough to rebuild it from nothing.</p>
+
+  <div class="island">
+    <b>Written for the Claude on the island.</b> The premise of this document is simple: you have
+    the idea, a radio, a PC, and no internet — and you must reproduce the system from scratch. So
+    nothing here is hand‑waved. The signal‑processing chain that turns radio hiss into GPS
+    coordinates is given as real algorithms with real constants, not described and cited. The voice
+    path is given deeply enough to rebuild without the third‑party decoder. Every magic number has
+    a home. If a detail cost a debugging cycle once, it is written down so it costs you nothing.
+  </div>
+
+  <div class="meta">
+    <b>System:</b> Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — appliance build (v4.0)<br>
+    <b>Covers:</b> the whole system, self‑contained — radio physics, the decode engine, your own GPS,
+    the map server, voice, dispatch &amp; offline directions, the appliance OS layer, and the laws that
+    keep it reproducible.<br>
+    <b>Discipline:</b> receive‑only · fully offline · the only thing that ever enters is a QR, as light.<br>
+    <b>An original, built by Claude McNally.</b>
+  </div>
+</section>
+
+<!-- ============================== HOW TO READ + TOC ============================== -->
+<section class="toc">
+  <h2><span class="n">§0</span>How to read this</h2>
+  <p>The document runs in ten parts and four appendices, front to back in the order the signal
+  itself flows: the air, the tap, the capture, the decode, your own position, the map, the voice,
+  the dispatch link, the appliance, and the laws. Each part stands on its own, but the decode
+  engine (<b>Part D</b>) is the crown jewel and the rest hangs off it.</p>
+  <ul>
+    <li><b>If you are reproducing the system:</b> read Part&nbsp;A for the shape, then build bottom‑up —
+      the radio tap (B), the splitter (C), the decode engine (D), then everything that reads its
+      output. The <span class="tcap">Constants</span> and <span class="tcap">Wire‑protocol</span>
+      appendices are your bench reference.</li>
+    <li><b>If you are debugging a live box:</b> the <span class="tcap">Landmines</span> appendix is
+      the list of holes already fallen into; the alarm logic is in Part&nbsp;F; the boot order is
+      in Part&nbsp;I.</li>
+    <li><b>Conventions:</b> <code>monospace</code> is a literal identifier, file, or value.
+      Code listings are the <em>actual</em> algorithms (lightly trimmed for print), not pseudocode.
+      A <span class="tcap">law</span> box is a rule that must survive a rebuild intact.</li>
+  </ul>
+
+  <h2><span class="n">§0.1</span>Contents</h2>
+  <ol>
+    <span class="pt">Part A · The whole machine</span>
+    <li><span class="num">A1</span><span class="s">The system in one page — the signal path</span></li>
+    <li><span class="num">A2</span><span class="s">Invariants that must survive a rebuild</span></li>
+    <li><span class="num">A3</span><span class="s">The port map and the process model</span></li>
+    <span class="pt">Part B · Physics &amp; the radio front end</span>
+    <li><span class="num">B1</span><span class="s">P25 on the air: C4FM and Tier‑1 Location</span></li>
+    <li><span class="num">B2</span><span class="s">The detector tap — why discriminator audio</span></li>
+    <li><span class="num">B3</span><span class="s">The sound‑card interface &amp; hardware BOM</span></li>
+    <span class="pt">Part C · Audio capture &amp; fan‑out</span>
+    <li><span class="num">C1</span><span class="s">The splitter: one card, identical PCM to all</span></li>
+    <span class="pt">Part D · The decode engine</span>
+    <li><span class="num">D1</span><span class="s">Overview: PCM → NMEA</span></li>
+    <li><span class="num">D2</span><span class="s">The burst gate (half‑duplex capture)</span></li>
+    <li><span class="num">D3</span><span class="s">Front end: AGC + the C4FM matched filter</span></li>
+    <li><span class="num">D4</span><span class="s">Symbol‑clock recovery (the MMSE loop)</span></li>
+    <li><span class="num">D5</span><span class="s">Slicing: symbols → dibits</span></li>
+    <li><span class="num">D6</span><span class="s">Framing: sync word + the NID (BCH 63,16)</span></li>
+    <li><span class="num">D7</span><span class="s">The data PDU: status strip + rate‑½ Viterbi</span></li>
+    <li><span class="num">D8</span><span class="s">Payload → NMEA</span></li>
+    <span class="pt">Part E · Your own position</span>
+    <li><span class="num">E1</span><span class="s">Garmin USB binary (the D800 protocol)</span></li>
+    <li><span class="num">E2</span><span class="s">Serial NMEA pucks &amp; the auto‑probe</span></li>
+    <li><span class="num">E3</span><span class="s">Folding SELF into the feed (:10110)</span></li>
+    <span class="pt">Part F · The map server</span>
+    <li><span class="num">F1</span><span class="s">The feed reader &amp; the stream parser</span></li>
+    <li><span class="num">F2</span><span class="s">Offline tiles: the .tpkx bundle format</span></li>
+    <li><span class="num">F3</span><span class="s">The map face &amp; operator endpoints</span></li>
+    <li><span class="num">F4</span><span class="s">The alarm state machine</span></li>
+    <span class="pt">Part G · Voice</span>
+    <li><span class="num">G1</span><span class="s">Integrating dsd‑fme off :7355</span></li>
+    <li><span class="num">G2</span><span class="s">P25 Phase‑1 voice &amp; the speaker ID</span></li>
+    <li><span class="num">G3</span><span class="s">Appendix: rebuild voice with no dsd‑fme</span></li>
+    <span class="pt">Part H · Dispatch &amp; offline directions</span>
+    <li><span class="num">H1</span><span class="s">The dispatch side &amp; the optical air gap</span></li>
+    <li><span class="num">H2</span><span class="s">The box QR reader</span></li>
+    <li><span class="num">H3</span><span class="s">Offline routing (Valhalla)</span></li>
+    <li><span class="num">H4</span><span class="s">The pure‑Python QR encoder</span></li>
+    <span class="pt">Part I · The appliance</span>
+    <li><span class="num">I1</span><span class="s">The boot orchestrator</span></li>
+    <li><span class="num">I2</span><span class="s">The display host (WebView2, no Edge)</span></li>
+    <li><span class="num">I3</span><span class="s">Install, autostart &amp; OS hardening</span></li>
+    <li><span class="num">I4</span><span class="s">Deploying to a fresh Windows 10 box</span></li>
+    <li><span class="num">I5</span><span class="s">The network</span></li>
+    <span class="pt">Part J · The laws</span>
+    <li><span class="num">J1</span><span class="s">The sanctified‑folder &amp; version discipline</span></li>
+    <li><span class="num">J2</span><span class="s">Receive‑only · offline · QR‑only</span></li>
+    <span class="pt">Appendices</span>
+    <li><span class="num">A</span><span class="s">Dependency manifest</span></li>
+    <li><span class="num">B</span><span class="s">Constants reference</span></li>
+    <li><span class="num">C</span><span class="s">NMEA / $PLKT wire protocol</span></li>
+    <li><span class="num">D</span><span class="s">Landmines compendium</span></li>
+  </ol>
+</section>
+
+<!-- ============================== PART A ============================== -->
+<section class="part">
+  <div class="pk">Part A</div>
+  <h1>The whole machine</h1>
+  <p class="intro">Before any one piece, the shape — because every alarm, every port, and every
+  design decision downstream only makes sense once you can see the single idea the system turns on:
+  <b>the radio hands over one stream of audio that secretly carries two things at once, the box
+  splits it, and decodes both.</b></p>
+</section>
+
+<h2><span class="n">A1</span>The system in one page — the signal path</h2>
+<p>A P25‑capable receiver, parked on the fleet's channel, produces <em>detector audio</em> — the
+raw recovered four‑level baseband, before the radio shapes it for a speaker. That one feed carries
+both the fleet's <b>voice</b> and the periodic <b>GPS position bursts</b> the radios transmit. A
+USB sound card digitizes it; one program (the <b>splitter</b>) owns that card and fans identical
+raw PCM to every reader on a loopback socket. Two readers take it: a mature voice decoder plays
+the fleet aloud on the box, and <b>the decode engine</b> turns the same audio into unit positions.
+Your own GPS and a QR'd destination join those positions on the <b>map server</b>, which draws the
+route and serves the live map out to every device on a router — all while the box itself never
+touches the internet.</p>
+
+<figure>
+<svg viewBox="0 0 1000 560" role="img" aria-label="The PC P25 appliance signal path from radio to every device">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#5c6b7a"/></marker>
+    <marker id="arg" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#c6952a"/></marker>
+  </defs>
+  <style>
+    .bx{fill:#fff;stroke:#16365c;stroke-width:1.4;rx:7}
+    .bt{font:700 13px -apple-system,Segoe UI,Arial;fill:#16365c}
+    .bs{font:10.5px -apple-system,Segoe UI,Arial;fill:#5c6b7a}
+    .e{stroke:#5c6b7a;stroke-width:1.6;fill:none;marker-end:url(#ar)}
+    .eg{stroke:#c6952a;stroke-width:1.6;fill:none;marker-end:url(#arg)}
+    .el{font:italic 9.5px -apple-system,Segoe UI,Arial;fill:#5c6b7a}
+    .zone{fill:#f3f6fb;stroke:#c9d6e5;stroke-width:1;stroke-dasharray:4 3;rx:10}
+    .zlab{font:700 10px -apple-system,Segoe UI,Arial;fill:#8696a5;letter-spacing:.08em}
+  </style>
+  <!-- dispatch zone -->
+  <rect class="zone" x="12" y="14" width="620" height="88" rx="10" style="fill:#fcf7ee;stroke:#e4cf9e"/>
+  <text class="zlab" x="24" y="33" style="fill:#b5862a">AT DISPATCH · ONLINE · A SEPARATE PC</text>
+  <rect class="bx" x="24" y="42" width="150" height="48"/><text class="bt" x="36" y="62">Google Maps</text><text class="bs" x="36" y="80">right‑click → copy lat,lon</text>
+  <rect class="bx" x="214" y="42" width="160" height="48"/><text class="bt" x="226" y="62">QR Broadcaster</text><text class="bs" x="226" y="80">1 web page → 1 QR</text>
+  <rect class="bx" x="414" y="42" width="120" height="48"/><text class="bt" x="426" y="62">Teams</text><text class="bs" x="426" y="80">screen‑shared</text>
+  <line class="eg" x1="174" y1="66" x2="210" y2="66"/><line class="eg" x1="374" y1="66" x2="410" y2="66"/>
+  <!-- crew phone + air gap -->
+  <rect class="bx" x="414" y="126" width="120" height="44"/><text class="bt" x="426" y="146">Crew phone</text><text class="bs" x="426" y="163">shows the QR</text>
+  <line class="eg" x1="474" y1="90" x2="474" y2="124"/>
+  <text class="el" x="486" y="112">optical air gap</text>
+  <!-- the box zone -->
+  <rect class="zone" x="12" y="190" width="800" height="330"/>
+  <text class="zlab" x="24" y="210">THE BOX — ONE PC · FULLY OFFLINE</text>
+  <rect class="bx" x="24" y="224" width="120" height="44"/><text class="bt" x="36" y="244">Radio</text><text class="bs" x="36" y="261">P25, off the air</text>
+  <rect class="bx" x="24" y="300" width="120" height="48"/><text class="bt" x="36" y="320">Sound card</text><text class="bs" x="36" y="338">detector audio</text>
+  <line class="e" x1="84" y1="268" x2="84" y2="298"/><text class="el" x="92" y="287">voice + GPS, one feed</text>
+  <rect class="bx" x="214" y="300" width="150" height="48"/><text class="bt" x="226" y="320">Splitter</text><text class="bs" x="226" y="338">owns card · :7355</text>
+  <line class="e" x1="144" y1="324" x2="210" y2="324"/><text class="el" x="150" y="316">C4FM 48k PCM</text>
+  <!-- voice branch -->
+  <rect class="bx" x="414" y="224" width="150" height="48"/><text class="bt" x="426" y="244">dsd‑fme</text><text class="bs" x="426" y="262">voice, on the box</text>
+  <line class="eg" x1="300" y1="300" x2="470" y2="274"/>
+  <!-- decoder -->
+  <rect class="bx" x="414" y="300" width="150" height="48"/><text class="bt" x="426" y="320">Decode engine</text><text class="bs" x="426" y="338">audio → positions</text>
+  <line class="e" x1="364" y1="324" x2="410" y2="324"/>
+  <!-- camera / qr reader -->
+  <rect class="bx" x="214" y="224" width="150" height="44"/><text class="bt" x="226" y="244">Camera → QR</text><text class="bs" x="226" y="261">reads the destination</text>
+  <line class="eg" x1="414" y1="148" x2="300" y2="222"/>
+  <!-- gps + maps -->
+  <rect class="bx" x="24" y="394" width="120" height="44"/><text class="bt" x="36" y="414">GPS puck</text><text class="bs" x="36" y="431">MY POSITION</text>
+  <rect class="bx" x="24" y="458" width="120" height="44"/><text class="bt" x="36" y="478">Offline maps</text><text class="bs" x="36" y="495">.tpkx files</text>
+  <!-- map server -->
+  <rect class="bx" x="414" y="400" width="190" height="56" style="stroke-width:2"/><text class="bt" x="426" y="422">Map server · :8080</text><text class="bs" x="426" y="440">pin · route · turns · tiles</text>
+  <line class="e" x1="489" y1="348" x2="489" y2="398"/><text class="el" x="496" y="376">positions (:10110)</text>
+  <line class="e" x1="144" y1="416" x2="412" y2="424"/><text class="el" x="210" y="412">your fix (NMEA)</text>
+  <line class="e" x1="144" y1="480" x2="412" y2="446"/><text class="el" x="210" y="474">map tiles</text>
+  <line class="e" x1="300" y1="246" x2="300" y2="300" style="stroke-dasharray:3 3"/>
+  <line class="eg" x1="364" y1="246" x2="470" y2="310" style="opacity:.0"/>
+  <line class="e" x1="364" y1="246" x2="470" y2="420"/><text class="el" x="372" y="300">destination</text>
+  <!-- ethernet + router -->
+  <rect class="bx" x="664" y="300" width="120" height="48"/><text class="bt" x="676" y="320">Ethernet</text><text class="bs" x="676" y="338">DHCP client</text>
+  <line class="e" x1="604" y1="424" x2="664" y2="340" style="stroke:#2f6fb0"/>
+  <rect class="bx" x="852" y="294" width="134" height="60"/><text class="bt" x="864" y="315">Router</text><text class="bs" x="864" y="333">owns LAN ·</text><text class="bs" x="864" y="347">reserves .8.2</text>
+  <line class="e" x1="784" y1="324" x2="850" y2="324" style="stroke:#2f6fb0"/><text class="el" x="792" y="316">cable</text>
+  <rect class="bx" x="860" y="394" width="120" height="40"/><text class="bt" x="872" y="419">Phone · Tablet</text>
+  <rect class="bx" x="860" y="446" width="120" height="40"/><text class="bt" x="872" y="471">Laptop</text>
+  <line class="e" x1="919" y1="354" x2="919" y2="392" style="stroke:#2f6fb0"/><line class="e" x1="919" y1="354" x2="919" y2="444" style="stroke:#2f6fb0"/>
+  <text class="el" x="690" y="470" style="fill:#2f6fb0">each device: live map + pin, over Wi‑Fi</text>
+</svg>
+<figcaption>The signal path. Gold = the destination‑by‑QR and voice flows; grey = audio, GPS and
+positions; blue = the served map. The only thing that ever crosses from the online world into the
+box is a QR, read as light.</figcaption>
+<div class="lgnd">
+  <span><i class="sw" style="background:#5c6b7a"></i>audio · positions · GPS</span>
+  <span><i class="sw" style="background:#c6952a"></i>voice · destination (QR)</span>
+  <span><i class="sw" style="background:#2f6fb0"></i>the served map</span>
+</div>
+</figure>
+
+<p>Read it as five threads, by where each begins:</p>
+<ul>
+  <li><b>Audio in.</b> Radio detector audio → sound card → splitter, which serves identical
+    <b>signed‑16‑bit / mono / 48&nbsp;kHz</b> PCM on <code>127.0.0.1:7355</code> to every reader.</li>
+  <li><b>Voice.</b> dsd‑fme reads <code>:7355</code> and plays the fleet aloud on the box — heard
+    there, never streamed to devices.</li>
+  <li><b>Map &amp; positions.</b> The decode engine reads the same <code>:7355</code>, turns GPS
+    bursts into unit positions, and re‑serves them as NMEA on <code>:10110</code>; the map server
+    reads that, draws the map on <code>:8080</code>, and ships it out the router to every device.</li>
+  <li><b>Your own GPS.</b> A local GPS fix folds into the <code>:10110</code> feed as the SELF unit
+    and shows as the teal MY&nbsp;POSITION dot among the fleet.</li>
+  <li><b>Destination by QR.</b> A dispatcher's coordinate becomes a QR on a phone; the box camera
+    reads it across an optical air gap; the map server drops a pin and routes to it offline.</li>
+</ul>
+
+<h2><span class="n">A2</span>Invariants that must survive a rebuild</h2>
+<p>Six facts hold everywhere in the system. They are not features; they are the ground the design
+stands on. If a rebuild breaks one of these, it is a different system that will fail in the field
+the way this one already learned not to.</p>
+
+<div class="law"><b>1 · One radio talks at a time (half‑duplex).</b> A P25 conventional channel is a
+single RF frequency. Only one radio can transmit at any instant, and a transmission is
+<em>either</em> voice <em>or</em> a GPS data burst — never both. Position reports ride the quiet
+gaps between voice calls. There is therefore no "decode GPS during a voice call" except the
+<em>talking</em> unit's own fix (recovered from the voice frame's Link‑Control source ID). Any
+design that assumes two simultaneous transmitters, or voice+GPS at once, is wrong here.</div>
+
+<div class="law"><b>2 · One feed, two jobs.</b> Voice and the map both come off the <em>same</em>
+detector‑audio stream, split once at <code>:7355</code>. They live and die together: if the audio
+stops reaching the box, you lose voice and new map dots at the same instant — and the box says so
+with one red bar. This is why there is exactly one program that owns the sound card.</div>
+
+<div class="law"><b>3 · Receive‑only, always.</b> The box only ever listens. It never keys a radio,
+never changes a radio's settings, and the GPS readers only ever send a device's own standard
+start/stop‑streaming commands. Nothing in the system transmits on the air.</div>
+
+<div class="law"><b>4 · Fully offline; the only thing that enters is a QR, as light.</b> No internet,
+no cell, no cloud. Maps are local files, routing is computed on the box, and nothing phones home.
+A dispatched destination crosses into the box as a QR code read by a camera — photons, not a
+network connection. This is what lets the box be frozen and firewalled off the internet entirely.</div>
+
+<div class="law"><b>5 · A proven kernel is bolted in; the plumbing is clean.</b> The signal‑processing
+core (front end → symbol recovery → framing → FEC) is a sealed, bit‑exact unit ported from the
+OP25 lineage. You do not re‑derive or "improve" it casually — you reuse it verbatim and build clean,
+coherent plumbing around it. The objection the project holds is to byte‑copied Frankenstein
+plumbing, not to reusing a validated engine.</div>
+
+<div class="law"><b>6 · The running version equals the folder name.</b> Every build carries its
+version in three visible strings, and they must match the version folder they ship in. The box
+must never say one number on the outside and run another. (The deployment discipline that enforces
+this is <b>Part J</b>.)</div>
+
+<h2><span class="n">A3</span>The port map and the process model</h2>
+<p>The whole system is a handful of small programs that talk over loopback TCP, plus one that binds
+the LAN. Know these ports and you know the plumbing.</p>
+
+<table>
+<tr><th>Port</th><th>Bind</th><th>Server</th><th>Carries</th><th>Readers</th></tr>
+<tr><td class="k">7355</td><td>127.0.0.1</td><td>splitter.py</td><td>raw PCM, s16le mono 48&nbsp;kHz</td><td>dsd‑fme (voice) + the decode engine (GPS)</td></tr>
+<tr><td class="k">10110</td><td>0.0.0.0</td><td>traveler_pc.py</td><td>NMEA sentences ($GGA + $PP25 + $PLKT)</td><td>the map server</td></tr>
+<tr><td class="k">8080</td><td>0.0.0.0</td><td>units_kml.py</td><td>the live map, tiles, destination, route, operator endpoints</td><td>every browser on the LAN + the box's own display</td></tr>
+<tr><td class="k">8099</td><td>127.0.0.1</td><td>appliance_display.pyw</td><td>nothing — a single‑instance lock only</td><td>(itself)</td></tr>
+</table>
+
+<p>The process model is deliberately isolated: one job per program, sharing no state except through
+those sockets and a few small files. A fault in one process cannot corrupt another; each is watched
+and respawned independently by the orchestrator.</p>
+
+<table>
+<tr><th>Process</th><th>Role</th><th>Owns</th></tr>
+<tr><td class="k">splitter.py</td><td>Captures the sound card, fans PCM to all readers; self‑heals a re‑enumerated card.</td><td>the sound card (WASAPI exclusive), <code>:7355</code></td></tr>
+<tr><td class="k">dsd‑fme</td><td>Third‑party P25 voice decoder; plays the fleet aloud on the box.</td><td>the box speakers</td></tr>
+<tr><td class="k">traveler_pc.py</td><td>The decode engine's shell: reads <code>:7355</code>, decodes GPS, folds in your own fix, serves NMEA.</td><td><code>:10110</code>, the self‑GPS readers</td></tr>
+<tr><td class="k">units_kml.py</td><td>The map server: pairs positions, serves tiles + the live map + routing + operator controls.</td><td><code>:8080</code>, the map files, aliases/destination/settings</td></tr>
+<tr><td class="k">GMDS QR reader</td><td>Reads a dispatch QR off the camera; POSTs the destination to the map server.</td><td>the camera (only while turned on)</td></tr>
+<tr><td class="k">P25Display.exe</td><td>The full‑screen display host (WebView2); shows the map, no browser chrome.</td><td>the screen</td></tr>
+<tr><td class="k">appliance_display.pyw</td><td>The boot orchestrator: starts everything in order, watches, respawns, logs a heartbeat.</td><td>the boot sequence, <code>:8099</code></td></tr>
+</table>
+
+<div class="note"><b>Why loopback TCP and not a shared library?</b> Because the split has to feed a
+third‑party binary (dsd‑fme) that reads a socket, and because process isolation is the cheapest
+way to guarantee that audio up/down, a camera fault, or a decoder crash can never take the map
+down with it. The same fan‑out pattern serves PCM on <code>:7355</code> and NMEA on <code>:10110</code>.</div>
+
+<!--NEXT-->
+</body></html>
