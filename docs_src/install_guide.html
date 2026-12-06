@@ -1,0 +1,448 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>PC P25 Appliance — Install Guide</title>
+<style>
+  :root{
+    --navy:#16365c; --navy2:#1b4a74; --ink:#20303f; --mut:#5c6b7a; --faint:#8696a5;
+    --gold:#c6952a; --gold2:#b5862a; --rule:#dce3ea;
+    --codebg:#f4f6f9; --codeink:#223247; --green:#1b7a46; --greenbg:#eff8f2;
+    --warnbg:#fbf1ea; --warn:#b5500f; --notebg:#eef4fb; --note:#2f6fb0; --seebg:#f2f8f3;
+  }
+  @page{ size:Letter; margin:17mm 16mm 16mm 16mm; }
+  *{box-sizing:border-box}
+  html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);
+       font-size:11pt;line-height:1.5;margin:0}
+  p{margin:.5em 0}
+  strong{color:var(--navy);font-weight:700}
+  h2{position:relative;font-size:16pt;font-weight:800;color:var(--navy);
+     padding:.55em 0 0 15px;margin:1.3em 0 .5em;border-top:2px solid var(--navy);break-after:avoid}
+  h2 .n{color:var(--gold2);font-weight:800;margin-right:.4em}
+  h3{font-size:12.5pt;font-weight:800;color:var(--navy2);margin:1.1em 0 .3em;break-after:avoid}
+  code,.c{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.9em;
+     background:var(--codebg);color:var(--codeink);padding:.08em .35em;border-radius:3px;white-space:nowrap}
+  .big{font-size:1.06em;font-weight:700;color:var(--navy)}
+
+  /* a numbered step: badge + body, kept whole on a page */
+  .step{display:flex;gap:12px;margin:.85em 0;break-inside:avoid;align-items:flex-start}
+  .step .b{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;
+     font-weight:800;font-size:13pt;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .step .t{flex:1 1 auto;min-width:0}
+  .step .t .act{margin:.1em 0 .35em}
+  .see{display:block;background:var(--seebg);border-left:3px solid var(--green);border-radius:0 4px 4px 0;
+     padding:.4em .7em;font-size:.95em;color:#2b4a39}
+  .see b{color:var(--green)}
+  .fields{margin:.4em 0 .5em;border-left:3px solid var(--gold);background:#fcf8ef;padding:.45em .8em;border-radius:0 4px 4px 0}
+  .fields div{padding:.12em 0}
+  .fields .v{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:var(--navy)}
+
+  .warn,.note,.callout{padding:.7em 1em;margin:.9em 0;border-radius:0 5px 5px 0;break-inside:avoid}
+  .warn{border-left:5px solid var(--warn);background:var(--warnbg)}
+  .note{border-left:4px solid var(--note);background:var(--notebg)}
+  .callout{border-left:4px solid var(--green);background:var(--greenbg)}
+  .warn .h{color:var(--warn);font-weight:800;font-size:1.05em;display:block;margin-bottom:.2em}
+  .warn b,.note b,.callout b{color:var(--navy)}
+
+  figure{margin:1em 0;break-inside:avoid;text-align:center}
+  figure img{max-width:100%;height:auto;border:1px solid #c6cfd8;border-radius:5px}
+  figcaption{font-size:9pt;color:var(--mut);font-style:italic;margin-top:.4em}
+
+  ul.check{list-style:none;padding-left:0;margin:.6em 0}
+  ul.check li{position:relative;padding:.25em 0 .25em 1.9em;break-inside:avoid}
+  ul.check li::before{content:"\2610";position:absolute;left:0;top:.15em;font-size:1.2em;color:var(--gold2)}
+  table{border-collapse:collapse;width:100%;margin:.7em 0;font-size:10pt}
+  th,td{border:1px solid #d3dbe3;padding:.42em .6em;text-align:left;vertical-align:top}
+  th{background:var(--navy);color:#fff;font-weight:600}
+  td.k{font-weight:700;color:var(--navy);white-space:nowrap}
+  tr:nth-child(even) td{background:#f5f8fa}
+
+  .part{break-before:page}
+  .lede{font-size:11.5pt;color:#33475b}
+  .small{font-size:9pt;color:var(--mut)}
+  hr{border:none;border-top:1px solid var(--rule);margin:1.3em 0}
+
+  /* cover */
+  .cover{min-height:242mm;display:flex;flex-direction:column;justify-content:center;page-break-after:always}
+  .cover .ey{color:var(--gold2);font-weight:800;letter-spacing:.14em;font-size:10.5pt;text-transform:uppercase}
+  .cover h1{font-size:38pt;line-height:1.05;font-weight:800;color:var(--navy);margin:.14em 0 .1em}
+  .cover h1 .s2{color:var(--gold2)}
+  .cover .tag{font-size:13pt;color:#3a4e62;font-style:italic;max-width:42em;margin:.5em 0 1.3em}
+  .cover .rule{height:4px;width:160px;background:linear-gradient(90deg,var(--navy),var(--gold));border-radius:3px;margin:.2em 0 1.4em}
+  .cover .meta{font-size:10pt;color:var(--mut);line-height:1.7}
+  .cover .meta b{color:var(--navy)}
+  .cover .island{border:1px solid var(--rule);border-left:4px solid var(--gold);background:#fcfaf4;
+     padding:.8em 1em;margin:1.3em 0;border-radius:0 6px 6px 0;font-size:10.5pt;max-width:44em}
+</style></head><body>
+
+<!-- ===================== COVER ===================== -->
+<section class="cover">
+  <div class="ey">Install Guide &nbsp;·&nbsp; plain steps, nothing assumed</div>
+  <h1>Setting Up Your<br><span class="s2">PC&nbsp;P25 Appliance</span></h1>
+  <div class="rule"></div>
+  <p class="tag">You downloaded a folder. This guide takes you from that folder to a working
+  box — one step at a time, in plain words, with a picture where it helps. If you can open
+  File&nbsp;Explorer, you can do this.</p>
+
+  <div class="island">
+    <b>What this guide is.</b> Just the setup: get the files onto the PC, run them once, and
+    (if you want) let other phones and tablets see the map. Everything about <em>using</em> the
+    box day to day — the buttons, the camera, sending a destination — lives in the separate
+    <b>User&nbsp;Manual</b>. Do this guide first, once; then open the User&nbsp;Manual.
+  </div>
+
+  <div class="meta">
+    <b>For:</b> Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — appliance build (v4.0)<br>
+    <b>You need:</b> a working Windows PC, the downloaded folder, and about 20&nbsp;minutes.<br>
+    <b>An original, built by Claude McNally.</b><br>
+    <span style="opacity:.7;font-style:italic">Claude McNally is a fictional character of an AI who likes to make maps.</span>
+  </div>
+</section>
+
+<!-- ===================== BEFORE YOU START ===================== -->
+<h2><span class="n">§</span>Before you start — a quick check</h2>
+<p class="lede">Five things make the rest of this smooth. Tick each one before you begin.</p>
+<ul class="check">
+  <li><b>A working Windows PC</b> you can leave as a dedicated box. A plain, older laptop is
+    perfect — it only has this one job.</li>
+  <li><b>Nothing else running on it.</b> This box does one thing. Uninstall other programs and
+    leave it clean, so nothing fights the appliance for the screen, the sound card, or power.</li>
+  <li><b>About <span class="big">[XX&nbsp;GB]</span> of free disk space.</b> <span class="small">[Jim — exact number to drop in.]</span></li>
+  <li><b>Your maps, ready.</b> The box ships with <em>no</em> imagery — you supply it. Have at
+    least one of your own <code>.tpkx</code> map files of your area on hand to drop onto the box.</li>
+  <li><b>Two pieces of hardware in the box</b> (both plug in by USB):
+    <ul style="list-style:disc;margin:.3em 0 0 1.4em">
+      <li>a <b>Behringer&nbsp;UFO202</b> sound card — it takes the radio's detector audio;</li>
+      <li>a <b>Garmin&nbsp;GPS&nbsp;18X&nbsp;USB</b> — it puts your own position on the map.</li>
+    </ul>
+  </li>
+</ul>
+<div class="note"><b>About that Garmin.</b> The GPS&nbsp;18X comes in two flavors you can't tell
+apart from the box — some speak Garmin's own binary language, some speak plain GPS text (NMEA).
+You don't have to know which you got: the appliance tries <b>both</b> automatically, so whichever
+one you have, it just works. (This is why Part&nbsp;3 has you install the Garmin driver — so the
+binary kind is covered too.)</div>
+
+<!-- ===================== PART 1 ===================== -->
+<h2 class="part"><span class="n">1</span>Get the folder onto the PC</h2>
+<p class="lede">The whole appliance arrives as one folder you download from Google&nbsp;Drive.
+First we download it; then — before we touch anything — we move it out of Downloads to a proper
+home on the main drive.</p>
+
+<div class="step"><div class="b">1</div><div class="t">
+  <p class="act">We're going to download the appliance folder. Open the Google&nbsp;Drive link
+  you were given: <code>[your Google Drive link]</code>. On that page, click the
+  <b>Download</b> button (or right-click the folder → <b>Download</b>).</p>
+  <span class="see"><b>You'll see</b> your browser save a file named something like
+  <code>Claude McNally P25 Receiver v4.0.zip</code> into your <b>Downloads</b> folder
+  (Google packs a folder into a single <code>.zip</code>).</span>
+</div></div>
+
+<div class="step"><div class="b">2</div><div class="t">
+  <p class="act">Nobody runs software out of the Downloads folder, so we move it to the top of
+  the main drive first. Open <b>File&nbsp;Explorer</b>, go to your <b>Downloads</b> folder, and
+  <b>cut</b> that <code>Claude McNally P25 Receiver v4.0.zip</code> file (click it once, then
+  press <b>Ctrl+X</b>). Then in the left pane click <b>This&nbsp;PC → Local&nbsp;Disk&nbsp;(C:)</b>
+  and press <b>Ctrl+V</b> to paste it there.</p>
+  <span class="see"><b>You'll see</b> the <code>.zip</code> file now sitting at
+  <code>C:\Claude McNally P25 Receiver v4.0.zip</code> — right at the top of the C: drive.</span>
+</div></div>
+
+<!-- ===================== PART 2 ===================== -->
+<h2 class="part"><span class="n">2</span>Unpack it</h2>
+<p class="lede">A <code>.zip</code> is a squeezed-up bundle. We unpack it so the real folder of
+files appears, right there on the C: drive.</p>
+
+<div class="step"><div class="b">1</div><div class="t">
+  <p class="act">In File&nbsp;Explorer, with <code>C:\Claude McNally P25 Receiver v4.0.zip</code>
+  showing, <b>right-click</b> that file and choose <b>Extract&nbsp;All…</b></p>
+  <span class="see"><b>You'll see</b> a window titled <b>Extract Compressed (Zipped) Folders</b>
+  with a box showing where it will unpack to.</span>
+</div></div>
+
+<div class="step"><div class="b">2</div><div class="t">
+  <p class="act">Make the destination box read exactly <code>C:\</code> (delete anything after
+  <code>C:\</code> if it added the file name twice), then click <b>Extract</b>.</p>
+  <span class="see"><b>You'll see</b> a new <em>folder</em> named
+  <code>Claude McNally P25 Receiver v4.0</code> at
+  <code>C:\Claude McNally P25 Receiver v4.0\</code>. That folder is the appliance. You can delete
+  the leftover <code>.zip</code> file now if you like.</span>
+</div></div>
+
+<!-- ===================== PART 3 ===================== -->
+<h2 class="part"><span class="n">3</span>Set it up — the one time you need the internet</h2>
+<p class="lede">This is the only part that needs the internet. The box downloads the few things
+it needs just once, right now. After this it runs offline forever — in fact Part&nbsp;4 walls it
+off from the internet for good.</p>
+
+<div class="warn"><span class="h">Do all of Part 3 while the PC is online.</span>
+Connect the PC to the internet (Wi-Fi or a cable) and leave it connected until Part&nbsp;3 is
+finished. A frozen, offline box can't fetch anything later — so everything that needs the
+internet happens here, now.</div>
+
+<h3>Install the three outside pieces first</h3>
+
+<div class="step"><div class="b">1</div><div class="t">
+  <p class="act"><b>Install Python.</b> It's the engine the appliance runs on. Open a browser,
+  go to <code>https://www.python.org/downloads/windows/</code>, and download the latest
+  <b>Windows installer (64-bit)</b>. Run it. On the very first screen, <b>tick the box that
+  says "Add python.exe to PATH"</b>, then click <b>Install&nbsp;Now</b>.</p>
+  <span class="see"><b>You'll see</b> "Setup was successful." Click <b>Close</b>. <br>
+  <span class="small">The "Add python.exe to PATH" tick is the one thing that matters here —
+  it lets the appliance find Python.</span></span>
+</div></div>
+
+<div class="step"><div class="b">2</div><div class="t">
+  <p class="act"><b>Install the WebView2 Runtime.</b> This is what lets the box show the map
+  full-screen. Go to Microsoft's page at
+  <code>https://developer.microsoft.com/microsoft-edge/webview2/</code>, download the
+  <b>Evergreen Standalone Installer</b>, and run it.</p>
+  <span class="see"><b>You'll see</b> a quick progress window, then it closes on its own.
+  <span class="small">(If it says it's already installed, you're fine — move on.)</span></span>
+</div></div>
+
+<div class="step"><div class="b">3</div><div class="t">
+  <p class="act"><b>Install the Garmin USB driver.</b> This covers the "binary" flavor of the
+  Garmin GPS. Download it from <code>[Garmin driver link]</code> and run it. If Windows offers
+  to fetch an older piece it needs (".NET Framework 3.5"), let it — click <b>Download and
+  install</b>.</p>
+  <span class="see"><b>You'll see</b> the Garmin installer finish. <span class="small">[Jim —
+  exact Garmin driver link to drop in.]</span></span>
+</div></div>
+
+<h3>Now run the appliance's own setup</h3>
+<p>The box's setup is a single file you double-click. The <b>first time</b> you run it, it
+installs Python's helper parts and then asks you to close it and run it once more — that's
+normal, and it only happens once.</p>
+
+<div class="step"><div class="b">4</div><div class="t">
+  <p class="act">Open the folder <code>C:\Claude McNally P25 Receiver v4.0\</code> and
+  <b>double-click</b> the file named <b>Start Claude McNally P25 Receiver.bat</b>.</p>
+  <span class="see"><b>You'll see</b> a black window open and start installing things. When it's
+  done it will say something like <b>"Close this window and run Start Claude McNally P25 Receiver
+  again."</b></span>
+</div></div>
+
+<div class="step"><div class="b">5</div><div class="t">
+  <p class="act"><b>Why we run it twice:</b> Windows only notices a brand-new program (Python)
+  in a <em>fresh</em> window — so the first run installs it, and the second run actually uses it.
+  Close that black window, then <b>double-click <code>Start Claude McNally P25 Receiver.bat</code>
+  again</b>.</p>
+  <span class="see"><b>You'll see</b> the box come to life: windows open and, in a moment, the
+  <b>live map</b> fills the screen. That's the appliance running. <b>This two-step only happens
+  this one time</b> — from now on it starts in a single step.</span>
+</div></div>
+
+<div class="note"><b>Loading your maps.</b> Put your own <code>.tpkx</code> map file(s) into the
+<code>Maps</code> folder inside <code>C:\Claude McNally P25 Receiver v4.0\</code>. The box finds
+them on its own — a few seconds after you drop one in, it appears on the map. With no map file,
+the screen comes up but empty, which is normal until you add one.</div>
+
+<h3>Make it start by itself on every boot</h3>
+<p>Right now the box only runs when you double-click it. This last step makes it come up on its
+own every time the PC is turned on — hands-off, like an appliance.</p>
+
+<div class="step"><div class="b">6</div><div class="t">
+  <p class="act">Inside <code>C:\Claude McNally P25 Receiver v4.0\</code>, open the folder named
+  <b>Appliance Autostart</b>, and <b>double-click</b> the file
+  <b>Install autostart.bat</b>. When Windows asks "Do you want to allow this app to make
+  changes?", click <b>Yes</b>.</p>
+  <span class="see"><b>You'll see</b> a black window do its work. It may ask you to point it at
+  the <code>Start Claude McNally P25 Receiver.bat</code> file — if it does, pick the one in
+  <code>C:\Claude McNally P25 Receiver v4.0\</code>. When it finishes it reads
+  <b>"Autostart installed."</b></span>
+  <figure>
+    <img src="install_img/autostart_result.png" alt="Console reading Autostart installed">
+    <figcaption>The end of the autostart step — "Autostart installed."</figcaption>
+  </figure>
+</div></div>
+
+<div class="step"><div class="b">7</div><div class="t">
+  <p class="act"><b>Restart the PC</b> to prove it. Turn it off and on (or sign out and back in).</p>
+  <span class="see"><b>You'll see</b> the box come up <b>on its own</b> to the full-screen map —
+  no clicking, no windows to chase. That's your appliance, done.
+  <span class="small">(To drop to the desktop at any time, press <b>Esc</b>.)</span></span>
+</div></div>
+
+<div class="callout"><b>That's a working box.</b> If you only ever use it by itself — the PC and
+its own screen — you are finished, and it is already safely offline. Carry on to <b>Part&nbsp;4</b>
+only when you want <em>other</em> phones, tablets or laptops to see the map too.</div>
+
+<!-- ===================== PART 4 ===================== -->
+<h2 class="part"><span class="n">4</span>Serving the map to other devices</h2>
+<p class="lede">This part is only for when you want <b>other</b> devices — phones, tablets, a
+laptop — to see the live map. If you're running a <b>solo box</b> (just the appliance and its own
+screen), you can skip Part&nbsp;4 entirely: a box that never touches a network is already walled
+off, and you're done.</p>
+<p>The moment you add a router so other units can connect, you've built a little network — and now
+the one rule that matters is: <b>the appliance itself never touches the internet.</b> So we do two
+things, in order: first we wall the box off at its own front door, then we set up the router that
+lets your other devices in.</p>
+
+<div class="warn"><span class="h">⚠ Never let the appliance connect to the internet. It's a double whammy.</span>
+<b>First</b>, the "update critters" inside the box wake up and go crazy — Windows and its drivers
+start pulling updates and rebooting on their own, and your carefully frozen, hands-off appliance
+comes un-frozen and breaks. <b>Second</b>, you open the door to the bad guys of the internet — a
+box built to quietly sit and serve maps is not built to defend itself out on the open web.
+That's why, even when we add a router to serve other units, we give the box a dead-end road out
+(below) so it can serve your phones but can never reach the internet.</div>
+
+<h3>How the little network works (and why your devices still get internet)</h3>
+<p>Think of the router as a small neighborhood with one street. Every device you connect — the
+appliance, your phones, your tablets — gets its own house number on that same street
+(<code>192.168.137.something</code>), and everyone on the street can talk to each other directly.
+That's how a phone opens the map: the phone and the box are on the same street, so the phone just
+walks next door to <b>192.168.137.1</b> and there's the map.</p>
+<p>The router also has a <b>second door</b> — the WAN / Internet port — that leads out to the wider
+world (your Starlink). Any device that uses the router as its "way out" goes through that door to
+the internet. <b>Your phones and tablets do exactly that</b> — the router tells them "I'm your way
+out," so they get the internet <b>and</b> the map at the same time. Your crew's devices are meant to
+stay connected; this is how they keep working normally while also seeing the fleet.</p>
+<p><b>The appliance is the one exception, on purpose.</b> In Part&nbsp;4A we give the box a dead-end
+as its way out, so it can still talk to every device on the street but can <b>never</b> walk out
+the internet door. It needs the internet once — during setup — and never again.</p>
+<p><b>And the router doesn't need internet at all.</b> If you don't plug a Starlink (or anything)
+into the router's WAN/Internet port, everything still works — your phones and tablets still get
+their house numbers and still open the map at <b>192.168.137.1:8080</b>, they just won't have
+internet on their devices. Plug a Starlink in when you want the crew online too; leave it out when
+you don't.</p>
+
+<h3>Part 4A — Wall the box off the internet</h3>
+<p>We give the box one fixed address so it always answers at the same place, and a dead-end gateway
+so it has no road to the internet — right here on the box itself.</p>
+
+<div class="step"><div class="b">1</div><div class="t">
+  <p class="act">We're going to open the window that lists this PC's network connections. Press the
+  <b>Windows key</b> and the <b>R</b> key at the same time.</p>
+  <span class="see"><b>You'll see</b> a small box named <b>Run</b> open in the lower-left corner.</span>
+</div></div>
+
+<div class="step"><div class="b">2</div><div class="t">
+  <p class="act">In that Run box, type <code>ncpa.cpl</code> and press <b>Enter</b>.</p>
+  <span class="see"><b>You'll see</b> a window named <b>Network Connections</b> with your network
+  connection(s) shown as icons.</span>
+</div></div>
+
+<div class="step"><div class="b">3</div><div class="t">
+  <p class="act"><b>Right-click</b> your <b>Ethernet</b> connection (it may be named
+  <b>Ethernet</b> or <b>Local Area Connection</b>), then click <b>Properties</b>. If Windows asks
+  "Do you want to allow…", click <b>Yes</b>.</p>
+  <span class="see"><b>You'll see</b> a box named <b>…Properties</b> with a scrolling list of
+  checkboxes (see the left side of the picture below).</span>
+</div></div>
+
+<div class="step"><div class="b">4</div><div class="t">
+  <p class="act">In that list, click once on <b>Internet Protocol Version&nbsp;4 (TCP/IPv4)</b> so
+  it turns blue, then click the <b>Properties</b> button just below the list.</p>
+  <span class="see"><b>You'll see</b> a box named <b>Internet Protocol Version 4 (TCP/IPv4)
+  Properties</b>, with the dots set to "Obtain … automatically."</span>
+  <figure>
+    <img src="install_img/ip_before.png" alt="The connection properties and the IPv4 box before any changes">
+    <figcaption>Before: select <b>Internet Protocol Version 4 (TCP/IPv4)</b> → <b>Properties</b>.
+    The IPv4 box starts on "Obtain … automatically."</figcaption>
+  </figure>
+</div></div>
+
+<div class="step"><div class="b">5</div><div class="t">
+  <p class="act">Now we type in a fixed address (so the box always answers at the same place) and a
+  dead-end gateway (so the box has no road to the internet). Click the dot next to <b>Use the
+  following IP address</b>, then type exactly:</p>
+  <div class="fields">
+    <div>IP address: <span class="v">192 . 168 . 137 . 1</span></div>
+    <div>Subnet mask: <span class="v">255 . 255 . 255 . 0</span></div>
+    <div>Default gateway: <span class="v">192 . 168 . 137 . 233</span></div>
+  </div>
+  <p class="act">Then click the dot next to <b>Use the following DNS server addresses</b> and type:</p>
+  <div class="fields">
+    <div>Preferred DNS server: <span class="v">192 . 168 . 137 . 233</span></div>
+    <div>Alternate DNS server: <span class="v">(leave empty)</span></div>
+  </div>
+  <span class="see"><b>Your boxes should look exactly like the picture below.</b></span>
+  <figure>
+    <img src="install_img/ip_after.png" alt="The IPv4 box filled in with the static address and dead-end gateway">
+    <figcaption>After: the fixed address <code>192.168.137.1</code> and the dead-end gateway/DNS
+    <code>192.168.137.233</code>.</figcaption>
+  </figure>
+</div></div>
+
+<div class="step"><div class="b">6</div><div class="t">
+  <p class="act">Click <b>OK</b>. Then click <b>OK</b> (or <b>Close</b>) on the box behind it.</p>
+  <span class="see"><b>Both boxes close. You're done with 4A.</b></span>
+</div></div>
+
+<div class="note"><b>What you just did.</b> <code>192.168.137.233</code> is an address nothing lives
+at — a road that dead-ends. The box uses it as its only way out, so the box itself can never reach
+the internet again. Your phones and tablets still open the map at <b>http://192.168.137.1:8080</b>
+because that's inside your own little network, not out on the internet. The box is now walled off at
+its own front door.</div>
+
+<h3>Part 4B — Set up the router so other devices can connect</h3>
+<p>The router hands your phones, tablets and laptops their addresses and (if you plug a Starlink in)
+gives those devices internet, while the appliance stays offline. We put the router on the same
+<code>192.168.137.x</code> street as the box. This guide was built around a
+<b>GL.iNet GL-MT3000</b> or <b>GL-MT6000</b>.</p>
+
+<table>
+<tr><th>What</th><th>Address</th></tr>
+<tr><td>The appliance (the box)</td><td class="v"><code>192.168.137.1</code></td></tr>
+<tr><td>The router itself</td><td class="v"><code>192.168.137.2</code></td></tr>
+<tr><td>What the router hands out to phones / tablets</td><td class="v"><code>192.168.137.3</code> &ndash; <code>192.168.137.7</code></td></tr>
+</table>
+
+<div class="step"><div class="b">1</div><div class="t">
+  <p class="act">Power the router on and connect your phone or laptop to its Wi-Fi (the Wi-Fi name
+  and password are printed on the router's label or its little card).</p>
+  <span class="see"><b>You'll see</b> a setup page open on its own. Follow it to set an
+  <b>admin password</b> for the router.</span>
+</div></div>
+
+<div class="step"><div class="b">2</div><div class="t">
+  <p class="act">Open a web browser and go to <code>http://192.168.8.1</code>. Sign in with the
+  admin password you just set.</p>
+  <span class="see"><b>You'll see</b> the router's dashboard (the GL.iNet admin page).</span>
+</div></div>
+
+<div class="step"><div class="b">3</div><div class="t">
+  <p class="act">Go to <b>Network → LAN IP</b> (on some router firmware this is under
+  <b>More Settings → LAN IP</b>). Change the router's <b>IP Address</b> to
+  <code>192.168.137.2</code> and the <b>Subnet Mask</b> to <code>255.255.255.0</code>.</p>
+  <span class="see"><b>You'll see</b> the IP Address box now reads <code>192.168.137.2</code>.</span>
+</div></div>
+
+<div class="step"><div class="b">4</div><div class="t">
+  <p class="act">On the same page, set the DHCP <b>Start IP</b> to <code>192.168.137.3</code> and
+  the number of addresses (the lease count / <b>IP pool</b>) to <b>5</b>, so it hands out
+  <code>.3</code> through <code>.7</code>. Leave DHCP turned <b>ON</b>.</p>
+  <span class="see"><b>You'll see</b> the start address read <code>192.168.137.3</code>.</span>
+</div></div>
+
+<div class="step"><div class="b">5</div><div class="t">
+  <p class="act">Click <b>Apply</b> (or <b>Save</b>). The router restarts onto its new address.</p>
+  <span class="see"><b>You'll see</b> your Wi-Fi drop for a moment. Reconnect to the router's
+  Wi-Fi. Its admin page is now at <code>http://192.168.137.2</code> (the old
+  <code>192.168.8.1</code> no longer answers).</span>
+</div></div>
+
+<div class="step"><div class="b">6</div><div class="t">
+  <p class="act">Plug the appliance into one of the router's <b>LAN</b> ports (not the
+  WAN/Internet port) with an Ethernet cable.</p>
+  <span class="see"><b>You'll see</b> nothing dramatic — but the appliance is now on the network
+  with your devices.</span>
+</div></div>
+
+<div class="step"><div class="b">7</div><div class="t">
+  <p class="act"><em>(Optional — internet for your crew's devices, never the box.)</em> Plug your
+  Starlink or other internet source into the router's <b>WAN</b> (Internet) port.</p>
+  <span class="see"><b>You'll see</b> your phones and tablets get internet through the router; the
+  appliance stays offline because its own road out is the dead-end from Part&nbsp;4A.</span>
+</div></div>
+
+<div class="callout"><b>Check it.</b> On a phone joined to the router's Wi-Fi, open
+<b>http://192.168.137.1:8080</b> (or scan the Phone QR on the appliance's screen). The live map
+opens. That's the whole appliance, serving every device, with no road to the outside world.</div>
+
+<hr>
+<p class="small" style="text-align:center;margin-top:1.3em">
+Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — Install Guide (v4.0).<br>
+Set it up once, then open the User Manual. An original, built by Claude McNally.</p>
+
+<!--NEXT-->
+</body></html>
