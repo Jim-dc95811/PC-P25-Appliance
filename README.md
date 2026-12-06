@@ -16,7 +16,7 @@ The ready-to-run package lives on Google Drive (the no-Defender-flag download):
 
 Setting it up with an AI assistant? The **Build It With Your AI** guide is in that same Drive folder — hand it to your assistant and it walks you through the whole build, one step at a time.
 
-This repo is the source / project page; the Drive folder is the download.
+This repo is the source / project page; the Drive folder is the download. The **appliance build is this receiver package plus the `appliance/` layer in this repo** (boot, autostart, hardening, self-healing) — a dedicated box is provisioned from that combination, not from a separate appliance download.
 
 ## What the appliance adds
 
@@ -38,7 +38,7 @@ The receiver reads offline maps you make with the free [ArcGIS Earth Unlocked](h
 
 ## Status
 
-Proven. The appliance boots hands-off end to end — power-on → autostart → full-screen map, served to any phone — and survives a power-pull; proven on the box through v3.27 (router-owned LAN, self-healing splitter, voice via dsd-fme). v3.28 (offline turn-by-turn directions, dispatched by QR) is in testing. See `CLAUDE.md` for the current state.
+Proven. The appliance boots hands-off end to end — power-on → autostart → full-screen map, served to any phone — and survives a power-pull; proven on the box through **v4.0** — router-owned LAN, self-healing splitter, voice via dsd-fme, and offline turn-by-turn directions dispatched by QR (v3.28), plus the v4.0 field-UX pass. See `CLAUDE.md` for the current state.
 
 ---
 

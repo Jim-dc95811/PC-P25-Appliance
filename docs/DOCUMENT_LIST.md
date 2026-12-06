@@ -90,14 +90,6 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
     FLAG : Jim to DELETE the old "Build It With Your AI - P25 Receiver v2.6.pdf"
            from the download folder (the bridge can't delete).
 
-- Audio_Capture_Engineering_Reference.pdf
-    What : the WASAPI exclusive-capture deep dive (the 4 bugs, the level
-           science, self-healing capture §9).
-    Lives: package root  ·  Ver: v2.6-era
-    Source: [none committed]  (CLAUDE.md references docs_src/audio_capture_
-            reference.html, but it is NOT in the repo -- rebuild if edited)
-    Last : 2026-11-30 era
-
 - Hardware & Setup Reference.pdf
     What : hardware wiring + setup reference (UFO202, Garmin, hub).
     Lives: package root  ·  Ver: v2.6-era  ·  Source: [none committed]
