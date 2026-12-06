@@ -304,7 +304,6 @@ touches the internet.</p>
   <line class="e" x1="144" y1="416" x2="412" y2="424"/><text class="el" x="210" y="412">your fix (NMEA)</text>
   <line class="e" x1="144" y1="480" x2="412" y2="446"/><text class="el" x="210" y="474">map tiles</text>
   <line class="e" x1="300" y1="246" x2="300" y2="300" style="stroke-dasharray:3 3"/>
-  <line class="eg" x1="364" y1="246" x2="470" y2="310" style="opacity:.0"/>
   <line class="e" x1="364" y1="246" x2="470" y2="420"/><text class="el" x="372" y="300">destination</text>
   <!-- ethernet + router -->
   <rect class="bx" x="664" y="300" width="120" height="48"/><text class="bt" x="676" y="320">Ethernet</text><text class="bs" x="676" y="338">DHCP client</text>
@@ -1137,7 +1136,7 @@ not needed here.) Voice rides in <b>Logical Data Units</b>: <b>LDU1</b> (DUID 5)
 <p>The payoff that makes this a system and not just a scanner is the <b>join key</b>: LDU1 carries the
 transmission's <b>Link Control</b>, and for a group‑voice call that word contains the <em>source unit
 ID</em> — the same ID the GPS decode plots the unit by. So the current speaker can light up its own
-dot on the map. That is the "combo platter": position and voice fused by one ID. In the shipped
+dot on the map. That is what the project nicknames the "combo platter": position and voice fused by one ID. In the shipped
 voice‑free appliance the map server already carries the hook (<code>$PLKT,SPEAKER,&lt;id&gt;</code>
 rings the dot); a voice build simply emits it.</p>
 
@@ -1719,7 +1718,7 @@ libraries and fetch WebView2 + the Garmin driver. After that it runs fully offli
 <table>
 <tr><th>Const</th><th>Value</th><th>Meaning</th></tr>
 <tr><td class="k">splitter PCM</td><td><code>127.0.0.1:7355</code></td><td>s16le mono 48 kHz, fan‑out to all readers</td></tr>
-<tr><td class="k">NMEA feed</td><td><code>0.0.0.0:10110</code></td><td>decoded positions + $PLKT heartbeats</td></tr>
+<tr><td class="k">NMEA feed</td><td><code>0.0.0.0:10110</code></td><td>decoded positions + $PLKT heartbeats (bound 0.0.0.0 so a LAN tool can also read it; receive‑only, no outbound)</td></tr>
 <tr><td class="k">map server</td><td><code>0.0.0.0:8080</code></td><td>the live map + tiles + endpoints</td></tr>
 <tr><td class="k">single‑instance lock</td><td><code>127.0.0.1:8099</code></td><td>orchestrator (not a served port)</td></tr>
 <tr><td class="k">heartbeat cadence</td><td>5 s (feed) · 30 s (orchestrator)</td><td>$PLKT / orchestrator log</td></tr>
