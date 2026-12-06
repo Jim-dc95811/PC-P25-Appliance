@@ -1,0 +1,88 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+#card{width:980px;background:#fff}
+/* faux browser chrome */
+.chrome{background:#e7ebef;border:1px solid #cfd6dd;border-bottom:0;border-radius:10px 10px 0 0;padding:9px 14px;display:flex;align-items:center;gap:9px}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot.r{background:#ff5f56}.dot.y{background:#ffbd2e}.dot.g{background:#27c93f}
+.addr{flex:1;margin-left:10px;background:#fff;border:1px solid #d4dbe2;border-radius:16px;
+ padding:5px 14px;color:#51606e;font-size:13px}
+.addr b{color:#24323f}
+/* app body */
+.app{border:1px solid #cfd6dd;border-top:0;display:flex;min-height:430px}
+.nav{width:220px;background:#16365c;color:#c7d6ea;padding:18px 0}
+.brandrow{display:flex;align-items:center;gap:10px;padding:0 18px 16px;border-bottom:1px solid #27446a;margin-bottom:10px}
+.brandrow .logo{width:26px;height:26px;border:2px solid #9ab6dd;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#9ab6dd;font-weight:800;font-size:14px}
+.brandrow .bt{font-weight:800;color:#eaf1fb;font-size:14px;letter-spacing:.02em}
+.nav a{display:block;padding:10px 18px;font-size:14px;color:#aec4e0;text-decoration:none}
+.nav a.on{background:#2b6fe0;color:#fff;font-weight:700;box-shadow:inset 4px 0 0 #c6952a}
+.main{flex:1;padding:22px 26px;color:#24323f}
+.main h2{font-size:17px;color:#16365c;margin-bottom:3px}
+.main .subt{color:#6a7988;font-size:12.5px;margin-bottom:18px}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:12.5px;color:#49586a;font-weight:700;margin-bottom:5px}
+.field .inp{border:1.5px solid #cdd6df;border-radius:7px;padding:9px 12px;font-size:14.5px;color:#24323f;background:#fff;width:290px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.field .inp.hi{border-color:#c6952a;background:#fdf6e6;box-shadow:0 0 0 3px rgba(198,149,42,.18)}
+.row2{display:flex;gap:26px}
+.toggle{display:inline-flex;align-items:center;gap:9px;font-size:14px;color:#1b7a46;font-weight:700}
+.toggle .sw{width:40px;height:22px;background:#27c93f;border-radius:12px;position:relative}
+.toggle .sw::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;background:#fff;border-radius:50%}
+.tag{display:inline-block;background:#c6952a;color:#fff;font-size:10.5px;font-weight:800;border-radius:4px;padding:2px 7px;margin-left:8px;vertical-align:2px;letter-spacing:.03em}
+.save{margin-top:8px;background:#2b6fe0;color:#fff;border:0;border-radius:7px;padding:10px 26px;font-size:14px;font-weight:800}
+.hint{font-size:12px;color:#8595a4;margin-top:7px}
+.illus{background:#fdf8ee;border:1px solid #ecdcb4;border-left:4px solid #c6952a;border-radius:0 7px 7px 0;
+ padding:10px 14px;margin:14px 0 0;font-size:12.5px;color:#6a5a33}
+.illus b{color:#8a6d1f}
+</style></head><body>
+<div id="card">
+  <div class="chrome">
+    <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+    <span class="addr">🔒 http://<b>192.168.8.1</b> &nbsp;·&nbsp; your router's admin page</span>
+  </div>
+  <div class="app">
+    <div class="nav">
+      <div class="brandrow"><span class="logo">▦</span><span class="bt">ROUTER ADMIN</span></div>
+      <a>Internet / WAN</a>
+      <a>Wireless</a>
+      <a class="on">Network &middot; LAN IP</a>
+      <a>Firewall</a>
+      <a>System</a>
+    </div>
+    <div class="main">
+      <h2>LAN IP Settings</h2>
+      <div class="subt">The router's own address on your little network, and the addresses it hands out.</div>
+
+      <div class="field">
+        <label>Router IP Address <span class="tag">SET THIS</span></label>
+        <div class="inp hi">192.168.137.2</div>
+      </div>
+      <div class="field">
+        <label>Subnet Mask</label>
+        <div class="inp">255.255.255.0</div>
+      </div>
+
+      <div class="field"><label>DHCP Server</label><span class="toggle"><span class="sw"></span>On</span></div>
+
+      <div class="row2">
+        <div class="field">
+          <label>DHCP Start IP <span class="tag">SET THIS</span></label>
+          <div class="inp hi">192.168.137.3</div>
+        </div>
+        <div class="field">
+          <label>Addresses to hand out</label>
+          <div class="inp" style="width:120px">5</div>
+          <div class="hint">gives out .3 through .7</div>
+        </div>
+      </div>
+
+      <button class="save">Apply</button>
+
+      <div class="illus"><b>Illustration only.</b> Every router's admin page looks different and sits
+        under a different menu (Network, LAN, or More Settings). It's the <b>labels and the numbers</b>
+        that matter — not the layout, the colors, or the brand.</div>
+    </div>
+  </div>
+</div>
+</body></html>
