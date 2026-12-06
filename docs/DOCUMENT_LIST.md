@@ -218,7 +218,17 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
     Ver  : v4.0 (2026-12-06)  .  Source: [committed] docs_src/install_guide.html
            (render: docs_src/render_str.py with abs paths -> Playwright page.pdf;
             images in docs_src/install_img/: ip_before/ip_after/autostart_result.png)
-    Last : 2026-12-06 (draft Parts 1-4 + BLIND-AUDIT PASS 1 applied: SmartScreen
+    Last : 2026-12-06 (draft Parts 1-4 + TWO blind-audit passes + the critical
+           Build-Routing-Tiles step. Part 3 now builds the directions tiles to
+           C:\valhalla_data (per-state, online-once) -- an INSTALL step, not a use-
+           feature; without it route_engine draws no route. Fill-ins FILLED (Drive
+           1aKmmkvgdi39wM4HU4iPOOrBPWfAig0Gu, Garmin agree.jsp?id=4071, 50 GB).
+           Verified against the real Drive download: zip wraps one
+           "Claude McNally P25 Receiver v4.0/" folder (extract-to-C:\ correct); the
+           .zip file name is underscored+timestamped. STILL thin (both readers):
+           Part 4A router has no screenshots (firmware-dependent) -- Jim's GL
+           screenshots would help; WebView2 page still a judgment call. Earlier
+           pass-1 detail: SmartScreen
            "More info -> Run anyway" at the .bat steps; real airgap (Part 4B now
            turns the box Wi-Fi OFF, not just a dead-end Ethernet gateway); Part 4
            reordered router-first so the Ethernet adapter is live when its static
