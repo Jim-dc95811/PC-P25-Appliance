@@ -99,7 +99,9 @@ pre.tiny{font-size:7.5px;line-height:1.25}
     the idea, a radio, a PC, and no internet — and you must reproduce the system from scratch. So
     nothing here is hand‑waved. The signal‑processing chain that turns radio hiss into GPS
     coordinates is given as real algorithms with real constants, not described and cited. The voice
-    path is given deeply enough to rebuild without the third‑party decoder. Every magic number has
+    path is given deeply enough to rebuild the framing and the speaker ID without the third‑party
+    decoder (the IMBE vocoder itself is the open <code>mbelib</code> library, carried in the package).
+    Every magic number has
     a home. If a detail cost a debugging cycle once, it is written down so it costs you nothing.
   </div>
 
@@ -109,7 +111,8 @@ pre.tiny{font-size:7.5px;line-height:1.25}
     the map server, voice, dispatch &amp; offline directions, the appliance OS layer, and the laws that
     keep it reproducible.<br>
     <b>Discipline:</b> receive‑only · fully offline · the only thing that ever enters is a QR, as light.<br>
-    <b>An original, built by Claude McNally.</b>
+    <b>An original, built by Claude McNally.</b><br>
+    <span style="opacity:.7;font-style:italic">Claude McNally is a fictional character of an AI who likes to make maps.</span>
   </div>
 </section>
 
@@ -722,8 +725,10 @@ for each input sample x:
     if symbol_clock &gt; 1.0:
         symbol_clock -= 1.0
         imu = round( 128 * (symbol_clock / (symbol_rate/sample_rate)) )   <span class="cm"># which of 128 phases</span>
-        interp    = Σ TAPS[imu  ][i] * history[i]      <span class="cm"># fractional-delay interpolation</span>
-        interp_p1 = Σ TAPS[imu+1][i] * history[i]       <span class="cm"># the next phase, for timing error</span>
+        imu_p1 = imu + 1
+        if imu &gt;= 128:  imu = 127 ; imu_p1 = 128      <span class="cm"># clamp: TAPS has 129 rows 0..128 (row 128 = guard); never index 129</span>
+        interp    = Σ TAPS[imu   ][i] * history[i]     <span class="cm"># interpolate; history[i]: i=0 is OLDEST sample … i=7 newest</span>
+        interp_p1 = Σ TAPS[imu_p1][i] * history[i]     <span class="cm"># the next phase, for timing error</span>
         interp -= fine ; interp_p1 -= fine              <span class="cm"># remove the tracked DC/carrier offset</span>
         output  = 2.0 * interp / spread                 <span class="cm"># the soft 4-level symbol (≈ ±1,±3)</span>
 
@@ -736,13 +741,15 @@ for each input sample x:
         <span class="cm"># --- timing: nudge the clock toward the symbol center (Gardner-style) ---</span>
         symbol_clock += (err*K_SYMBOL_TIMING) if interp_p1 &lt; interp else -(err*K_SYMBOL_TIMING)
         clamp spread to [1.6, 2.4]
-        coarse += (fine - coarse) * K_COARSE_FREQUENCY  <span class="cm"># slow carrier tracking</span>
+        coarse += (fine - coarse) * K_COARSE_FREQUENCY  <span class="cm"># carried from OP25 but NOT applied here (only 'fine' is subtracted, above)</span>
         fine   += err * K_FINE_FREQUENCY                <span class="cm"># fast DC/offset tracking</span>
 </pre>
 <p>The output is the stream of soft symbols — real numbers clustered around −3, −1, +1, +3. On a
 clean burst the loop produces a symmetric four‑level eye, and the recovered NID (D6) error‑corrects
 to the fleet's true NAC. The fine‑frequency integrator nulls residual DC and carrier offset on its
-own once decisions lock, which is why no separate carrier recovery is needed.</p>
+own once decisions lock, which is why no separate carrier recovery is needed. (The <code>coarse</code>
+integrator is carried over from the OP25 port but is not applied in this implementation — only
+<code>fine</code> is subtracted; it is left in to keep the port line‑for‑line faithful.)</p>
 
 <div class="warn"><b>Landmine — don't use the MMSE loop for the NID/voice region.</b> The MMSE timing
 loop wobbles for ~30 symbols after each strong sync when the sample rate is an exact integer
@@ -822,11 +829,14 @@ but that is in the <em>status‑stripped</em> vector <code>bv</code>. After the 
 the contiguous <code>bv[48:112]</code> (sync 48 + NID 64 = 112) and block 0 begins at <code>bv[112]</code> —
 so the two numbers never actually overlap; they are measured in different frames.</p>
 <p>The BCH decoder (<code>bch_nid.py</code>) is a textbook GF(2⁶) implementation ported verbatim
-from OP25: syndrome computation over the 63 code positions, the Berlekamp–Massey error‑locator
-polynomial, and a Chien search to find and flip the error bits. The field GF(2⁶) is built on the
-primitive polynomial <b>x⁶ + x + 1</b> (so α⁶ = α + 1); its power/log tables <code>GFexp</code>/<code>GFlog</code>
-(64 entries each) are reproduced in full in Appendix&nbsp;B. It corrects up to the code's limit
-and returns the error count, which doubles as a confidence signal. DUID <code>0xC</code> marks a
+from OP25: build the 63‑bit codeword from the 64‑bit NID (the low bit is parity; the 63 code bits
+feed positions 0…62), compute 22 syndromes over the 63 code positions, run the Berlekamp–Massey
+error‑locator polynomial, and a Chien search to find and flip the error bits (the code corrects up to
+11). The field GF(2⁶) is built on the primitive polynomial <b>x⁶ + x + 1</b> (so α⁶ = α + 1); its
+power/log tables <code>GFexp</code>/<code>GFlog</code> (64 entries each) <b>and the complete decoder
+itself</b> — <code>bchDec</code> + <code>nid_codeword</code>, including the exact bit‑ordering and the
+NAC(12)/DUID(4) split — are reproduced in full in Appendix&nbsp;B, so this stage is specified to the
+bit, not cited. The error count doubles as a confidence signal. DUID <code>0xC</code> marks a
 <b>data PDU</b> — the frame type that carries the GPS NMEA.</p>
 
 <h4>The force‑lock fallback</h4>
@@ -851,16 +861,22 @@ twelve_bytes = viterbi_deinterleave_12(block_bits)   <span class="cm"># optimal 
 <p>The rate‑½ code is a 4‑state trellis. The project uses a proper <b>Viterbi</b> decode (not OP25's
 greedy per‑symbol decoder, which hard‑fails on residual errors): 49 trellis steps, 4 states, the
 state‑transition table <code>_NEXT[state][input]→codeword</code>, and the fixed 196‑bit deinterleave
-map <code>_DEINT</code> (given in full in Appendix&nbsp;B). The branch metric is the Hamming distance between the observed 4‑bit
-codeword and each expected codeword; the survivor path is traced back to recover 48 dibits →
-12 bytes. This single change — greedy → Viterbi — is what let the full NMEA sentence survive bursts
-that otherwise lost 4 of 12 blocks.</p>
+map <code>_DEINT</code> (given in full in Appendix&nbsp;B). Exact conventions, so it reproduces
+bit‑for‑bit: for step <code>t</code> the observed 4‑bit codeword is
+<code>obs = (bv[start+_DEINT[4t]]&lt;&lt;3)|…|bv[start+_DEINT[4t+3]]</code>; the trellis starts in
+<b>state 0</b> (cost 0); the branch metric is the Hamming distance between <code>obs</code> and each
+expected <code>_NEXT[state][input]</code>; after 49 steps the survivor path is traced back from the
+minimum‑cost end state, and the <b>first 48</b> of the 49 recovered input dibits pack MSB‑first into the
+<b>12</b> output bytes (the 49th dibit is the trellis tail). How many blocks: decode every block that
+fits — <code>k = 0 … (len(bv)−112)//196</code> — then concatenate the bytes and scan for NMEA (D8).
+This single change — greedy → Viterbi — is what let the full NMEA sentence survive bursts that
+otherwise lost 4 of 12 blocks.</p>
 <pre><b>_NEXT</b> = [[0x2,0xC,0x1,0xF],[0xE,0x0,0xD,0x3],[0x9,0x7,0xA,0x4],[0x5,0xB,0x6,0x8]]
 <span class="cm"># Viterbi: cost[t+1][d] = min over prev-state ps of cost[t][ps] + popcount(obs ^ _NEXT[ps][d])</span>
 </pre>
 <p>Confirmed data blocks use a rate‑¾ variant (<code>block_deinterleave_34</code>, an 8‑state
 trellis with tables <code>_STMAP</code>/<code>_PAIRS</code> → 18 bytes); block integrity is checked
-with <code>crc16</code> (polynomial x¹²+x⁵+1) and the packet with <code>crc32</code>
+with <code>crc16</code> (OP25's function name; it is actually the P25 CRC‑<b>12</b>, polynomial x¹²+x⁵+1) and the packet with <code>crc32</code>
 (0x04C11DB7). For Tier‑1 GPS the rate‑½ path carries the payload.</p>
 
 <h2><span class="n">D8</span>Payload → NMEA</h2>
@@ -978,7 +994,7 @@ its red alarm bars (Part F4). Each arms only after its first UP, so a box with n
 false‑alarms:</p>
 <table>
 <tr><th>Sentence</th><th>Meaning</th></tr>
-<tr><td class="k">$PLKT,LINK,UP/DOWN</td><td>the position feed itself is alive (always UP here; a legacy bridge field)</td></tr>
+<tr><td class="k">$PLKT,LINK,UP/DOWN</td><td>legacy bridge field; held <b>UP</b> in this appliance (radio‑audio health is reported by AUDIO, below), so its F4 alarm is vestigial here</td></tr>
 <tr><td class="k">$PLKT,AUDIO,UP/DOWN</td><td>the splitter's audio feed is flowing / lost → "SOUND CARD LOST"</td></tr>
 <tr><td class="k">$PLKT,GPS,UP/DOWN</td><td>self‑GPS fixes are flowing / stale (&gt;15&nbsp;s) → "GPS LOST"</td></tr>
 </table>
@@ -1017,6 +1033,10 @@ default and nothing from its own flash: it scans whatever removable drive is mou
 chosen in‑app, else <code>LOOKOUT_MAP_ROOTS</code>, else <code>/tmp/mountd</code>), re‑scans every
 ~10&nbsp;s, and serves every map it finds as an equal at <code>/m/&lt;slug&gt;/</code>. Crews order
 them by file name.</p>
+<p><b>Prerequisite — you supply the maps.</b> The box ships with <em>no</em> imagery; it serves only what
+it finds on the drive. You make at least one <code>.tpkx</code> (or <code>.mbtiles</code>) of your area
+yourself — the <code>mb2tpkx</code> converter and the free ArcGIS&nbsp;Earth&nbsp;Unlocked map tools do
+this (out of scope here) — and drop it on the drive, or the map comes up empty.</p>
 <p>A <code>.tpkx</code> is a ZIP whose tile data lives in <code>.bundle</code> files, each holding a
 <b>128×128 grid</b> of tiles. The reader seeks straight to a tile by byte offset — no decompression,
 thread‑safe, re‑openable if the drive vanishes mid‑read:</p>
@@ -1096,7 +1116,7 @@ the only thing that can tell "the radio is unplugged" apart from "nobody is tran
 why a quiet channel is not an alarm:</p>
 <table>
 <tr><th>Reason</th><th>Condition</th><th>Shown</th></tr>
-<tr><td class="k">radio link down</td><td><code>$PLKT,LINK,DOWN</code>, or no LINK status for &gt;15&nbsp;s while connected</td><td>"radio link down"</td></tr>
+<tr><td class="k">radio link down <em>(vestigial)</em></td><td><code>$PLKT,LINK,DOWN</code> — but LINK is held UP in this appliance (see E3), so this never fires here; the live radio‑audio alarm is <b>SOUND CARD LOST</b></td><td>"radio link down"</td></tr>
 <tr><td class="k">feed lost</td><td>ever connected to the feed, now unreachable</td><td>"feed lost (bridge unreachable)"</td></tr>
 <tr><td class="k">sound card lost</td><td><code>$PLKT,AUDIO,DOWN</code> after a first AUDIO,UP</td><td><b>SOUND CARD LOST</b></td></tr>
 <tr><td class="k">GPS lost</td><td><code>$PLKT,GPS,DOWN</code> after a first GPS,UP</td><td><b>GPS LOST</b></td></tr>
@@ -1501,7 +1521,6 @@ updates. Offline is a feature, not a limitation.</div>
 into the box is a dispatched QR, read by the camera as light — never a network connection. Keep that
 the only inbound path and the box stays safe to freeze and firewall off the internet entirely.</div>
 
-<!-- ===================== APPENDICES ===================== -->
 <section class="part">
   <div class="pk">Part K</div>
   <h1>The code, coder to coder</h1>
@@ -1543,7 +1562,7 @@ its generator are in Appendix&nbsp;B, for an island rebuild). Every gain in
     re‑derive," and it's right.</li>
   <li><b><code>bch_nid.py</code></b> — the BCH(63,16) decoder for the Network ID. Pure integer math
     over GF(2⁶) with two lookup tables (<code>GFexp</code>/<code>GFlog</code>), Berlekamp–Massey, and
-    a Chien search. It's dense and unlovely and completely correct; port it as a black box.</li>
+    a Chien search. It's dense and unlovely and completely correct; the full decoder is reproduced in Appendix&nbsp;B, so you can port it verbatim or re‑implement it from the page.</li>
   <li><b><code>pdu_blocks.py</code></b> — the FEC primitives. The money function is
     <code>viterbi_deinterleave_12</code> (replacing OP25's greedy decoder, which hard‑failed on
     residual errors). The <code>_DEINT</code>, <code>_NEXT</code>, <code>_STMAP</code>,
@@ -1963,6 +1982,77 @@ iY = [1,3,5,0,2,4, 1,3,6,0,2,4, 1,3,6,0,2,4, 1,3,6,0,2,4,
 iZ = [21,19,1,21,19,9, 19,17,14,19,17,7, 17,15,12,17,15,5, 15,13,10,15,13,3,
  13,11,8,13,11,1, 11,9,6,11,9,14, 9,7,4,9,7,12, 7,5,2,7,5,10,
  5,3,0,5,3,8, 3,1,5,3,1,6, 1,14,3,1,22,4, 22,12,1,22,20,2]</pre>
+
+<h4>BCH(63,16) NID decoder — the full algorithm (<code>bchDec</code> + <code>nid_codeword</code>)</h4>
+<p>The exact decoder (D6), ported verbatim from OP25. It uses the <code>GFexp</code>/<code>GFlog</code>
+tables above. <code>nid_codeword(acc)</code> takes the 64‑bit NID (MSB‑first), splits off the low
+parity bit, decodes the 63 code bits in place, reassembles, and returns
+<code>(nac, duid, ec)</code> — ec = errors corrected, or &lt;0 = fail. This is the stage the audit
+flagged as "named not given"; it is now given to the bit.</p>
+<pre class="tiny">def bchDec(cw):   # cw: list&gt;=63 bits; corrects in place; returns #errs or &lt;0
+    S=[0]*23; SynError=0
+    for i in range(1,23):
+        s=0
+        for j in range(63):
+            if cw[j]: s^=GFexp[(i*j)%63]
+        if s: SynError=1
+        S[i]=GFlog[s]
+    if not SynError: return 0
+    elp=[[0]*22 for _ in range(24)]; D=[0]*23; L=[0]*24; uLu=[0]*24
+    L[0]=0;uLu[0]=-1;D[0]=0;elp[0][0]=0
+    L[1]=0;uLu[1]=0;D[1]=S[1];elp[1][0]=1
+    for i in range(1,22): elp[0][i]=-1; elp[1][i]=0
+    U=0
+    while True:
+        U+=1
+        if D[U]==-1:
+            L[U+1]=L[U]
+            for i in range(L[U]+1): elp[U+1][i]=elp[U][i]; elp[U][i]=GFlog[elp[U][i]]
+        else:
+            q=U-1
+            while D[q]==-1 and q&gt;0: q-=1
+            if q&gt;0:
+                j=q
+                while True:
+                    j-=1
+                    if D[j]!=-1 and uLu[q]&lt;uLu[j]: q=j
+                    if j&lt;=0: break
+            L[U+1]=L[U] if L[U]&gt;L[q]+U-q else L[q]+U-q
+            for i in range(22): elp[U+1][i]=0
+            for i in range(L[q]+1):
+                if elp[q][i]!=-1: elp[U+1][i+U-q]=GFexp[(D[U]+63-D[q]+elp[q][i])%63]
+            for i in range(L[U]+1): elp[U+1][i]^=elp[U][i]; elp[U][i]=GFlog[elp[U][i]]
+        uLu[U+1]=U-L[U+1]
+        if U&lt;22:
+            D[U+1]=GFexp[S[U+1]] if S[U+1]!=-1 else 0
+            for i in range(1,L[U+1]+1):
+                if S[U+1-i]!=-1 and elp[U+1][i]!=0: D[U+1]^=GFexp[(S[U+1-i]+GFlog[elp[U+1][i]])%63]
+            D[U+1]=GFlog[D[U+1]]
+        if not (U&lt;22 and L[U+1]&lt;=11): break
+    U+=1
+    if L[U]&lt;=11:
+        for i in range(L[U]+1): elp[U][i]=GFlog[elp[U][i]]
+        reg=[0]*12
+        for i in range(1,L[U]+1): reg[i]=elp[U][i]
+        count=0; locn=[0]*11
+        for i in range(1,64):
+            q=1
+            for j in range(1,L[U]+1):
+                if reg[j]!=-1: reg[j]=(reg[j]+j)%63; q^=GFexp[reg[j]]
+            if q==0: locn[count]=63-i; count+=1
+        if count==L[U]:
+            for i in range(L[U]): cw[locn[i]]^=1
+            return count
+        return -1
+    return -2
+def nid_codeword(acc):  # acc=64-bit int MSB-first; returns (nac,duid,ec)
+    acc_parity=acc&amp;1; a=acc; cw=[0]*64
+    for i in range(64): a&gt;&gt;=1; cw[i]=a&amp;1
+    ec=bchDec(cw)
+    acc2=0
+    for i in range(63,-1,-1): acc2|=cw[i]; acc2&lt;&lt;=1
+    acc2|=acc_parity
+    return (acc2&gt;&gt;52)&amp;0xfff,(acc2&gt;&gt;48)&amp;0xf,ec</pre>
 
 <h2><span class="n">C</span>NMEA / $PLKT wire protocol</h2>
 <p>Everything on the <code>:10110</code> feed is standard NMEA‑0183 framing: <code>$</code>, a body,
