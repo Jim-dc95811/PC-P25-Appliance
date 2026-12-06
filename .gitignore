@@ -10,3 +10,4 @@ receiver/System Files/imbe_ota.exe
 # User-supplied maps (never in the repo)
 *.tpkx
 *.mbtiles
+_review/
