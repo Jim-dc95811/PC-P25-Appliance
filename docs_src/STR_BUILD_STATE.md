@@ -18,8 +18,8 @@ break-inside:avoid; h2/h3 break-after:avoid; NEVER section{break-inside:avoid} �
 - [x] Part B — Physics & radio front end (C4FM, Tier-1, detector tap, UFO202, hardware BOM)
 - [x] Part C — Audio capture & fan-out (splitter: WASAPI excl, :7355, self-heal)
 - [x] Part D — The decode engine (FULL derivation: frontend/fsk4_demod/framer/bch_nid/pdu_blocks + gate) [D1-D8]
-- [ ] Part E — Your own position (Garmin D800, serial NMEA, self-fold, :10110, PLKT)
-- [ ] Part F — The map server (units_kml: StreamParser, .tpkx bundle format, tiles, alarms, endpoints)
+- [x] Part E — Your own position (Garmin D800, serial NMEA, self-fold, :10110, PLKT)
+- [x] Part F — The map server (units_kml: StreamParser, .tpkx bundle format, tiles, alarms, endpoints)
 - [ ] Part G — Voice (dsd-fme integration + REBUILD APPENDIX: LDU/Annex-H/LC-source-ID/mbelib)
 - [ ] Part H — Dispatch & offline directions (QR air-gap, OpenCV reader, Valhalla route_engine, qr_svg)
 - [ ] Part I — The appliance (boot orchestrator, P25Display/WebView2, install/autostart, OS harden, Win10 deploy, network)
@@ -105,6 +105,15 @@ break-inside:avoid; h2/h3 break-after:avoid; NEVER section{break-inside:avoid} �
   opencv-python pillow pyvalhalla==3.9.3), WebView2 Runtime, Garmin USBDrivers_2312.exe (needs .NET 3.5, Windows fetches);
   Install autostart → reboot → prove → auto-login + router .2 reservation → freeze (disable WU) + router LAN-only rule.
   Reset-fails ladder: reagentc/DISM RestoreHealth/sfc → USB clean install (Rufus, match msinfo32 BIOS mode → GPT/UEFI).
+- DISPATCH QR Broadcaster v5 (Jim attached the HTML 2026-12-06; dispatch side, Part H1): a single
+  OFFLINE HTML page on the dispatcher's PC. Dispatcher pastes a Google-Maps coordinate (Ctrl+V anywhere,
+  or the Paste button via navigator.clipboard) + optional 30-char address/name; a QR renders LIVE (flash
+  animation on change); the tab is screen-shared into a Teams meeting the crew is in. Coordinate parse =
+  3 regex: labeled lat/lon; decimal pair (≥3 decimals, sep ,;|/); space-separated (≥4 decimals); validated
+  -90..90 / -180..180. PAYLOAD (the QR content): if a name is given → JSON {"name":name,"message":"lat, lon"}
+  (name trimmed so total ≤78 bytes); else the BARE coordinate string "lat(.6f), lon(.6f)". ASCII only, MAX_BYTES 78.
+  QR encoder = the SAME qr_svg.py byte-mode v1-4 EC M→L single-block, ported to JS verbatim. The box GMDS QR
+  reader accepts the same coordinate forms + the JSON {name,message}. Nothing here touches the box (optical air gap).
 - Deps: Python 3; pip numpy scipy sounddevice pyserial opencv-python pillow pyvalhalla(3.9.3); WebView2 Runtime;
   dsd-fme-portable (bundled); Garmin USB driver; Valhalla tiles (C:\valhalla_data, built by Routing Tiles Builder).
 </content>

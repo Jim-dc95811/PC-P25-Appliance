@@ -274,7 +274,8 @@ touches the internet.</p>
   <rect class="bx" x="860" y="394" width="120" height="40"/><text class="bt" x="872" y="419">Phone · Tablet</text>
   <rect class="bx" x="860" y="446" width="120" height="40"/><text class="bt" x="872" y="471">Laptop</text>
   <line class="e" x1="919" y1="354" x2="919" y2="392" style="stroke:#2f6fb0"/><line class="e" x1="919" y1="354" x2="919" y2="444" style="stroke:#2f6fb0"/>
-  <text class="el" x="690" y="470" style="fill:#2f6fb0">each device: live map + pin, over Wi‑Fi</text>
+  <text class="el" x="846" y="384" style="fill:#2f6fb0">over Wi‑Fi</text>
+  <text class="el" x="690" y="508" style="fill:#2f6fb0">each device: live map + pin</text>
 </svg>
 <figcaption>The signal path. Gold = the destination‑by‑QR and voice flows; grey = audio, GPS and
 positions; blue = the served map. The only thing that ever crosses from the online world into the
@@ -815,6 +816,227 @@ dibits (try both polarities) → find the <code>0x5575F5FF77FF</code> sync → B
 DUID) → strip every 36th status symbol → Viterbi‑decode the rate‑½ blocks → the bytes are
 <code>$GNGGA,…</code> + <code>$PP25,907…</code>. That is a unit on the map, decoded from radio hiss
 with no SDR and no base station.</div>
+
+<section class="part">
+  <div class="pk">Part E</div>
+  <h1>Your own position</h1>
+  <p class="intro">The fleet is decoded off the air; your own dot comes from a GPS on the box. The
+  receiver reads two kinds automatically and folds whichever answers into the <em>same</em> position
+  feed as the fleet, so the map draws it as one more unit — the one named <code>LOOKOUT</code>.</p>
+</section>
+
+<h2><span class="n">E1</span>Garmin USB binary — the D800 protocol</h2>
+<p>A Garmin USB puck (GPS 18 USB and kin, USB id <code>091E:0003</code>) does <em>not</em> expose a
+COM port and does <em>not</em> speak NMEA. It speaks Garmin's own binary protocol through Garmin's
+own kernel driver. You talk to it with raw Win32 I/O — pure <code>ctypes</code>, nothing installed,
+no driver change, read‑only. The full protocol (<code>garmin_usb.py</code>):</p>
+
+<p><b>Find and open.</b> Enumerate by Garmin's USB <em>interface GUID</em>
+<code>{2C9C45C2‑8E7D‑4C08‑A12D‑816BBAE722C0}</code> via SetupAPI
+(<code>SetupDiGetClassDevsW</code> → <code>SetupDiEnumDeviceInterfaces</code> →
+<code>SetupDiGetDeviceInterfaceDetailW</code>; the detail struct's <code>cbSize</code> must be
+<code>8</code> on 64‑bit), then <code>CreateFileW</code> the device path for read/write. A
+presence check that enumerates but does <em>not</em> open is the idle "GPS connected" probe (it never
+clashes with an open tracking session).</p>
+
+<p><b>The IOCTLs</b> are built with <code>CTL_CODE(FILE_DEVICE_UNKNOWN=0x22, func, METHOD_BUFFERED=0,
+FILE_ANY_ACCESS=0)</code>:</p>
+<table>
+<tr><th>IOCTL</th><th>func</th><th>value</th><th>use</th></tr>
+<tr><td class="k">INTERRUPT_IN</td><td>0x850</td><td><code>0x222140</code></td><td>read one interrupt packet</td></tr>
+<tr><td class="k">BULK_OUT_PACKET_SIZE</td><td>0x851</td><td><code>0x222144</code></td><td>(documented; not needed for PVT)</td></tr>
+</table>
+
+<p><b>Packet framing</b> is a 12‑byte header + data, struct <code>&lt;B3xH2xI&gt;</code> =
+packet_type@0 (1 byte), packet_id@4 (uint16 LE), data_size@8 (uint32 LE), then the data. Writes go
+out with plain <code>WriteFile</code>.</p>
+<pre>LAYER_TRANSPORT = 0   LAYER_APPL = 20
+<span class="cm"># handshake:</span>
+write (type=0, id=5  Start_Session)      → read (type=0, id=6  Session_Started) + 4-byte unit id
+<span class="cm"># start the position stream:</span>
+write (type=20, id=10 Command_Data, data=&lt;H&gt; 49 Start_Pvt)  → unit streams (type=20, id=51 Pvt) ~1/s
+</pre>
+
+<div class="warn"><b>Landmine — reassemble the interrupt reads.</b> A PVT record arrives on the
+<em>interrupt</em> pipe as a 64‑byte chunk followed by a short (&lt;64) chunk (USB max‑packet
+framing). You must loop <code>DeviceIoControl(INTERRUPT_IN)</code> reading 64‑byte chunks and
+concatenate until one comes back <em>under</em> 64 bytes. A single 64‑byte read truncates the record
+and silently loses longitude. Also: set <code>restype</code>/<code>argtypes</code> on every ctypes
+function, or 64‑bit handles get truncated to 32‑bit and calls corrupt.</div>
+
+<p><b>Decode the D800 PVT record</b> (64 bytes, struct <code>&lt;ffffhdddffffhi&gt;</code>):</p>
+<pre>alt, epe, eph, epv (float) ; fix (int16) ; tow (double) ;
+<b>lat, lon (double, in RADIANS → ×180/π for degrees)</b> ;
+east, north, up (float, m/s) ; msl_hght (float) ; leap (int16) ; wn (int32)
+
+fix:  0/1 = no fix,  2 = 2D,  3 = 3D,  4/5 = differential
+MSL altitude = alt − msl_hght        <span class="cm"># msl_hght is the geoid separation (≈ −31 m in NE Florida), NOT the altitude</span>
+speed_mph    = hypot(east, north) × 2.236936
+</pre>
+<p>Reference: gpsbabel's <code>gpsusbwin.c</code> for the Windows IOCTLs and the interrupt
+reassembly rule, and the Garmin <em>Device Interface Specification</em> (A010 link, A800 PVT,
+D800 PVT data type). Nothing is decrypted; the device is only ever read.</p>
+
+<h2><span class="n">E2</span>Serial NMEA pucks &amp; the auto‑probe</h2>
+<p>The other kind is a plain GPS that streams standard NMEA over a USB serial COM port — a Garmin
+GPS 18x PC/LVC, or a ~$15 u‑blox puck. <code>nmea_gps.py</code> parses <code>$xxGGA</code> (and
+<code>$xxRMC</code> as a fallback) and auto‑detects the port by probing each COM port at a list of
+baud rates (9600 first) and keeping the first that streams <code>GGA,</code> or <code>RMC,</code>
+within a couple of seconds. Read‑only: it opens the port and listens, never writes to the GPS. A
+Garmin 18x PC/LVC is configured once with Garmin's SNSRXCFG tool — Binary Output <em>off</em>, GPGGA
+<em>on</em>.</p>
+
+<div class="warn"><b>Landmine — a second GPS hijacks the auto‑probe.</b> The probe locks onto the
+first port streaming NMEA. A tablet's own built‑in GPS sensor (e.g. a u‑blox on its own virtual COM
+port) can win that race, so the real puck never gets read and MY&nbsp;POSITION goes blank — looking
+exactly like a hardware fault. Disable the built‑in GPS sensor in Device Manager, or pass an explicit
+<code>--gps-serial COMx</code> hint. Also: a COM port opens for one program at a time — close any
+terminal or the Garmin config tool first.</div>
+
+<h2><span class="n">E3</span>Folding SELF into the feed (:10110)</h2>
+<p>The decoder's shell (<code>traveler_pc.py</code>) runs a self‑GPS thread that tries the binary
+Garmin first, then the serial puck, and broadcasts each good fix into the <em>same</em>
+<code>:10110</code> NMEA feed as the decoded fleet — as a synthetic <code>$GPGGA</code> plus a
+<code>$PP25,LOOKOUT</code> pair. The map centers and colors the unit with id <code>LOOKOUT</code>
+(<code>SELF_ID</code>) as the teal MY&nbsp;POSITION dot, kept distinct from the green decoded fleet.</p>
+<div class="callout"><b>Trust a degraded fix.</b> A fix of <b>1 or better is accepted</b> (only
+<code>fix==0</code>, failed‑integrity, is rejected) and the coordinates are sanity‑checked (reject
+NaN, (0,0), out‑of‑range). A degraded indoor or under‑canopy fix is exactly what a firefighter
+actually gets — throwing it away to wait for a perfect one is the wrong call. "Roughly where you are"
+beats a blank dot.</div>
+
+<h4>The health heartbeats</h4>
+<p>The feed server also emits three status heartbeats every 5&nbsp;s, which the map server turns into
+its red alarm bars (Part F4). Each arms only after its first UP, so a box with no GPS puck never
+false‑alarms:</p>
+<table>
+<tr><th>Sentence</th><th>Meaning</th></tr>
+<tr><td class="k">$PLKT,LINK,UP/DOWN</td><td>the position feed itself is alive (always UP here; a legacy bridge field)</td></tr>
+<tr><td class="k">$PLKT,AUDIO,UP/DOWN</td><td>the splitter's audio feed is flowing / lost → "SOUND CARD LOST"</td></tr>
+<tr><td class="k">$PLKT,GPS,UP/DOWN</td><td>self‑GPS fixes are flowing / stale (&gt;15&nbsp;s) → "GPS LOST"</td></tr>
+</table>
+
+<section class="part">
+  <div class="pk">Part F</div>
+  <h1>The map server</h1>
+  <p class="intro">Everything the decode engine, your GPS, and the dispatch QR produce converges
+  here: one program (<code>units_kml.py</code>) that pairs positions, serves the imagery, draws the
+  route, raises the alarms, and hands the live map to every screen. It carries no map of its own and
+  reaches no network — it serves what it is given, offline.</p>
+</section>
+
+<h2><span class="n">F1</span>The feed reader &amp; the stream parser</h2>
+<p>The map server connects to the decoder's <code>:10110</code> NMEA feed and parses it with a
+stream parser lifted from the original GPS tracker. Every sentence is validated by its
+XOR checksum; a <code>$..GGA</code> position is held pending and emitted as a unit only when the
+<em>next</em> <code>$PP25,&lt;id&gt;</code> names the transmitting radio — that pairing is how a bare
+position acquires an identity:</p>
+<pre>for each sentence matching  <b>\$[^*$\r\n]{2,88}\*[0-9A-Fa-f]{2}</b> :
+    verify XOR checksum (reject if bad)
+    if tag endswith "GGA":  parse lat/lon (reject fix "" / "0" or invalid coord); hold as pending
+    if tag == "PP25" and pending:  emit Report(unit=field[1], pending.lat, pending.lon, …); clear pending
+    if tag endswith "RMC":  keep the date (DDMMYY) for offline-accurate track-log timestamps
+    if tag == "PLKT": update LINK / AUDIO / GPS / SPEAKER / NAC state
+</pre>
+<p>Each report is stored as <code>_units[id] = {lat, lon, alt, sats, utc, seen}</code> with a
+monotonic timestamp, and appended to a daily CSV track log (<code>logs/track_YYYY-MM-DD.csv</code>)
+stamped from the GPS date when present (accurate even if the box clock has drifted offline). A
+<code>--demo</code> mode walks three synthetic units in circles for testing with no radio.</p>
+
+<h2><span class="n">F2</span>Offline tiles: the .tpkx bundle format</h2>
+<p>The map draws your own imagery from <b>.tpkx</b> (Esri Compact Cache V2 — the same package ArcGIS
+Earth and the <code>mb2tpkx</code> converter use) or <b>.mbtiles</b> (SQLite). The server carries no
+default and nothing from its own flash: it scans whatever removable drive is mounted (a maps folder
+chosen in‑app, else <code>LOOKOUT_MAP_ROOTS</code>, else <code>/tmp/mountd</code>), re‑scans every
+~10&nbsp;s, and serves every map it finds as an equal at <code>/m/&lt;slug&gt;/</code>. Crews order
+them by file name.</p>
+<p>A <code>.tpkx</code> is a ZIP whose tile data lives in <code>.bundle</code> files, each holding a
+<b>128×128 grid</b> of tiles. The reader seeks straight to a tile by byte offset — no decompression,
+thread‑safe, re‑openable if the drive vanishes mid‑read:</p>
+
+<figure>
+<svg viewBox="0 0 820 220" role="img" aria-label="Esri Compact Cache V2 tile lookup by direct byte seek">
+  <style>
+    .bb{fill:#fff;stroke:#16365c;stroke-width:1.2} .bbt{font:700 10px -apple-system,Segoe UI,Arial;fill:#16365c}
+    .bbm{font:8.3px ui-monospace,Consolas,monospace;fill:#5c6b7a} .far{stroke:#b5862a;stroke-width:1.6;fill:none;marker-end:url(#arg)}
+  </style>
+  <rect class="bb" x="10" y="20" width="250" height="180" rx="6" fill="#f6f8fb"/>
+  <text class="bbt" x="24" y="40">.tpkx  (ZIP)</text>
+  <rect class="bb" x="26" y="54" width="218" height="26"/><text class="bbm" x="34" y="71">root.json · iteminfo.json (extent, LODs)</text>
+  <rect class="bb" x="26" y="88" width="218" height="26"/><text class="bbm" x="34" y="105">tile/L10/R0000C0000.bundle</text>
+  <rect class="bb" x="26" y="120" width="218" height="26"/><text class="bbm" x="34" y="137">tile/L10/R0000C0080.bundle</text>
+  <rect class="bb" x="26" y="152" width="218" height="26" style="stroke-width:2"/><text class="bbm" x="34" y="169">tile/L%02d/R%04xC%04x.bundle</text>
+  <rect class="bb" x="330" y="40" width="470" height="150" rx="6"/>
+  <text class="bbt" x="344" y="60">inside one .bundle — 128×128 tiles</text>
+  <rect class="bb" x="344" y="72" width="442" height="22" fill="#eef4fb"/><text class="bbm" x="352" y="87">base = bundle header_offset + 30 + name_len + extra_len</text>
+  <rect class="bb" x="344" y="100" width="442" height="34" fill="#eef4fb"/>
+  <text class="bbm" x="352" y="114">index[y,x] at  base + 64 + ((y−rb)*128 + (x−cb)) * 8   →  8 bytes LE:</text>
+  <text class="bbm" x="352" y="128">   offset = v &amp; ((1&lt;&lt;40)−1)      size = v &gt;&gt; 40</text>
+  <rect class="bb" x="344" y="140" width="442" height="34" fill="#fff" style="stroke-width:2"/>
+  <text class="bbm" x="352" y="154">tile bytes = read(size) at base + offset   (PNG or JPEG — MIXED)</text>
+  <text class="bbm" x="352" y="168">size == 0  →  no tile here (204 No Content)</text>
+  <line class="far" x1="245" y1="165" x2="328" y2="110"/>
+</svg>
+<figcaption>Reading a <code>.tpkx</code> tile by direct byte‑seek. For a requested z/x/y the bundle is
+<code>tile/L&lt;z&gt;/R&lt;row‑base&gt;C&lt;col‑base&gt;.bundle</code> (row/col‑base = y/x floored to 128);
+the 8‑byte little‑endian index entry packs a 40‑bit offset and a size. <code>.mbtiles</code> instead
+is read‑only SQLite, with the TMS row flipped to XYZ: <code>row = (1&lt;&lt;z)−1−y</code>.</figcaption>
+</figure>
+<p>If a <code>.tpkx</code>'s drive is yanked mid‑serve the read fails; the server drops the stale
+reader, serves a blank tile (<code>204</code>), and rebuilds the reader when the drive remounts — the
+feed and the units never stop.</p>
+
+<h2><span class="n">F3</span>The map face &amp; operator endpoints</h2>
+<p>The browser map (<code>map.html</code>, Leaflet bundled — no CDN) polls <code>/units.json</code>
+every few seconds and plots the units over the offline tiles. Three marker colors carry meaning:
+<b>green</b> <code>#2ecc71</code> = a unit reporting now; <b>amber</b> <code>#f1c40f</code> = a unit
+gone quiet (stale) at its last spot; <b>teal</b> <code>#17c3b2</code> = MY&nbsp;POSITION (the
+<code>LOOKOUT</code> self unit). A gold pin and route line join them when dispatch sends a
+destination. The top bar carries the NAC, the clock, and the buttons; the server also still offers an
+ArcGIS Earth NetworkLink (<code>/open.kml</code>, refresh every 3&nbsp;s) for a viewer that prefers
+Earth, though the product's display is the browser map.</p>
+
+<table>
+<tr><th>Method · path</th><th>Does</th></tr>
+<tr><td class="k">GET /units.json</td><td>the live units + alarm + speaker + NAC + <code>expire_s</code> + <code>camera</code> flag (the browser's feed)</td></tr>
+<tr><td class="k">GET /maps.json · /m/&lt;slug&gt;/{meta.json,tiles/z/x/y}</td><td>the list of maps, each map's bounds/zoom, and its tiles</td></tr>
+<tr><td class="k">GET /destination.json · /route.json</td><td>the active destination pin; the computed route (coords + turns)</td></tr>
+<tr><td class="k">GET /camera.json</td><td>the camera on/off flag the QR reader polls</td></tr>
+<tr><td class="k">GET /qr.svg · /phone</td><td>the "scan to open on your phone" QR and its URL (Part H4)</td></tr>
+<tr><td class="k">POST /destination</td><td>set <code>{lat,lon,label}</code> or <code>{clear:true}</code> (crew‑wide); persisted to <code>destination.json</code></td></tr>
+<tr><td class="k">POST /expire · /drop</td><td>set the stale‑linger time (live, persisted); pull one stale unit off now</td></tr>
+<tr><td class="k">POST /camera</td><td>turn the QR‑reader camera on/off (default OFF; persisted to <code>settings.json</code>)</td></tr>
+<tr><td class="k">GET/POST /admin/aliases</td><td>read/replace the unit‑id → crew‑name table (token‑guarded; names show within one refresh)</td></tr>
+<tr><td class="k">POST /pick-map</td><td>open a native file dialog on the box to load a map — <b>localhost‑only</b> (a LAN viewer cannot trigger it)</td></tr>
+</table>
+<p>Two small files give persistence across a respawn: <code>destination.json</code> (the active route
+survives a map‑server restart; fleet units re‑populate themselves, a destination cannot) and
+<code>settings.json</code> (the stale‑linger time and the camera flag). Key timings:
+<code>STALE_S&nbsp;=&nbsp;90</code> (label a unit "stale"), <code>EXPIRE_S&nbsp;=&nbsp;7200</code> (drop
+it from the map; <code>0</code> = never, set live), <code>SPEAKER_HOLD_S&nbsp;=&nbsp;8</code>.</p>
+
+<div class="warn"><b>Landmine — routing is not thread‑safe.</b> Every device polls
+<code>/route.json</code> every 3&nbsp;s, and while driving toward a destination every GPS fix is a
+cache miss. The Valhalla routing Actor is a single shared object that is <em>not</em> thread‑safe, so
+two concurrent route computations could crash the map server for everyone mid‑dispatch. The compute
+is serialized under a dedicated lock and the result is cached by rounded endpoints (including a
+cached "no route"), so a steady GPS does not re‑route every poll.</div>
+
+<h2><span class="n">F4</span>The alarm state machine</h2>
+<p>The red bar on the map composes every active fault, and each reason arms only after it has first
+seen a healthy state — so a cold box, or one with no GPS puck, never false‑alarms. The bridge/feed is
+the only thing that can tell "the radio is unplugged" apart from "nobody is transmitting," which is
+why a quiet channel is not an alarm:</p>
+<table>
+<tr><th>Reason</th><th>Condition</th><th>Shown</th></tr>
+<tr><td class="k">radio link down</td><td><code>$PLKT,LINK,DOWN</code>, or no LINK status for &gt;15&nbsp;s while connected</td><td>"radio link down"</td></tr>
+<tr><td class="k">feed lost</td><td>ever connected to the feed, now unreachable</td><td>"feed lost (bridge unreachable)"</td></tr>
+<tr><td class="k">sound card lost</td><td><code>$PLKT,AUDIO,DOWN</code> after a first AUDIO,UP</td><td><b>SOUND CARD LOST</b></td></tr>
+<tr><td class="k">GPS lost</td><td><code>$PLKT,GPS,DOWN</code> after a first GPS,UP</td><td><b>GPS LOST</b></td></tr>
+</table>
+<p>Because voice and the map share the one audio feed (Invariant 2), <b>SOUND CARD LOST</b> is the
+single alarm that explains a silent speaker and a frozen map at the same time — which is exactly the
+field failure an operator most needs named.</p>
 
 <!--NEXT-->
 </body></html>
