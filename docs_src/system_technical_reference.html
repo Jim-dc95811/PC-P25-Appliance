@@ -541,5 +541,280 @@ shared mode (<code>blocksize=2048</code>) only if exclusive truly can't open. Ma
 normalized name prefix, never the exact string — MME truncates device names to 31 characters, so
 the same card reads differently across host APIs.</div>
 
+<section class="part">
+  <div class="pk">Part D</div>
+  <h1>The decode engine</h1>
+  <p class="intro">This is the part that cannot be bought, downloaded on an island, or hand‑waved:
+  the chain that turns a stream of radio hiss into the exact text sentence <code>$GNGGA,…</code>
+  the fleet transmitted. It is a bit‑exact port of the OP25 lineage. Here it is derived stage by
+  stage, with the real constants, so you could rewrite it from this page alone.</p>
+</section>
+
+<h2><span class="n">D1</span>Overview: PCM → NMEA</h2>
+<p>The engine never runs continuously; it runs on <em>captured bursts</em>. A streaming gate watches
+the audio, captures a whole keyed transmission when the radio keys up, and hands that clip to the
+decode chain. The chain is seven stages:</p>
+
+<figure>
+<svg viewBox="0 0 980 150" role="img" aria-label="The decode pipeline from PCM to NMEA">
+  <style>
+    .s{fill:#fff;stroke:#16365c;stroke-width:1.3} .st{font:700 10.5px -apple-system,Segoe UI,Arial;fill:#16365c}
+    .ss{font:8.5px ui-monospace,Consolas,monospace;fill:#8696a5}
+    .fa{stroke:#5c6b7a;stroke-width:1.5;fill:none;marker-end:url(#ar)}
+  </style>
+  <g>
+    <rect class="s" x="6" y="40" width="116" height="52" rx="6"/><text class="st" x="20" y="63">Gate</text><text class="ss" x="20" y="80">band‑ratio</text>
+    <rect class="s" x="146" y="40" width="116" height="52" rx="6"/><text class="st" x="160" y="63">Front end</text><text class="ss" x="160" y="80">AGC + filter</text>
+    <rect class="s" x="286" y="40" width="116" height="52" rx="6"/><text class="st" x="300" y="63">Demod</text><text class="ss" x="300" y="80">MMSE loop</text>
+    <rect class="s" x="426" y="40" width="116" height="52" rx="6"/><text class="st" x="440" y="63">Slice</text><text class="ss" x="440" y="80">→ dibits</text>
+    <rect class="s" x="566" y="40" width="116" height="52" rx="6"/><text class="st" x="580" y="63">Frame</text><text class="ss" x="580" y="80">sync + NID</text>
+    <rect class="s" x="706" y="40" width="116" height="52" rx="6"/><text class="st" x="720" y="63">FEC</text><text class="ss" x="720" y="80">Viterbi PDU</text>
+    <rect class="s" x="846" y="40" width="128" height="52" rx="6" style="stroke-width:2"/><text class="st" x="860" y="63">NMEA</text><text class="ss" x="860" y="80">$GGA + $PP25</text>
+    <line class="fa" x1="122" y1="66" x2="144" y2="66"/><line class="fa" x1="262" y1="66" x2="284" y2="66"/>
+    <line class="fa" x1="402" y1="66" x2="424" y2="66"/><line class="fa" x1="542" y1="66" x2="564" y2="66"/>
+    <line class="fa" x1="682" y1="66" x2="704" y2="66"/><line class="fa" x1="822" y1="66" x2="844" y2="66"/>
+    <text class="ss" x="6" y="24">48 kHz float PCM</text>
+    <text class="ss" x="300" y="118">soft 4‑level symbols</text>
+    <text class="ss" x="566" y="118">NAC · DUID · body bits</text>
+    <text class="ss" x="846" y="118">ASCII sentence</text>
+  </g>
+</svg>
+<figcaption>Files: the gate is <code>combo_core.py</code> / <code>live_core.py</code>; front end
+<code>frontend.py</code>; demod <code>fsk4_demod.py</code>; frame + FEC <code>framer.py</code>,
+<code>bch_nid.py</code>, <code>pdu_blocks.py</code>; NMEA extraction <code>live_core.split_nmea</code>.</figcaption>
+</figure>
+
+<h2><span class="n">D2</span>The burst gate (half‑duplex capture)</h2>
+<p>The gate decides <em>when</em> there is something to decode. It runs a streaming <b>band‑ratio</b>
+detector on the live audio: the energy of a C4FM burst concentrates below ~2.9&nbsp;kHz, while
+open‑squelch noise is broadband. So the gate compares a low band to a high band every hop:</p>
+<pre><span class="cm"># FFT of a Hann-windowed 1024-sample window, hopped every 512 samples:</span>
+<b>WIN = 1024;  HOP = 512</b>
+low  = power in <b>100 … 2900 Hz</b>
+high = power in <b>3000 … 10000 Hz</b>
+ratio = low / high
+<span class="cm"># idle open-squelch noise sits at ratio ~1–2; a keyed P25 burst spikes to ~1600–3500.</span>
+trigger = max(<b>8.0</b>, <b>8.0</b> * running_noise_median)   <span class="cm"># three orders of magnitude of margin</span>
+</pre>
+<p>Because the burst ratio is three orders of magnitude above the floor, detection is never marginal.
+On <code>IDLE</code>, a slow EWMA tracks the noise floor. When <code>ratio &gt; trigger</code> the gate
+goes <code>KEYED</code> and records the onset; it then captures the <em>whole</em> key‑up — from a
+pre‑roll of <code>0.35&nbsp;s</code> before the onset until de‑key (the ratio falls below
+<code>0.25&nbsp;×&nbsp;trigger</code> for 10 consecutive hops, ≈0.1&nbsp;s) or a safety cap of
+40&nbsp;s. On de‑key it hands the stored clip off and is immediately free for the next call.</p>
+
+<h4>Two rooms, so the ear never goes deaf</h4>
+<p>The capture (<b>Room&nbsp;1</b>, the gate in <code>feed()</code>) must never block on the heavy
+decode. So the moment the radio un‑keys, the stored clip is pushed onto a bounded queue and
+Room&nbsp;1 returns. A separate thread (<b>Room&nbsp;2</b>) drains the queue and decodes each clip.
+The queue is bounded and drops the <em>oldest</em> clip if Room&nbsp;2 ever lags, so a backlog can
+never grow memory without bound. Room&nbsp;2 is isolated: a decode error on a malformed clip is
+logged and skipped, never raised.</p>
+
+<div class="law"><b>The half‑duplex decode rule (Invariant 1, in code).</b> A captured key‑up is
+<em>either</em> a GPS data burst <em>or</em> voice. Room&nbsp;2 tries GPS; if it yields a valid
+NMEA position, done. If not, the key‑up was voice — and voice is dsd‑fme's job, reading the same
+<code>:7355</code> — so the engine simply does nothing with it. There is no voice decode in this
+engine at all.</div>
+
+<h2><span class="n">D3</span>Front end: AGC + the C4FM matched filter</h2>
+<p>Each captured clip is conditioned before symbol recovery. Three steps, in order, from
+<code>frontend.front_end()</code>:</p>
+<p><b>1 · Remove static DC.</b> Subtract the mean of the clip.</p>
+<p><b>2 · RMS‑AGC (a one‑pole level normalizer).</b> The amplitude of detector audio varies with
+signal strength; the AGC flattens it so the four symbol levels sit at predictable magnitudes:</p>
+<pre><span class="cm"># op25 rmsagc_ff, alpha = 0.01, k = 1.0</span>
+rms = 1.0
+for each sample v:
+    rms = (1 - <b>0.01</b>) * rms + <b>0.01</b> * (v*v)      <span class="cm"># running mean-square</span>
+    out = v * (<b>1.0</b> / sqrt(rms))                   <span class="cm"># divide by the RMS</span>
+</pre>
+<p><b>3 · The C4FM RX matched filter.</b> This was the single missing piece that made the data
+blocks decode to real NMEA — a hand‑rolled moving‑average pre‑filter does not work; the real C4FM
+receive de‑emphasis filter does. The filter is the P25 C4FM receive de‑emphasis response
+<code>D(f)&nbsp;=&nbsp;sin(t)/t</code> with <code>t&nbsp;=&nbsp;π·f/rate</code> (a sinc), turned into
+time‑domain taps:</p>
+<pre><span class="cm"># op25 c4fm_taps(generator = transfer_function_rx):</span>
+transfer[f] = 1.0  if t&lt;1e-6  else sin(t)/t,   t = pi*f/symbol_rate,  f = 0..symbol_rate-1
+ir    = fftshift( irfft(transfer, sample_rate) )        <span class="cm"># impulse response</span>
+sps   = sample_rate / symbol_rate                        <span class="cm"># 10 at 48 kHz</span>
+ntaps = (sps * <b>9</b>) | 1                               <span class="cm"># span 9 symbols, forced odd</span>
+start = argmax(ir) - (ntaps-1)//2
+taps  = ir[start : start+ntaps]
+taps  = taps / sum(taps)                                 <span class="cm"># unit DC gain</span>
+<span class="cm"># front_end = convolve( rmsagc(x - mean(x)), taps, 'same' )</span>
+</pre>
+<p>One more scaling happens just before the demod (in the per‑burst decode): the filtered signal is
+normalized so its standard deviation is <code>√5</code> — i.e. the four levels sit near
+<code>±1, ±3</code> (whose mean‑square is <code>(1+9+9+1)/4&nbsp;=&nbsp;5</code>). The MMSE loop expects
+exactly that scale.</p>
+
+<h2><span class="n">D4</span>Symbol‑clock recovery (the MMSE loop)</h2>
+<p>The receiver's sample clock and the transmitter's symbol clock are independent and drift. The
+demodulator must find the right instant in each symbol period to read the level, at any sample rate
+≥ ~3 samples/symbol, and track drift across a long burst. This is a faithful port of OP25's
+<code>tracking_loop_mmse</code> — an MMSE fractional‑interpolation symbol‑clock recovery with a
+symbol‑spread AGC and a fine‑frequency integrator. It needs no pre‑resampling.</p>
+<p>The interpolator is a machine‑generated <b>129×8 tap table</b> (<code>fsk4_taps.npy</code>): 128
+fractional phase steps × an 8‑tap FIR. Per input sample the loop advances a symbol clock by
+<code>symbol_rate/sample_rate</code>; when the clock crosses 1.0 a symbol boundary has arrived, and
+the loop interpolates the signal at the exact fractional offset, emits the soft symbol, and updates
+three control loops:</p>
+<pre><b>K_SYMBOL_SPREAD = 0.0100   K_SYMBOL_TIMING = 0.025</b>
+<b>K_FINE_FREQUENCY = 0.125   K_COARSE_FREQUENCY = 0.00125</b>
+<b>spread</b> nominal 2.0, clamped to [<b>1.6, 2.4</b>]
+
+for each input sample x:
+    symbol_clock += symbol_rate/sample_rate ; push x into the 8-sample history
+    if symbol_clock &gt; 1.0:
+        symbol_clock -= 1.0
+        imu = round( 128 * (symbol_clock / (symbol_rate/sample_rate)) )   <span class="cm"># which of 128 phases</span>
+        interp    = Σ TAPS[imu  ][i] * history[i]      <span class="cm"># fractional-delay interpolation</span>
+        interp_p1 = Σ TAPS[imu+1][i] * history[i]       <span class="cm"># the next phase, for timing error</span>
+        interp -= fine ; interp_p1 -= fine              <span class="cm"># remove the tracked DC/carrier offset</span>
+        output  = 2.0 * interp / spread                 <span class="cm"># the soft 4-level symbol (≈ ±1,±3)</span>
+
+        <span class="cm"># --- symbol-spread AGC: pull 'spread' toward the right 4-level geometry ---</span>
+        if   interp &lt; -spread:  err = interp + 1.5*spread ; spread -= err*0.5*K_SYMBOL_SPREAD
+        elif interp &lt; 0:        err = interp + 0.5*spread ; spread -= err*K_SYMBOL_SPREAD
+        elif interp &lt;  spread:  err = interp - 0.5*spread ; spread += err*K_SYMBOL_SPREAD
+        else:                   err = interp - 1.5*spread ; spread += err*0.5*K_SYMBOL_SPREAD
+
+        <span class="cm"># --- timing: nudge the clock toward the symbol center (Gardner-style) ---</span>
+        symbol_clock += (err*K_SYMBOL_TIMING) if interp_p1 &lt; interp else -(err*K_SYMBOL_TIMING)
+        clamp spread to [1.6, 2.4]
+        coarse += (fine - coarse) * K_COARSE_FREQUENCY  <span class="cm"># slow carrier tracking</span>
+        fine   += err * K_FINE_FREQUENCY                <span class="cm"># fast DC/offset tracking</span>
+</pre>
+<p>The output is the stream of soft symbols — real numbers clustered around −3, −1, +1, +3. On a
+clean burst the loop produces a symmetric four‑level eye, and the recovered NID (D6) error‑corrects
+to the fleet's true NAC. The fine‑frequency integrator nulls residual DC and carrier offset on its
+own once decisions lock, which is why no separate carrier recovery is needed.</p>
+
+<div class="warn"><b>Landmine — don't use the MMSE loop for the NID/voice region.</b> The MMSE timing
+loop wobbles for ~30 symbols after each strong sync when the sample rate is an exact integer
+multiple of the baud (48&nbsp;kHz = 10× 4800), and the Network ID sits right after the sync. For the
+<em>data</em> (GPS) path this never bites — the payload is deep in the burst body, in the crisp zone.
+But the <em>voice</em> path, which needs the NID and the link‑control region, uses a
+<b>fixed‑timing</b> demod instead (Part G3). Diagnose demod health by region (sync vs NID vs body
+on‑target %), not just by whether sync locks.</div>
+
+<h2><span class="n">D5</span>Slicing: symbols → dibits</h2>
+<p>The soft symbols are sliced into hard dibits (0–3). The four nominal levels −3, −1, +1, +3 are
+separated at the thresholds −2, 0, +2, giving a level index 0–3; a fixed map turns that into the
+2‑bit dibit value:</p>
+<pre>level_index = digitize(symbol, [-2, 0, 2])    <span class="cm"># 0:&lt;-2  1:-2..0  2:0..2  3:&gt;2</span>
+<b>LVL2DIBIT = [3, 2, 0, 1]</b>                    <span class="cm"># level index → dibit</span>
+dibit = LVL2DIBIT[level_index]
+</pre>
+<p>FM detection has a <b>polarity ambiguity</b> — the whole constellation can be inverted depending
+on the radio and wiring — so the decoder tries <b>both polarities</b> (<code>sym</code> and
+<code>−sym</code>) and keeps whichever yields a valid frame. Each dibit is split into two bits for
+framing: high bit <code>(dibit&gt;&gt;1)&amp;1</code>, low bit <code>dibit&amp;1</code>.</p>
+
+<h2><span class="n">D6</span>Framing: the sync word and the NID</h2>
+<p>A P25 Phase‑1 frame begins with a 48‑bit <b>frame synchronization</b> word — a known constant —
+followed by the 64‑bit <b>Network ID (NID)</b>, then the body. The framer finds syncs by a sliding
+48‑bit accumulator and a <b>Hamming‑distance</b> test, not a correlation search:</p>
+<pre><b>MAGIC = 0x5575F5FF77FF</b>          <span class="cm"># the P25 frame sync, 48 bits = 24 dibits</span>
+<b>MASK  = (1 &lt;&lt; 48) - 1</b>
+acc = 0
+for i, d in enumerate(dibits):
+    acc = ((acc &lt;&lt; 2) | (d &amp; 3)) &amp; MASK
+    if i &gt;= 23 and popcount((acc ^ MAGIC) &amp; MASK) &lt;= <b>6</b>:   <span class="cm"># sync found (≤6 bit errors)</span>
+        record position i   <span class="cm"># i is the LAST (24th) sync symbol</span>
+</pre>
+
+<figure>
+<svg viewBox="0 0 960 150" role="img" aria-label="P25 Phase-1 frame structure">
+  <style>
+    .blk{stroke:#16365c;stroke-width:1.2} .bl{font:700 10px -apple-system,Segoe UI,Arial;fill:#fff}
+    .blo{font:9px -apple-system,Segoe UI,Arial;fill:#16365c} .tick{font:8px ui-monospace,Consolas,monospace;fill:#8696a5}
+  </style>
+  <rect class="blk" x="6"   y="40" width="150" height="40" fill="#16365c"/><text class="bl" x="22" y="64">FRAME SYNC</text>
+  <rect class="blk" x="156" y="40" width="150" height="40" fill="#1b4a74"/><text class="bl" x="176" y="64">NID (BCH 63,16)</text>
+  <rect class="blk" x="306" y="40" width="648" height="40" fill="#fff"/><text class="blo" x="500" y="58">data blocks — 196 bits each (98 dibits), rate‑½ Viterbi</text><text class="blo" x="520" y="72">status symbol stripped every 36th dibit</text>
+  <text class="tick" x="6"   y="34">48 bits · 24 dibits</text>
+  <text class="tick" x="156" y="34">64 bits → NAC(12) + DUID(4)</text>
+  <text class="tick" x="306" y="34">bit 112 ──► block 0 ──► block 1 ──► …   (offset 112 + k·196)</text>
+  <!-- status tick marks -->
+  <g stroke="#b5862a" stroke-width="1.5">
+    <line x1="306" y1="82" x2="306" y2="92"/><line x1="378" y1="82" x2="378" y2="92"/>
+    <line x1="450" y1="82" x2="450" y2="92"/><line x1="522" y1="82" x2="522" y2="92"/>
+    <line x1="594" y1="82" x2="594" y2="92"/><line x1="666" y1="82" x2="666" y2="92"/>
+  </g>
+  <text class="tick" x="306" y="106" style="fill:#b5862a">↑ status symbols (every 36th dibit) — stripped before FEC</text>
+</svg>
+<figcaption>The P25 Phase‑1 frame as the decoder reads it. Status symbols, interleaved every 36th
+dibit through the whole frame, are removed before the data blocks are deinterleaved and Viterbi‑decoded.</figcaption>
+</figure>
+
+<p>The <b>NID</b> is 64 bits carrying a 12‑bit <b>NAC</b> (Network Access Code — which P25 system
+this is) and a 4‑bit <b>DUID</b> (Data Unit ID — what kind of frame). It is protected by a
+<b>BCH(63,16)</b> shortened cyclic code. The decoder pulls the NID bits from the frame body (bits
+48…114, skipping bits 70,71 which are status), runs the BCH decoder, and validates:</p>
+<pre>nac, duid, ec = bch_nid.nid_codeword(nid_bits)     <span class="cm"># ec = # bit errors corrected, or &lt;0 = fail</span>
+valid if:  0 &lt;= ec &lt;= 4
+       and (duid in {0,3,7,12,15} and parity==0)    <span class="cm"># OP25 DUID/parity rule</span>
+        or (duid in {5,10}        and parity==1)
+</pre>
+<p>The BCH decoder (<code>bch_nid.py</code>) is a textbook GF(2⁶) implementation ported verbatim
+from OP25: syndrome computation over the 63 code positions, the Berlekamp–Massey error‑locator
+polynomial, and a Chien search to find and flip the error bits. It corrects up to the code's limit
+and returns the error count, which doubles as a confidence signal. DUID <code>0xC</code> marks a
+<b>data PDU</b> — the frame type that carries the GPS NMEA.</p>
+
+<h4>The force‑lock fallback</h4>
+<p>On a degraded burst the strict, NID‑validated framer may not lock. The GPS path then force‑locks
+at the best‑Hamming sync near the onset and validates by the <em>payload itself</em> rather than the
+NID — it decodes the body and accepts it only if the result contains readable NMEA (D8). This
+recovers bursts whose sync region is noisy but whose body is clean. The engine tries a small sweep
+of lead‑in offsets and both polarities before giving up.</p>
+
+<h2><span class="n">D7</span>The data PDU: status strip + rate‑½ Viterbi</h2>
+<p>Inside a data PDU the body is a sequence of <b>196‑bit blocks</b> (98 dibits each), rate‑½
+trellis‑coded and interleaved. Two steps recover each block. First, strip the status symbols — every
+36th dibit is a channel‑status symbol, not data — and read blocks at bit offset
+<code>112 + k·196</code>. Second, deinterleave and Viterbi‑decode:</p>
+<pre><span class="cm"># strip every 36th dibit, then for each block k:</span>
+block_bits = bits at offset <b>112 + k*196</b>
+twelve_bytes = viterbi_deinterleave_12(block_bits)   <span class="cm"># optimal 49-step, 4-state trellis</span>
+</pre>
+<p>The rate‑½ code is a 4‑state trellis. The project uses a proper <b>Viterbi</b> decode (not OP25's
+greedy per‑symbol decoder, which hard‑fails on residual errors): 49 trellis steps, 4 states, the
+state‑transition table <code>_NEXT[state][input]→codeword</code>, and the fixed 196‑bit deinterleave
+map <code>_DEINT</code>. The branch metric is the Hamming distance between the observed 4‑bit
+codeword and each expected codeword; the survivor path is traced back to recover 48 dibits →
+12 bytes. This single change — greedy → Viterbi — is what let the full NMEA sentence survive bursts
+that otherwise lost 4 of 12 blocks.</p>
+<pre><b>_NEXT</b> = [[0x2,0xC,0x1,0xF],[0xE,0x0,0xD,0x3],[0x9,0x7,0xA,0x4],[0x5,0xB,0x6,0x8]]
+<span class="cm"># Viterbi: cost[t+1][d] = min over prev-state ps of cost[t][ps] + popcount(obs ^ _NEXT[ps][d])</span>
+</pre>
+<p>Confirmed data blocks use a rate‑¾ variant (<code>block_deinterleave_34</code>, an 8‑state
+trellis with tables <code>_STMAP</code>/<code>_PAIRS</code> → 18 bytes); block integrity is checked
+with <code>crc16</code> (polynomial x¹²+x⁵+1) and the packet with <code>crc32</code>
+(0x04C11DB7). For Tier‑1 GPS the rate‑½ path carries the payload.</p>
+
+<h2><span class="n">D8</span>Payload → NMEA</h2>
+<p>Here is the quietly astonishing part: the recovered PDU bytes <b>are ASCII</b>. Rendered as text,
+a data burst reads as the NMEA sentences the fleet transmitted. The engine scans the decoded bytes
+for the two sentences and accepts the payload only when both are present and sane:</p>
+<pre>payload = ascii(decoded_bytes)
+gga = regex  <b>\$..GGA,[^*]*\*[0-9A-Fa-f]{2}</b>       <span class="cm"># $GPGGA / $GNGGA position</span>
+pp  = regex  <b>\$PP25,[0-9]+,?\*?[0-9A-Fa-f]{0,2}</b>   <span class="cm"># $PP25,&lt;unit-id&gt;</span>
+accept if:  "GGA" in payload  AND  "$PP25,907" in payload   <span class="cm"># this fleet's IDs start 907</span>
+</pre>
+<p>The <code>907</code> gate is this fleet's convention (its unit IDs begin <code>907…</code>) and is
+the single easiest thing to change for another fleet: it is the trust check that distinguishes a real
+decode from FEC noise. The engine emits the pair <code>(gga, pp)</code>; the map server (Part F)
+pairs the position with the unit ID and plots it.</p>
+
+<div class="callout"><b>The whole chain, in one breath.</b> 48&nbsp;kHz PCM → gate (capture a key‑up)
+→ remove DC, RMS‑AGC, C4FM matched filter, scale to std&nbsp;√5 → MMSE loop (soft symbols) → slice to
+dibits (try both polarities) → find the <code>0x5575F5FF77FF</code> sync → BCH‑decode the NID (NAC +
+DUID) → strip every 36th status symbol → Viterbi‑decode the rate‑½ blocks → the bytes are
+<code>$GNGGA,…</code> + <code>$PP25,907…</code>. That is a unit on the map, decoded from radio hiss
+with no SDR and no base station.</div>
+
 <!--NEXT-->
 </body></html>
