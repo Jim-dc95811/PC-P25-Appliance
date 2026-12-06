@@ -171,12 +171,12 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <p>The box serves its live map to other devices over a small <b>router</b>. The box itself stays offline; the router just makes a local network the viewers and the box share.</p>
 <h3>How it&rsquo;s wired</h3>
 <ul>
-<li>The box connects to the router by <b>Ethernet</b> and takes an address automatically. It&rsquo;s best to have the router <b>reserve a fixed address</b> for the box (commonly <b>192.168.8.2</b> on the small travel routers these boxes use) so its map address doesn&rsquo;t move.</li>
+<li>The box connects to the router by <b>Ethernet</b> and is given a <b>fixed address of its own</b> &mdash; <b>192.168.137.1</b> &mdash; with a dead-end gateway and its Wi-Fi turned off, so its map address never moves and it has no way to reach the internet. (The router is set to <b>192.168.137.2</b> and hands the viewing devices <b>192.168.137.3</b>&ndash;<b>.7</b>.)</li>
 <li>Phones, tablets and laptops join the <b>same router</b> &mdash; by <b>Wi-Fi or Ethernet</b> &mdash; and open the map at the box&rsquo;s address, or by scanning the on-screen <b>Phone</b> QR (section&nbsp;16).</li>
 <li>The router&rsquo;s internet side (WAN) is optional &mdash; for example a <b>Starlink</b> dish &mdash; which gives the <i>other</i> devices internet while the <b>box itself stays offline</b>.</li>
 </ul>
 <h3>Keeping the box offline on purpose</h3>
-<p>Even with internet on the router, the box is meant to stay off it. A simple firewall rule on the router that blocks the box&rsquo;s reserved address from the internet (WAN) makes it <b>local-only</b> &mdash; it still serves the map to every device on the network (that traffic never leaves the local switch), but it can&rsquo;t reach the internet and the internet can&rsquo;t reach it.</p>
+<p>Even with internet on the router, the box stays off it &mdash; by design. Its <b>dead-end gateway</b> (an address nothing answers at) and its <b>Wi-Fi turned off</b> make it <b>local-only</b>: it still serves the map to every device on the network (that traffic never leaves the local switch), but it has no road to the internet and the internet can&rsquo;t reach it. Nothing extra on the router is needed.</p>
 <div class="note"><b>No router? You still have the box&rsquo;s own screen.</b> The full map runs on the box&rsquo;s own display with nothing else attached. The router only adds the ability to view it on other devices.</div>
 </section>
 
@@ -187,7 +187,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <li><b>Install Python 3</b> on the PC (from python.org; tick <i>Add python.exe to PATH</i>).</li>
 <li><b>Run the setup once.</b> The package&rsquo;s setup step installs the small helpers the box needs (the decode and mapping libraries) &mdash; this is the one moment it uses the internet. It also installs the Windows display component the full-screen map needs.</li>
 <li><b>Install autostart.</b> A single step registers the box to <b>boot straight into the map</b> &mdash; it brings the audio split, the decoder, the map server, the voice decoder and the camera reader up in the right order, then shows the full-screen map. After this, the box is hands-off.</li>
-<li><b>Set it to log in on its own</b> so a power-on lands straight on the map, and reserve its address on the router (section&nbsp;7).</li>
+<li><b>Set it to log in on its own</b> so a power-on lands straight on the map, and give it its static address (section&nbsp;7).</li>
 <li><b>Then freeze it.</b> On a dedicated appliance, turn off Windows updates and sleep so it stays put and always comes back after a power loss. Because it&rsquo;s offline, it doesn&rsquo;t need updates.</li>
 </ol>
 <div class="note tip"><b>Prove it before you trust it.</b> After installing autostart, reboot and watch the box come up on its own to the full-screen map, with the fleet plotting, your position showing, and voice playing. A power-pull test &mdash; it should cold-boot right back to a working map &mdash; is the real proof it&rsquo;s a true appliance.</div>

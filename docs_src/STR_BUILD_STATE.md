@@ -100,12 +100,14 @@ break-inside:avoid; h2/h3 break-after:avoid; NEVER section{break-inside:avoid} �
   hibernate off, power/sleep buttons = Do nothing, Fast Startup off, chkntfs /d. Cause of overnight-silent-decode =
   a Windows/vendor update re-enabling USB selective suspend. powercfg GUIDs: buttons 4f971e89, powerbtn 7648efa3,
   sleepbtn 96996bc0, usb-suspend subgroup 2a737441 setting 48e6b7a6.
-- Network: box DHCP client; router (GL MT3000/MT6000, gw 192.168.8.1) reserves box 192.168.8.2 by MAC (below .100 pool);
-  map/QR http://192.168.8.2:8080/; WAN=optional Starlink (box stays offline); LAN-only firewall rule blocks box MAC/IP
-  from WAN zone. Phone QR dynamic via qr_svg.lan_ip().
+- Network (official .137 static scheme): box STATIC 192.168.137.1 / mask 255.255.255.0 / dead-end gw+DNS 192.168.137.233
+  (nothing answers there) + box Wi-Fi OFF = host-enforced airgap, no router firewall rule needed. Router (GL
+  MT3000/MT6000) set to LAN 192.168.137.2, DHCP 192.168.137.3-.7 (reach it once at factory 192.168.8.1, then change).
+  map/QR http://192.168.137.1:8080/; WAN=optional Starlink (box stays offline). Phone QR dynamic via qr_svg.lan_ip().
 - Win10 deploy: OOBE offline → local admin; online-once: Python3 (+PATH), Start bat (numpy scipy pyserial sounddevice
   opencv-python pillow pyvalhalla==3.9.3), WebView2 Runtime, Garmin USBDrivers_2312.exe (needs .NET 3.5, Windows fetches);
-  Install autostart → reboot → prove → auto-login + router .2 reservation → freeze (disable WU) + router LAN-only rule.
+  Install autostart → reboot → prove → auto-login → box static 192.168.137.1 + dead gw .233 + Wi-Fi off, router LAN .137.2
+  / DHCP .3-.7 → freeze (disable WU); the dead-gateway airgap is the enforcement, no router firewall rule needed.
   Reset-fails ladder: reagentc/DISM RestoreHealth/sfc → USB clean install (Rufus, match msinfo32 BIOS mode → GPT/UEFI).
 - DISPATCH QR Broadcaster v5 (Jim attached the HTML 2026-12-06; dispatch side, Part H1): a single
   OFFLINE HTML page on the dispatcher's PC. Dispatcher pastes a Google-Maps coordinate (Ctrl+V anywhere,

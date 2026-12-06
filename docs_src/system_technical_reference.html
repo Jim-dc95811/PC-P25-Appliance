@@ -311,7 +311,7 @@ touches the internet.</p>
   <!-- ethernet + router -->
   <rect class="bx" x="664" y="300" width="120" height="48"/><text class="bt" x="676" y="320">Ethernet</text><text class="bs" x="676" y="338">DHCP client</text>
   <line class="e" x1="604" y1="424" x2="664" y2="340" style="stroke:#2f6fb0"/>
-  <rect class="bx" x="852" y="294" width="134" height="60"/><text class="bt" x="864" y="315">Router</text><text class="bs" x="864" y="333">owns LAN ·</text><text class="bs" x="864" y="347">reserves .8.2</text>
+  <rect class="bx" x="852" y="294" width="134" height="60"/><text class="bt" x="864" y="315">Router</text><text class="bs" x="864" y="333">owns LAN ·</text><text class="bs" x="864" y="347">.137.2</text>
   <line class="e" x1="784" y1="324" x2="850" y2="324" style="stroke:#2f6fb0"/><text class="el" x="792" y="316">cable</text>
   <rect class="bx" x="860" y="394" width="120" height="40"/><text class="bt" x="872" y="419">Phone · Tablet</text>
   <rect class="bx" x="860" y="446" width="120" height="40"/><text class="bt" x="872" y="471">Laptop</text>
@@ -529,7 +529,7 @@ whole level check.</p>
 <tr><td class="k">USB sound card</td><td>Flat line‑in (Behringer UFO202) preferred; USB mic card acceptable.</td><td>Digitizes detector audio at 48&nbsp;kHz.</td></tr>
 <tr><td class="k">GPS (optional)</td><td>Binary Garmin GPS 18 USB, or a serial‑NMEA puck (Garmin 18x PC/LVC, u‑blox).</td><td>MY POSITION (your own dot).</td></tr>
 <tr><td class="k">Camera (optional)</td><td>Any USB or built‑in webcam.</td><td>Reads a dispatched‑destination QR.</td></tr>
-<tr><td class="k">Router</td><td>Small travel router (GL‑MT3000 / MT6000 class), gateway 192.168.8.1.</td><td>Serves the map to phones/tablets; optional Starlink WAN for the units.</td></tr>
+<tr><td class="k">Router</td><td>Small travel router (GL‑MT3000 / MT6000 class), set to LAN 192.168.137.2.</td><td>Serves the map to phones/tablets; optional Starlink WAN for the units.</td></tr>
 <tr><td class="k">Map media</td><td>SSD or internal storage with your own <code>.tpkx</code>/<code>.mbtiles</code> files.</td><td>Offline imagery under the fleet.</td></tr>
 </table>
 
@@ -1358,7 +1358,7 @@ root (Windows treats <code>.building</code> as an extension).</div>
 <p>Both the phone‑share QR on the box and the dispatch Broadcaster use one small from‑scratch QR
 encoder (<code>qr_svg.py</code>; the Broadcaster is its JavaScript twin). It is byte‑mode, QR
 versions 1–4, error‑correction level M stepping down to L, a single data block, maximum 78 bytes —
-enough for a coordinate or a <code>http://192.168.8.2:8080/</code> address. It implements the real QR
+enough for a coordinate or a <code>http://192.168.137.1:8080/</code> address. It implements the real QR
 pipeline: Reed–Solomon over GF(256) (primitive polynomial <code>0x11d</code>), the finder/alignment/
 timing patterns, the format‑information bits, the zig‑zag data placement, and the 8‑mask penalty
 evaluation to pick the best mask — then renders crisp SVG.</p>
@@ -1464,10 +1464,11 @@ single‑purpose, it needs no updates <em>because</em> it is air‑gapped. The g
     Garmin USB driver (its 2015 installer needs .NET&nbsp;3.5, which Windows fetches on demand). If
     routing: copy the Valhalla tiles to <code>C:\valhalla_data</code>.</li>
   <li><b>Install autostart → reboot → prove</b> the box comes up hands‑off to the map.</li>
-  <li><b>Set auto‑login</b> and reserve the box's address on the router (its MAC).</li>
-  <li><b>Freeze:</b> disable Windows Update, and add a router firewall rule blocking the box from the
-    WAN zone so it is <b>LAN‑only</b> (it still serves <code>:8080</code> to every device — that is
-    switched, never routed — but can't reach the internet).</li>
+  <li><b>Set auto‑login</b> and give the box its static network (§I5): <code>192.168.137.1</code>,
+    dead‑end gateway/DNS <code>192.168.137.233</code>, Wi‑Fi off; router at <code>.137.2</code>.</li>
+  <li><b>Freeze:</b> disable Windows Update. The box is already <b>LAN‑only</b> by its own dead‑end
+    gateway + Wi‑Fi off (it still serves <code>:8080</code> to every device — switched, never routed —
+    but has no route to the internet), so no router firewall rule is needed.</li>
 </ol>
 <div class="warn"><b>Landmine — the built‑in Reset often fails on old hardware.</b> Reset rebuilds
 Windows from the on‑disk component store and aborts if those parts are corrupt (both local and cloud
@@ -1478,17 +1479,22 @@ failing points at the store or a dying drive, not the image). Ladder: <code>reag
 ISO is normal). The "Windows User Experience" screen can bake the appliance's clean local admin.</div>
 
 <h2><span class="n">I5</span>The network</h2>
-<p>The box is a plain <b>DHCP client</b>; a small travel router owns the LAN. The router (gateway
-<code>192.168.8.1</code>) pins the box by a DHCP reservation on its MAC to
-<code>192.168.8.2</code> (below the router's <code>.100</code> pool), so the map address doesn't move;
-devices join the same router by <b>Wi‑Fi or Ethernet</b> and open <code>http://192.168.8.2:8080/</code>
-or scan the on‑screen Phone QR. The router's WAN is optional — a Starlink dish gives the <em>units</em>
-internet while the box itself stays offline. A wrong box IP breaks only a device using a <em>printed</em>
-address; the box is fully functional on any IP (everything internal is loopback) and a phone scanning
-the live on‑screen QR always connects (it's dynamic).</p>
-<div class="callout"><b>The whole threat model, in one line.</b> The router firewall blocks the box
-from the internet and the box can't phone out, so the only thing that can reach the box is a device on
-the trusted crew router — and the only thing that reaches it from the outside world is a QR, as light.
+<p>The box takes a <b>fixed static address</b>; a small travel router owns the LAN. On its Ethernet
+adapter the box is set to <code>192.168.137.1</code> (mask <code>255.255.255.0</code>) with a
+<b>dead‑end default gateway and DNS of <code>192.168.137.233</code></b> — an address nothing lives at —
+and its <b>Wi‑Fi turned off</b>. So the box can talk to every device on the LAN but has <b>no route to
+the internet at all</b>: a host‑enforced airgap, enforced on the box itself rather than relying on a
+router rule. The router sits at <code>192.168.137.2</code> and hands crew devices
+<code>192.168.137.3</code>–<code>.7</code> by DHCP; they join by <b>Wi‑Fi or Ethernet</b> and open
+<code>http://192.168.137.1:8080/</code> or scan the on‑screen Phone QR. (A GL router ships answering at
+its factory <code>192.168.8.1</code> — you reach it there once, then set it to <code>.137.2</code>.)
+The router's WAN is optional — a Starlink dish gives the <em>units</em> internet while the box itself
+stays offline (its dead‑end gateway sees to that). A wrong box IP breaks only a device using a
+<em>printed</em> address; everything internal is loopback, and a phone scanning the live on‑screen QR
+always connects (it's dynamic).</p>
+<div class="callout"><b>The whole threat model, in one line.</b> The box has no route to the internet —
+its gateway is a dead end and its Wi‑Fi is off — so the only thing that can reach it is a device on the
+trusted crew router, and the only thing that reaches it from the outside world is a QR, as light.
 There is no remote attacker in scope.</div>
 
 <section class="part">
@@ -1794,7 +1800,7 @@ libraries and fetch WebView2 + the Garmin driver. After that it runs fully offli
 <tr><td class="k">voice gaps / quality</td><td>[0,0,20,20,20,20,20,20,16] / bad_frac ≤ 0.55</td><td>IMBE frame gaps / Rule #1 mute</td></tr>
 <tr><td class="k">QR max bytes</td><td>78 (byte mode, v1–4, EC M→L)</td><td>pure‑Python encoder limit</td></tr>
 <tr><td class="k">route polyline precision</td><td>6 (÷1e6)</td><td>Valhalla, not Google's 1e5</td></tr>
-<tr><td class="k">network</td><td>gw 192.168.8.1 · box 192.168.8.2</td><td>router owns LAN; box reserved by MAC</td></tr>
+<tr><td class="k">network</td><td>box static 192.168.137.1 · dead gw/DNS .137.233 · router .137.2</td><td>host-enforced airgap (Wi-Fi off); devices get .137.3–.7</td></tr>
 <tr><td class="k">powercfg (USB suspend)</td><td>subgroup 2a737441 / setting 48e6b7a6 = 0</td><td>the overnight‑silent‑decode fix</td></tr>
 </table>
 

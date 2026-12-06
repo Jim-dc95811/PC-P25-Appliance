@@ -87,7 +87,7 @@ b.k{color:#2b6fe0}
 <p>The box never downloads these — carry them on:</p>
 <ul>
 <li>Your offline <strong>maps</strong> (<code>.tpkx</code>/<code>.mbtiles</code>) → the package's <strong>Maps</strong> folder.</li>
-<li><em>For directions:</em> the <strong>Valhalla routing tiles</strong> → <code>C:\valhalla_data</code> (the <code>valhalla_tiles</code> folder + <code>valhalla.json</code>).</li>
+<li><em>For directions:</em> the <strong>Valhalla routing tiles</strong> at <code>C:\valhalla_data</code> — either copy a pre-built <code>valhalla_tiles</code> folder + <code>valhalla.json</code> there, or (simpler) run the package's <strong>Build Routing Tiles</strong> tool once while online and pick your state; it builds them straight to <code>C:\valhalla_data</code>.</li>
 </ul></div>
 
 <div class="step"><span class="n">4</span><h3>Make it an appliance</h3>
@@ -97,9 +97,9 @@ b.k{color:#2b6fe0}
 <div class="step"><span class="n">5</span><h3>Wire the hardware</h3>
 <p>With the box proven to boot, connect the real gear: the radio's <strong>discriminator audio → the USB sound card</strong> (UFO202 line in, or the SB Play! 3 mic in with the proven cap+resistor — see the Hardware &amp; Setup Reference), the <strong>GPS</strong> if you have one, and make sure the <strong>camera</strong> is present if you'll take dispatch QRs. Key the radio and you should see units plot and hear voice on the box.</p></div>
 
-<div class="step"><span class="n">6</span><h3>The network — a router owns the LAN</h3>
-<p>Plug the box into a <strong>travel router</strong> by Ethernet. The router owns the Wi-Fi the crew joins and the DHCP. Give the box a fixed address with a <strong>DHCP reservation → <code>192.168.8.2</code></strong> (by its MAC), gateway <code>192.168.8.1</code>. The map then lives at <code>http://192.168.8.2:8080/</code>. On any phone or tablet on that Wi-Fi, tap <strong>Phone</strong> on the map's top bar and <strong>scan the QR</strong> — the same live map opens, no app, no typing. The router's internet (an optional Starlink) is for the crew's devices; <strong>the box itself stays offline.</strong></p>
-<p class="note"><em>Belt-and-suspenders:</em> on the router, block the box's reserved IP from the WAN zone. It still serves the map to every device on the LAN, but it can't reach the internet at all — truly offline.</p></div>
+<div class="step"><span class="n">6</span><h3>The network — put the box on a router and wall it off</h3>
+<p>Plug the box into a <strong>travel router</strong> by Ethernet (a LAN port, not WAN). First set the router onto the box's street: its own LAN IP <code>192.168.137.2</code>, DHCP range <code>192.168.137.3</code>–<code>.7</code> (a GL router answers at its factory <code>192.168.8.1</code> — reach it there once, then change it). Then give the box a <strong>static address on its Ethernet</strong> (<code>ncpa.cpl</code> → IPv4): IP <code>192.168.137.1</code>, mask <code>255.255.255.0</code>, and a <strong>dead-end gateway and DNS of <code>192.168.137.233</code></strong> (an address nothing lives at). Finally, <strong>turn the box's Wi-Fi off</strong>. The map lives at <code>http://192.168.137.1:8080/</code>; on any phone or tablet on that Wi-Fi, tap <strong>Phone</strong> on the map's top bar and <strong>scan the QR</strong> — the same live map opens, no app, no typing. The router's internet (an optional Starlink) is for the crew's devices; <strong>the box itself has no road to the internet.</strong></p>
+<p class="note"><em>Why the dead-end gateway + Wi-Fi off:</em> that is the box's airgap, enforced on the box itself — it serves every device on the LAN but can never reach the internet, no router firewall rule required.</p></div>
 
 <div class="step"><span class="n">7</span><h3>Freeze it</h3>
 <p>Last: <strong>disable Windows Update</strong>. The box is now a frozen, offline, single-purpose appliance — it never needs the internet again, and the thing that makes an unpatched old Windows risky (being exposed online) is designed out, because it isn't online.</p></div>

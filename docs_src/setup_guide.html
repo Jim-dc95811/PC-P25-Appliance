@@ -358,7 +358,7 @@ The tool ended on <b>SUCCESS</b> with a printed test route, and <code>C:\valhall
 </ul>
 
 <h3>3 · Put it on the network</h3>
-<p>Plug the box into your <strong>travel router</strong> by Ethernet. On the router, give the box a <strong>DHCP reservation</strong> so it always gets the same address — we use <code>192.168.8.2</code>. Phones and tablets then open the live map at <code>http://192.168.8.2:8080/</code>, or just scan the box's QR card.</p>
+<p>Plug the box into your <strong>travel router</strong> by Ethernet. Give the box a <strong>static address</strong> of its own — <code>192.168.137.1</code>, mask <code>255.255.255.0</code>, with a dead-end gateway and DNS of <code>192.168.137.233</code> (an address nothing answers at) and its Wi-Fi turned off, so it can serve the map but never reach the internet. Set the router to <code>192.168.137.2</code> and let it hand the devices <code>192.168.137.3–.7</code>. Phones and tablets then open the live map at <code>http://192.168.137.1:8080/</code>, or just scan the box's QR card.</p>
 
 <div class="how">
   <h4>Going deeper on the box itself?</h4>
@@ -366,7 +366,7 @@ The tool ended on <b>SUCCESS</b> with a printed test route, and <code>C:\valhall
 </div>
 
 <div class="check"><div class="hd">Checkpoint — Stage 5</div><div class="bd">
-Your <code>.tpkx</code> maps are in <code>C:\P25\Maps</code>, <b>Install autostart.bat</b> ended on its "done" message, and the box has its reserved address on the router. The full working test is next.
+Your <code>.tpkx</code> maps are in <code>C:\P25\Maps</code>, <b>Install autostart.bat</b> ended on its "done" message, and the box has its static address on the network. The full working test is next.
 </div></div>
 </section>
 
@@ -418,7 +418,7 @@ All five pass. If directions are the <b>only</b> thing that fails — everything
 <p>Everything is installed and proven. Now make it a time capsule.</p>
 <ul>
   <li><strong>Disconnect the box from the internet.</strong> It never needs it again — the installs and the routing tiles are all on it.</li>
-  <li>On the router, add a firewall rule blocking the box's reserved address (<code>192.168.8.2</code>) from the <strong>WAN</strong>. It still serves the map to every device on the LAN, but it can't reach out and nothing can reach in. Other units can still use the router's internet; the box stays sealed.</li>
+  <li>The box is already sealed off by its <strong>dead-end gateway</strong> (<code>192.168.137.233</code>) and its <strong>Wi-Fi off</strong> — a host-enforced air gap. It still serves the map to every device on the LAN, but it can't reach out and nothing can reach in. Other units can still use the router's internet; the box stays sealed. No router firewall rule is needed.</li>
   <li>Because it's offline, it needs no Windows updates — <em>the air gap is the freeze</em>. Update only if you ever deliberately choose to: connect → patch → one reboot → confirm → disconnect.</li>
 </ul>
 

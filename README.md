@@ -20,7 +20,7 @@ This repo is the source / project page; the Drive folder is the download. The **
 
 ## What the appliance adds
 
-- **Serves the live map to every phone** — plug the box into a small travel router by Ethernet; the router owns the LAN (and reserves the box's address), and hands the map to any phone on its Wi-Fi. The box itself stays fully offline. (A self-hosted hotspot mode is retained as a fallback.)
+- **Serves the live map to every phone** — plug the box into a small travel router by Ethernet; the box takes a static address (`192.168.137.1`) with a dead-end gateway and its Wi-Fi off, so it serves the map to any phone on the router's Wi-Fi while staying fully offline. (A self-hosted hotspot mode is retained as a fallback.)
 - **Boots into service** — the receiver and the full-screen map come up on power-on, hands-off.
 - **Self-healing** — never idle-sleeps while running; recovers from a stalled audio stream; relaunches if it ever dies.
 - **Hardened for unattended use** — no sleep, no hibernate, no surprise reboots; survives a power-pull and cold-boots back to working.
