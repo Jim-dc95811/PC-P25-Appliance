@@ -218,11 +218,20 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
     Ver  : v4.0 (2026-12-06)  .  Source: [committed] docs_src/install_guide.html
            (render: docs_src/render_str.py with abs paths -> Playwright page.pdf;
             images in docs_src/install_img/: ip_before/ip_after/autostart_result.png)
-    Last : 2026-12-06 (first full draft Parts 1-4; delivered to Downloads; IN BLIND
-           FRESH-EYE AUDIT -- not yet final. Open fill-ins for Jim: the Google Drive
-           download link, the Garmin driver link, and the min-disk-space GB number.
+    Last : 2026-12-06 (draft Parts 1-4 + BLIND-AUDIT PASS 1 applied: SmartScreen
+           "More info -> Run anyway" at the .bat steps; real airgap (Part 4B now
+           turns the box Wi-Fi OFF, not just a dead-end Ethernet gateway); Part 4
+           reordered router-first so the Ethernet adapter is live when its static
+           IP is set; extract-from-Downloads-to-C:\ (no loose-zip-to-root admin
+           wall); one-button python.org/downloads/ URL; USB plug-in step; honest
+           "windows open, full-screen after autostart" map wording; solo-box
+           "disconnect now" fix. The three fill-ins are FILLED: Drive folder
+           1aKmmkvgdi39wM4HU4iPOOrBPWfAig0Gu, Garmin driver
+           www8.garmin.com/support/agree.jsp?id=4071, 50 GB disk.
            NETWORK uses the NEW static .137 scheme, NOT the old .8.2 -- do not
-           "correct" it back. Master-folder ledger row + any package-ship happen
+           "correct" it back. STILL OPEN for Jim: verify the Drive-zip extract
+           behavior (one folder vs loose files on C:\) + what the manual Start-bat
+           run actually shows. Master-folder ledger row + any package-ship happen
            when the audit loop converges.)
 
 ================================================================================
