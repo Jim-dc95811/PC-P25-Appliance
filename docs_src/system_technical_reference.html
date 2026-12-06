@@ -1341,6 +1341,11 @@ folder beside <code>valhalla.json</code> so a tile set built elsewhere and copie
 path (it looks in <code>C:\valhalla_data</code> first). It returns a simple
 <code>{coords, steps, miles, minutes}</code>; if pyvalhalla or the tiles are absent it stays off and
 the map runs exactly as before, with no line.</p>
+<p><b>Prerequisite — the box must carry the routing tiles.</b> Directions need a Valhalla tile folder
+at <code>C:\valhalla_data</code> (a <code>valhalla.json</code> plus its <code>valhalla_tiles/</code>
+tree, on the root of the C: drive). Build it with the Routing Tiles Builder and drop it there; without
+it, <code>route_engine</code> silently stays off and no route line is drawn — the destination pin still
+appears, but there is no turn‑by‑turn.</p>
 <div class="warn"><b>Landmine — the polyline precision.</b> Valhalla encodes the road line at
 <b>precision 6</b> (divide by 1,000,000), <em>not</em> Google's 100,000. Decode with factor 1e6 or
 the route draws scrambled. Routing tiles are built offline from a Geofabrik extract with

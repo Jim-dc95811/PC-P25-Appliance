@@ -152,7 +152,7 @@ The package is ~106 MB (dsd-fme + binaries), too big to push whole over the brid
 
 Everything you need before touching anything is in the 🚨 banner + the cliff-notes + the credo + the delivery gate above; this section adds only what they don't.
 
-- **This is ONE standalone project (Jim, 2026-11-29): no shared engine, no sealed code, no other repo.** Every file here is this project's own — edit any of it directly. (A stale `.githooks` pre-commit guard may block a `receiver/` commit — obsolete; `ALLOW_RECEIVER_SYNC=1` or delete `.githooks`.)
+- **This is ONE standalone project (Jim, 2026-11-29): no shared engine, no sealed code, no other repo.** Every file here is this project's own — edit any of it directly.
 - **Folders = organization, not a privilege boundary:** `receiver/` = decode + map code; `appliance/` + OS config = boot / hotspot / hardening. Change whichever the task needs.
 - **Understand → confirm → edit, one step at a time.** Read the file you're touching in full, then reply to Jim with (a) which layer, (b) what reads/writes it, (c) the one thing that breaks if you're wrong — and wait for his go. Don't edit then explain.
 
@@ -165,7 +165,7 @@ Everything you need before touching anything is in the 🚨 banner + the cliff-n
 | Power / sleep / USB hardening | `appliance/hardening/Harden the power settings.bat` + the power landmines |
 | GPS / MY POSITION | `receiver/System Files/nmea_gps.py` + `garmin_usb.py` + the u-blox landmine |
 | The map UI / buttons | `receiver/System Files/map.html` + `units_kml.py` routes |
-| Decode / voice / NMEA feed | `receiver/System Files/traveler_pc.py`, `voice_ws.py`, `units_kml.py` |
+| Decode / voice / NMEA feed | `receiver/System Files/traveler_pc.py`, `units_kml.py` (voice is dsd-fme, see `P25 Voice Receiver/`) |
 
 All of these are this project's own files. Read the one you're touching in full, then edit it here — there is no other repo and nothing is synced in or out.
 
@@ -192,13 +192,12 @@ receiver/            the package (decode + map + voice + directions)
                      removed at v3.24), live_core/framer/frontend/fsk4_demod/fsk4_taps/pdu_blocks/
                      bch_nid (decode), qr_svg.py + phone_qr.png (Phone-button QR), pick_maps.py,
                      traveler_launch.pyw, route_engine.py (v3.28 Valhalla routing).
-                     DEAD since v3.24 (unreferenced, safe to delete): imbe_decode.py, imbe_tables.py,
-                     voice_frames.py, voice_ws.py.
+                     (The old in-receiver voice files imbe_decode/imbe_tables/voice_frames/voice_ws.py
+                     were REMOVED 2026-12-06 — voice is dsd-fme since v3.24.)
   P25 Voice Receiver/   WHERE VOICE LIVES NOW: splitter.py (owns the card, serves :7355) + dsd-fme-portable.
   QR Directions/        the GMDS QR reader (v1.1) — decodes a dispatch QR, POSTs the destination to :8080.
   Maps/                 drop .tpkx / .mbtiles here
   Troubleshooting/      Check my setup.bat -> self_check.py
-  voice_build/          mbelib C sources for imbe_ota.exe — DEAD (the receiver no longer vocodes; dsd-fme does)
   *.pdf / User Guide / guide_img/   package docs
 appliance/           the boot / OS layer (source; copied into the version folder's "Appliance Autostart\" to deploy)
   Set up this box.bat   one-click provisioner (self-elevating -> boot/provision.ps1)
@@ -211,7 +210,6 @@ appliance/           the boot / OS layer (source; copied into the version folder
   strip/                Strip for appliance.bat / Undo the strip.bat — box debloat helpers
 docs/                HARDENING_PLAN.md, DOCUMENT_LIST.md, REPURPOSING_WIN10_TRAPS.md, roadmap/security/appliance PDFs
 docs_src/            editable HTML sources (master_system_diagram, build_record, …) + render_master.py
-.githooks/           pre-commit — OBSOLETE (old receiver-commit guard; ignore or delete)
 JOURNAL.md           dated build history (reference)
 ```
 
@@ -366,7 +364,7 @@ The full design reference (the idea, the optical-air-gap insight, the 5-stage ch
   - **Diagnostic discipline (the meta-lesson Jim drilled in):** reproduce in isolation, READ the actual error (don't theorize), and when a tool "should" work, **diff the working input/config against the broken one — the difference is the one variable.** When stuck, actually READ sources (WebFetch the pages), don't just pull link titles and cite them unread.
 - **valhalla_build_tiles crashes (exit `3221226505` / `0xC0000409`) when the build path is a DOTTED folder at the drive root** (e.g. `C:\valhalla_data.building` — Windows treats `.building` as an extension and valhalla's path handling falls over). **Build in a NORMAL folder, then MOVE the finished folder to its final home** (`C:\valhalla_data`). Found by diffing the crashed build's `valhalla.json` `tile_dir` against a known-good build's — same pbf, same config, only the path differed. Standard Windows users CAN create a *subfolder* at `C:\` root (just not loose files), so `C:\valhalla_data` needs no admin.
 - **★ THE INSTALL / BOOT PROCESS IS MANDATORY AND FIXED (10+ versions, unchanged) — know it before you touch any launcher or the orchestrator.** Deploy = the version folder lands on the tablet, then **Jim clicks `Appliance Autostart\Install autostart.bat`** (self-elevating → `install_autostart.ps1`). That installer asks him to pick the version's **Start `.bat`**, but it uses it **only to locate `…\System Files`** — it does NOT run it. It then copies the **orchestrator** (`appliance_display.pyw`), the AP script, the harden script and `P25Display.exe` into `%LOCALAPPDATA%\P25Appliance`, and registers **three logon tasks**: *P25 Appliance - AP* (hotspot), *P25 Appliance - Harden*, and *P25 Appliance - Receiver*. On reboot the box comes up hands-off. **The Receiver task runs `pythonw appliance_display.pyw "<System Files>"` — THE ORCHESTRATOR IS THE REAL BOOT PATH.** The Start `.bat` is never run at boot (it's just the folder-pointer for the installer + a manual-run convenience). **Consequence that bites: anything that must come up on boot has to be started BY THE ORCHESTRATOR.** A Start `.bat` that launches the splitter/dsd does nothing for the appliance. For the de-audio architecture (v3.24+), the orchestrator MUST start the **splitter first** (grab the card, serve `:7355`) → the receiver → **dsd-fme** (delayed), and the sound-card dep-check/device-pick belongs to the **splitter**, not the decoder (the decoder no longer opens the card). A resuming Claude that builds a clever Start `.bat` and thinks the appliance is done has missed this — it will boot to a dead map.
-- **Everything here is this project's own code — edit any of it directly (no shared engine, no sealed files, no other repo).** `receiver/` is just the decode + map code; read a file in full before changing it (ordinary care on working code, Jim's anti-patchwork rule). If the stale `.githooks` pre-commit guard blocks a `receiver/` commit, it's obsolete — use `ALLOW_RECEIVER_SYNC=1` or delete `.githooks`.
+- **Everything here is this project's own code — edit any of it directly (no shared engine, no sealed files, no other repo).** `receiver/` is just the decode + map code; read a file in full before changing it (ordinary care on working code, Jim's anti-patchwork rule).
 - **UNC path trap:** a `.bat` run from `\\server\share` fails (`cd /d` → "CMD does not support UNC paths" → defaults to C:\Windows → relative lookups miss). Copy local first, or make the `.bat` UNC-safe with `pushd`/`popd`.
 - **Windows Mobile Hotspot = ICS underneath** → the box IS the DHCP server + gateway at a fixed **`192.168.137.1`**; clients get `192.168.137.x`; map at `http://192.168.137.1:8080`.
 - **No-uplink hotspot needs the loopback adapter.** With no internet, `GetInternetConnectionProfile()` is null and the hotspot won't start — so `stand_up_ap.ps1` hosts on the Microsoft KM-TEST Loopback Adapter. **Match it by driver description (`*KM-TEST Loopback*`) → adapter GUID, never by profile name** (it surfaces as "Ethernet 3"/"Unidentified network"). And **call `StartTethering` whenever the state is not `On`** — never gate on `==Off` (ICS reports `InTransition` right after the STEP 1 service restart, so an Off-only gate skips Start forever).
@@ -379,7 +377,7 @@ The full design reference (the idea, the optical-air-gap insight, the 5-stage ch
 - **The file-bridge re-sends the FIRST snapshot of a reused stagedPath** (cost 3 stale builds once): commit each changed file from a FRESH `/mnt/user-data/outputs/<unique>/` path and verify the on-disk size with `device_list_dir` before telling Jim to re-run. "written, no rejections" does NOT mean the new bytes landed.
 - **Autostart re-point gotcha:** `Install autostart.bat`'s file picker defaults to the *last* folder used — easy to re-pick the OLD version's Start `.bat` by mistake. Navigate out to the new `vX.Y` folder and pick ITS Start `.bat`.
 - **The display is OUR host or nothing — no Edge fallback, ever (Jim's rule).** A fallback re-admits the dependency the WebView2 host exists to remove AND hides a broken display. `launch_display()` fails loud by design.
-- **The pure-Python IMBE vocoder (`imbe_decode.py`) is ~1× realtime on the N5100 — too slow to STREAM voice.** Long key-ups lagged to the end and dropped pieces. The real engine is the compiled C **mbelib** → `System Files\imbe_ota.exe` (sources + Build bat in `voice_build/`; reads imbe_fr frames on stdin, writes 8 kHz PCM on stdout, `QUALITY <total> <bad>` on stderr). `traveler_pc._vocode()` uses it, falls back loudly to Python if it's missing.
+- **The receiver does NOT vocode voice — dsd-fme does (since v3.24); see the next landmine.** The old in-receiver IMBE path (`imbe_decode.py`/`imbe_tables.py`, the `mbelib`/`imbe_ota.exe` build in `voice_build/`, and `traveler_pc._vocode()`) was **removed in the 2026-12-06 repo-freshening** — don't look for it or try to restore it. (Historical: it began as a pure-Python IMBE vocoder, too slow to stream on the N5100, then a compiled mbelib `imbe_ota.exe`; all retired when voice moved to dsd-fme off the splitter `:7355`.)
 - **Build `imbe_ota.exe` with `-static -static-libgcc`** (the Build bat does). Build gcc = WinLibs MinGW-w64 (`winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT`; it is x86_64 SEH, UCRT). **To check it's standalone, read the IMPORT TABLE, never `strings`:** `objdump -p imbe_ota.exe | findstr "DLL Name"` (or on Linux `objdump -p`) must list ONLY `KERNEL32.dll` + `api-ms-win-crt-*` (the UCRT, on every Win10/11) and NO `libgcc`. `strings` is a FALSE-POSITIVE trap — it finds the literal `"libgcc_s_dw2-1.dll"` embedded inside statically-linked libgcc as a vestigial string even when nothing dynamically imports it (cost a needless rebuild chase 2026-11-29). Plain C with no exceptions/threads doesn't need libgcc dynamically anyway, so the exe is standalone out of the box.
 - **Voice streaming is three coupled stages — don't collapse them (combo_core.py + traveler_pc.py):** (1) combo_core emits the key-up in 3 s pieces during KEYED; (2) `on_voice` ENQUEUES frames and returns instantly — vocoding INLINE on the capture worker stalls the audio queue → "confused"/dropped; (3) a voice thread vocodes off-thread and a `_VoiceOut` parking pump meters PCM to the browser at a steady 100 ms rhythm — vocode comes out in bursts, metering stops them overlapping. `map.html` already schedules gaplessly on a playhead.
 - **mbelib uses `rand()` for IMBE's unvoiced noise/phase**, so the Windows exe's PCM differs from Linux/Python at the sample level (corr ~0.92) — that's the codec's stochastic synthesis, NOT a bug; the energy envelope (what you hear) is 0.9992. Don't chase it.
@@ -393,7 +391,7 @@ The full design reference (the idea, the optical-air-gap insight, the 5-stage ch
 ## Resume procedure
 
 1. Clone; attach with push access (`add_repo`, `access: push`). Shallow clone — push with `git -c push.negotiate=true push`.
-2. Do the **⛔ resume protocol** at the top of this file — which requires reading the **System Technical Reference** (`docs_src/system_technical_reference.html`) IN FULL before you act (no skim/cliff-note/summary). Read the reference whole → this file → the subsystem's files → then act. (The old `.githooks` engine guard is obsolete — ignore or delete it.)
+2. Do the **⛔ resume protocol** at the top of this file — which requires reading the **System Technical Reference** (`docs_src/system_technical_reference.html`) IN FULL before you act (no skim/cliff-note/summary). Read the reference whole → this file → the subsystem's files → then act.
 3. `appliance/` = boot / OS layer, `receiver/` = decode + map code; **both editable here**, this is one standalone project. Test logic in the sandbox; hand hardware/Windows checks to Jim.
 4. Depth: `docs/HARDENING_PLAN.md` (the work list), `JOURNAL.md` (history).
 

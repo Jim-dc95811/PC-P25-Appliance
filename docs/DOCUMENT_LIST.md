@@ -202,8 +202,10 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            GFexp/GFlog, voice iW/iX/iY/iZ, AND the full BCH(63,16) decoder (bchDec + nid_codeword).
            MMSE/Viterbi exactness pinned (init state, imu clamp, history order, next-state, tail,
            block-count); voice framing + speaker-ID given, vocoder honestly = mbelib (ships in the
-           package); P25 + glossary; 48 pp. Only genuinely un-rebuildable-from-page: the mbelib IMBE
-           audio, by design.)
+           package); P25 + glossary. Then (2026-12-06) added the directions PREREQUISITE -- the box
+           must carry a Valhalla tile folder at C:\valhalla_data (valhalla.json + valhalla_tiles/);
+           without it route_engine silently stays off (pin shows, no route line). 49 pp. Only
+           genuinely un-rebuildable-from-page: the mbelib IMBE audio, by design.)
 
 ================================================================================
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
