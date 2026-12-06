@@ -119,3 +119,41 @@ break-inside:avoid; h2/h3 break-after:avoid; NEVER section{break-inside:avoid} �
 - Deps: Python 3; pip numpy scipy sounddevice pyserial opencv-python pillow pyvalhalla(3.9.3); WebView2 Runtime;
   dsd-fme-portable (bundled); Garmin USB driver; Valhalla tiles (C:\valhalla_data, built by Routing Tiles Builder).
 </content>
+
+## AUDIT FIX PASS (2026-12-06) — IN PROGRESS · compaction-safe resume notes
+
+Fresh-eyes audit found plumbing/appliance/map SOLID but the decode-KERNEL promise
+("rebuild from this page alone") not met. Jim: "fix everything to your discretion, you are lead."
+Also done+committed: CLAUDE.md "sabotage"->"regression"; CLAUDE.md reference-first mandate.
+
+GOAL: edit docs_src/system_technical_reference.html -> re-render `python3 docs_src/render_str.py`
+-> deliver to Jim's Downloads as System_Technical_Reference.pdf (Drive label stays "Wizard Eyes Only")
+-> bump ledger Last-updated: master C:\Current Master Folder\Document List.txt (verify-it-landed!)
+   + repo docs/DOCUMENT_LIST.md.
+
+SOURCE for all tables: /home/claude/pc-p25-appliance/receiver/System Files/
+  pdu_blocks.py  bch_nid.py  voice_frames.py  framer.py  fsk4_taps.npy  fsk4_demod.py
+
+DONE (in HTML, committed WIP): B1 P25 def; D4 taps->AppxB + gen_interpolator_taps; K2 taps->AppxB;
+  H1 dispatcher double-clicks Dispatch_QR_Broadcaster.html; B3 "how do you know level is right" 55-65% self-check.
+
+REMAINING edits:
+1. A2 Invariant 1 (lines ~316-321) FAILED to apply (apostrophe char mismatch) — REDO: re-read exact bytes.
+   Make it: LC source ID = unit IDENTITY, matched to a position it already reported (NOT a fix pulled from voice).
+2. D6 (~759-772, figcaption 755-756):
+   - NID "bits 48…114 skipping 70,71" -> say HALF-OPEN raw-frame slice fb[48:114] (66 pos) minus status fb[70],fb[71] = 64 bits.
+   - Reconcile w/ D7: these are RAW-frame coords (status present). After strip, NID = contiguous bv[48:112], data at bv[112]+k*196. NO overlap; different frames.
+   - parity = LSB (64th bit) of NID codeword, an even-parity bit; _valid() uses it as OP25 DUID gate.
+   - BCH: GF(2^6) primitive poly x^6+x+1 (0x43), a^6=a+1; GFexp/GFlog (64 each) in AppxB.
+   - figcaption: status every 36th dibit FROM FRAME START; first at dibit 35 (inside NID region -> why NID skips 2 bits).
+3. D7 (~783-793): status phase first dibit index 35, every 36th: (d+1)%36==0 -> 35,71,107...;
+   "bit offset 112" is in the STATUS-STRIPPED bv (sync48+NID64=112); _DEINT "given in full in AppxB".
+4. G3 (~1135-1147): iW/iX/iY/iZ "reproduced in AppxB"; mbelib ships in the package (AppxA), island carries it.
+5. AppxB: insert NEW subsection before line ~1702 "<h2><span class=\"n\">C</span>": "Big tables — full reproduction constants" <pre> blocks:
+   - fsk4_taps 129x8 regen: cd "receiver/System Files"; python3 -c "import numpy as np;t=np.load('fsk4_taps.npy');print('\n'.join('  '.join('%+.6f'%v for v in r) for r in t))"
+     (was /mnt/user-data/outputs/strfix/taps_dump.txt — EPHEMERAL, regen).
+   - _DEINT (196): pdu_blocks.py L16-29.  _NEXT L30, _PAIRS L59-60, _STMAP L61-63.
+   - GFexp[64],GFlog[64]: bch_nid.py L5-6.  iW,iX,iY,iZ: voice_frames.py L37-48.
+6. Glossary: new "§0.2 Acronyms & terms" after §0.1 Contents </ol> (~L194) before </section>: table of
+   P25,C4FM,dibit,NID,NAC,DUID,BCH,Viterbi,FEC,PDU,NMEA,MMSE,AGC,PVT,IMBE,LDU,LCO,WASAPI,.tpkx,OP25,DSD,GMDS,RNDIS,OOBE,$PP25,$PLKT,LOOKOUT,Tier-1.
+7. Nits: A1 stray `opacity:.0` (grep it); "combo platter" define inline (~L1078); ":10110 on 0.0.0.0" one-clause why in AppxB NMEA-feed row.
