@@ -204,13 +204,14 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            Reference' title, as built: the insiders' joke, a solid read for the rest)
     Ver  : 2026-12-06  .  Source: [committed] docs_src/system_technical_reference.html
            (render: docs_src/render_str.py -- Playwright Chromium page.pdf, house style)
-    Last : 2026-12-06 (created, then TWO independent fresh-eyes audits + two fix passes. The
-           decode kernel is now specified to the bit: Appendix B reproduces the fsk4 taps 129x8,
-           _DEINT, GFexp/GFlog, voice iW/iX/iY/iZ, AND the full BCH(63,16) decoder
-           (bchDec + nid_codeword). MMSE/Viterbi exactness pinned (imu clamp, history order,
-           coarse-not-applied, Viterbi tail/block-count); voice claim scoped to mbelib honestly;
-           P25 + glossary; BYO-maps prerequisite noted; 47 pp. 'Rebuild from this page alone'
-           holds for the whole kernel.)
+    Last : 2026-12-06 (created, then THREE independent blind fresh-eyes audits + three fix passes.
+           The GPS decode kernel is now rebuildable bit-exact from the page alone, no numpy needed:
+           Appendix B reproduces the fsk4 MMSE taps 129x8, the C4FM matched-filter taps (91), _DEINT,
+           GFexp/GFlog, voice iW/iX/iY/iZ, AND the full BCH(63,16) decoder (bchDec + nid_codeword).
+           MMSE/Viterbi exactness pinned (init state, imu clamp, history order, next-state, tail,
+           block-count); voice framing + speaker-ID given, vocoder honestly = mbelib (ships in the
+           package); P25 + glossary; 48 pp. Only genuinely un-rebuildable-from-page: the mbelib IMBE
+           audio, by design.)
 
 ================================================================================
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
