@@ -17,3 +17,6 @@ docs_src/System_Technical_Reference.pdf
 
 # rendered build artifact of docs_src/install_guide.html (regenerate with render_str.py; distributed via Drive/Downloads)
 docs_src/Claude McNally P25 Receiver - Install Guide.pdf
+
+# rendered build artifact of docs_src/user_guide_v4.html (regenerate with render_str.py; distributed via Drive/Downloads)
+docs_src/Claude McNally P25 Receiver User Guide.pdf
