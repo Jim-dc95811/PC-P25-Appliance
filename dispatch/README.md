@@ -7,7 +7,7 @@ unit's own offline map, which then routes to it. One coordinate, one QR, every u
 
 ## What's here
 
-- **`Dispatch QR Broadcaster v5.html`** — the tool. A single self-contained file: double-click
+- **`Dispatch QR Broadcaster v6.html`** — the tool. A single self-contained file: double-click
   it and it opens in Edge. No Python, no server, no internet, no install. The QR is drawn by
   the page itself (the proven byte-mode encoder, ported to JavaScript), so a locked-down PC
   runs it fine and it won't trip Defender like a zip or exe.
