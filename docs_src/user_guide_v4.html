@@ -286,24 +286,49 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 
 <section>
 <h2 class="s"><span class="n">14</span> A destination from dispatch</h2>
-<p>This is the part that makes it a dispatch-in-a-box: a dispatcher far away can drop a pin and a route onto your screen, with nothing wired between you. Here is the whole path, both ends.</p>
-<h3>What dispatch does</h3>
-<p>At the office &mdash; a separate PC, never connected to your box &mdash; the dispatcher works across a couple of screens. On one, Google Maps is open; she right-clicks the location to reveal its coordinates and clicks them to copy. On another screen a simple QR-code web page is waiting; she pastes the coordinates in and a QR code appears. That QR screen is being shared live into a <b>Teams meeting</b> that&rsquo;s already running.</p>
-<div class="note"><b>The dispatch QR page is a provided tool.</b> That simple QR web page (the <i>Dispatch QR Broadcaster</i>) ships with the system &mdash; the dispatcher just opens it in any browser; nothing is installed and it never touches your box. Setting up the dispatch end is covered in its own short guide.</div>
-<h3>How it reaches you &mdash; the air gap</h3>
-<p>You&rsquo;re in that same Teams meeting on your phone, so the instant she shares it, the exact same QR on her screen appears on yours. That <b>picture of a QR</b> is the only thing that crosses to your box &mdash; read by a camera, as light. No network ever reaches into the box, which is exactly why it can stay completely offline and still take a destination from the outside world.</p>
-<div class="note"><b>One thing online &mdash; the phone, not the box.</b> To receive dispatch&rsquo;s QR over Teams, the crew&rsquo;s <b>phone</b> needs internet (through the router&rsquo;s optional Starlink/WAN, or the phone&rsquo;s own cellular). The <b>box</b> never does &mdash; only the <i>picture</i> of the QR crosses to it, through the camera.</div>
-<h3>Putting it on your map</h3>
+<p>This is what makes it a dispatch-in-a-box: a dispatcher far away can drop a pin and a full route onto your screen with <b>nothing wired between you</b>. A map location becomes a pin on every crew screen through one simple chain &mdash; and the only thing that ever crosses into the box is a <i>picture</i> of a QR code, read by a camera as light:</p>
+<div class="hero-card"><b>Google&nbsp;Maps &rarr; the clipboard &rarr; the Broadcaster &rarr; Teams &rarr; the crew&rsquo;s phone &rarr; the appliance &rarr; every remote user.</b> The sections below walk that chain link by link, starting at the clipboard. (There&rsquo;s also a no-Teams shortcut &mdash; <b>pre-printed cards</b> for the places you go all the time; see the end of this section.)</div>
+
+<div class="keep"><h3>Link 1 &mdash; Google Maps &rarr; the clipboard</h3>
+<p>On the dispatch PC (a separate machine, never connected to the box), open <b>Google Maps</b> and find the destination. <b>Right-click</b> the exact spot &mdash; a menu opens with the <b>coordinate at the very top</b> (for example <i>30.394837, -81.929680</i>). <b>Click that coordinate</b> and it copies to the clipboard. That&rsquo;s the whole first step: you&rsquo;ve put a precise location on the clipboard.</p>
+<figure class="wide"><img src="user_manual_img/dispatch_gmaps_copy.png"><figcaption>Right-click the destination in Google Maps; the coordinate sits at the top of the menu (<i>30.394837, -81.929680</i>). Click it to copy it to the clipboard &mdash; that&rsquo;s the start of the chain.</figcaption></figure></div>
+
+<div class="keep"><h3>Link 2 &mdash; the clipboard &rarr; the Broadcaster</h3>
+<p>Open the <b>Dispatch QR Broadcaster</b> &mdash; a single self-contained web page that ships with the system. It installs nothing, needs no internet, and <b>never touches the box</b>; it just turns a coordinate into a QR. Click <b>&#128203; Paste coordinate</b> (or press <b>Ctrl+V</b>) and the coordinate you copied drops in &mdash; a <b>QR code appears instantly</b> and re-draws itself whenever you change anything. Two more fields:</p>
+<ul>
+<li><b>Sender</b> &mdash; who&rsquo;s sending it. It starts filled in as <i>Dispatch</i>, so the destination is <b>never labeled &ldquo;Unknown Sender&rdquo;</b> on the box; type over it with a dispatcher name, a station, or a unit if you like.</li>
+<li><b>Address (optional)</b> &mdash; a plain-words name for the spot (e.g. <i>Ingle, FL 32009</i>). Whatever you put in Sender and Address is what the crew sees on the box as <b>DESTINATION &middot; &lt;sender&gt; - &lt;address&gt;</b>.</li>
+</ul>
+<figure class="wide"><img src="user_manual_img/dispatch_broadcaster.png"><figcaption>The Broadcaster: paste the coordinate, and the QR appears. <b>Sender</b> defaults to <i>Dispatch</i> (never blank), with an optional <b>Address</b>. The QR updates on its own; nothing here reaches the box.</figcaption></figure></div>
+
+<div class="keep"><h3>Link 3 &mdash; the Broadcaster &rarr; Teams &rarr; the crew&rsquo;s phone</h3>
+<p>The Broadcaster tab is <b>shared live into a Teams meeting</b> the crew is already in. The instant it&rsquo;s shared, the exact QR on the dispatcher&rsquo;s screen appears on the crew&rsquo;s <b>phone</b> in that same meeting. Nothing has reached the box yet &mdash; this is all happening out on the normal, online world.</p>
+<div class="note"><b>Online here is the phone, never the box.</b> To receive the QR over Teams, the crew&rsquo;s <b>phone</b> needs internet (the router&rsquo;s optional Starlink/WAN, or the phone&rsquo;s own cellular). The <b>box</b> never does &mdash; only the <i>picture</i> of the QR will cross to it, through the camera, as light.</div></div>
+
+<div class="keep"><h3>Link 4 &mdash; the phone &rarr; the appliance (the air gap)</h3>
+<p>Now the picture crosses the air gap into the offline box &mdash; read by its camera, never as a network connection. That&rsquo;s why the box can stay completely sealed off and still take a destination from the outside world.</p>
 <ol>
-<li>On the box&rsquo;s map, tap <b>&#128247; Camera</b>. A camera window opens (titled <i>GMDS QR Receiver</i> &mdash; the box&rsquo;s QR reader; it reads &ldquo;Hold phone to camera&rdquo;), with <b>Darker</b> / <b>Brighter</b> controls if you need to tune the exposure for the room&rsquo;s light. The camera stays off until you do this &mdash; it isn&rsquo;t watching otherwise.</li>
-<li>Hold your phone, showing dispatch&rsquo;s QR, a few inches in front of the box&rsquo;s camera and keep it steady. <b>There is no capture button</b> &mdash; the box reads it on its own.</li>
-<li>The moment it reads, it says <b>PIN DROPPED</b> and <b>Destination sent to the map</b>: a gold destination pin drops on the map, and the box draws the route from where you are now to it, with written turn-by-turn directions listed in the corner.</li>
-<li>Tap <b>Camera</b> again to turn the camera off. (To take <i>another</i> destination instead, leave it on and tap <b>Close and Scan Again</b> &mdash; that clears the last read and goes back to scanning.)</li>
+<li>On the box&rsquo;s map, tap <b>&#128247; Camera</b>. A camera window opens (titled <i>GMDS QR Receiver</i>; it reads &ldquo;Hold phone to camera&rdquo;), with <b>Darker</b>/<b>Brighter</b> controls for the room&rsquo;s light. The camera stays off until you do this &mdash; it isn&rsquo;t watching otherwise.</li>
+<li>Hold the phone, showing the QR, a few inches in front of the box&rsquo;s camera and keep it steady. <b>There is no capture button</b> &mdash; the box reads it on its own.</li>
+<li>The moment it reads, it says <b>PIN DROPPED</b> and <b>Destination sent to the map</b>: a gold pin drops, and the box draws the route from where you are now to it, with written turn-by-turn directions in the corner.</li>
+<li>Tap <b>Camera</b> again to turn it off. (For <i>another</i> destination, leave it on and tap <b>Close and Scan Again</b>.)</li>
 </ol>
-<figure class="wide"><img src="user_manual_img/dispatch_pin_dropped.png"><figcaption>The camera read dispatch&rsquo;s QR: <b>PIN DROPPED</b> &mdash; the destination (its coordinates, and a name if dispatch added one) is now on the map, with the route turns already listing down the left edge.</figcaption></figure>
-<figure class="wide"><img src="user_manual_img/route_and_turns.png"><figcaption>The result on the map: a gold <b>DESTINATION</b> pin, the route line from your unit to it, and the full turn-by-turn list (distance, time, and each turn through &ldquo;You have arrived&rdquo;). Note the <b>Clear</b> button that has appeared in the top bar &mdash; it shows only while a route is up.</figcaption></figure>
-<p>The route and turns are figured <b>on the box</b>, from your own maps&rsquo; road data &mdash; no internet, no lookup. When the run is over, tap <b>&times; Clear</b> to wipe the pin and route for everyone viewing. (The small <b>&times;</b> on the turn-list only hides the list on your own screen; <b>Clear</b> is the shared wipe.)</p>
-<div class="note"><b>Everyone sees it.</b> The pin and route appear on the box and on every device viewing the map (section&nbsp;16), so the whole crew is working to the same point.</div>
+<figure class="wide"><img src="user_manual_img/dispatch_pin_dropped.png"><figcaption>The box&rsquo;s camera read the QR: <b>PIN DROPPED</b> &mdash; the destination (its coordinates, and the sender/name from the Broadcaster) is now on the map, route turns already listing down the side.</figcaption></figure></div>
+
+<div class="keep"><h3>Link 5 &mdash; the appliance &rarr; every remote user</h3>
+<p>The destination isn&rsquo;t just on the box &mdash; it&rsquo;s on <b>every device viewing the map</b> (section&nbsp;16). The gold <b>DESTINATION</b> pin, the route line and the full turn-by-turn list appear for the whole crew at once, so everyone is working to the same point.</p>
+<figure class="wide"><img src="user_manual_img/route_and_turns.png"><figcaption>The result, shared to everyone: the gold <b>DESTINATION</b> pin, the route from your unit to it, and the turn-by-turn list (distance, time, every turn through &ldquo;You have arrived&rdquo;). The <b>Clear</b> button appears in the top bar only while a route is up.</figcaption></figure>
+<p>The route and turns are figured <b>on the box</b>, from your own maps&rsquo; road data &mdash; no internet, no lookup. When the run is over, tap <b>&times; Clear</b> to wipe the pin and route for everyone viewing. (The small <b>&times;</b> on the turn-list only hides the list on your own screen; <b>Clear</b> is the shared wipe.)</p></div>
+
+<h3>The no-Teams shortcut &mdash; pre-printed cards for common destinations</h3>
+<p>You don&rsquo;t need a dispatcher or Teams for the places you go again and again &mdash; stations, staging areas, hospitals, water sources, locked gates, trailheads. Make the QR for each <b>once</b>, ahead of time, and <b>print it on a card</b> to keep in the vehicle. Then any crew can route to it in seconds, with no one at a dispatch desk and nothing online at all.</p>
+<figure class="wide"><img src="user_manual_img/dispatch_sample_cards.png"><figcaption>Example pre-printed destination cards &mdash; a place name, its QR, and the coordinate. Print a set for your regular locations and keep them in the cab; a crew scans one at the box camera to route there, no dispatch and nothing online. (Make each with the Broadcaster: set <b>Sender</b> to the place name, print the card.)</figcaption></figure>
+<ol>
+<li>In the <b>Broadcaster</b>, paste the destination&rsquo;s coordinate (Links&nbsp;1&ndash;2 above) and set <b>Sender</b> to a clear label for that place &mdash; e.g. <i>Station&nbsp;1</i>, <i>Baldwin&nbsp;Staging</i>, <i>Water&nbsp;Point&nbsp;A</i>. That label is what shows on the box as the destination.</li>
+<li><b>Print the QR</b> (your browser&rsquo;s Print, or a screenshot) and label the card with the place name. A business card or a laminated index card works well; keep a small ring or binder of them in the cab.</li>
+<li>In the field, tap <b>&#128247; Camera</b> on the box and hold the <b>printed card</b> to the lens &mdash; the box reads a printed card <b>exactly like a phone screen</b>. <b>PIN DROPPED</b>, route drawn, done.</li>
+</ol>
+<div class="note tip"><b>Why it works offline.</b> A pre-printed card carries the destination in the QR itself, so nothing needs to be online &mdash; not dispatch, not Teams, not the box. It&rsquo;s the fastest way to the spots you already know, and a dependable backup for when the network or dispatch isn&rsquo;t there.</div>
 </section>
 
 <section>

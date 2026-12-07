@@ -112,6 +112,22 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
            all 8 buttons, every GMDS on-screen string, alarms SOUND CARD/GPS LOST).
            Corrected PDF re-rendered + in Jim's Downloads; Jim updated it
            version-wise on the Google Drive. Master-folder fold-in still his call.)
+    Last : 2026-12-06 (later) -- §14 EXPANDED to convey the whole dispatch tool
+           chain in order (Jim: "google maps - clipboard - broadcaster - teams -
+           phone - appliance - remote users", starting at the clipboard): rewrote
+           §14 as Links 1-5 with Jim's real screenshots (dispatch_gmaps_copy.png =
+           right-click Google Maps -> copy coordinate; dispatch_broadcaster.png =
+           the v6 Broadcaster w/ the Sender field) + the Broadcaster's Sender
+           default ("Dispatch", never "Unknown Sender") + a NEW "pre-printed cards
+           for common destinations" no-Teams shortcut (make the QR once, print it,
+           keep it in the vehicle, scan it like a phone screen) + an EXAMPLE CARD
+           SHEET figure (dispatch_sample_cards.png: 4 sample cards w/ real QRs,
+           generated with the Broadcaster's encoder -- illustrative per Jim, "just
+           showing humans pics"). Now 28 pp. Delivered to Downloads as
+           "...v4.0 (dispatch + cards).pdf". NOTE (separate, flagged to Jim): the
+           from-scratch QR encoder has a narrow edge case -- a few payload lengths
+           don't single-shot cv2-decode (box reader uses cv2 but is multi-frame +
+           contrast-variant, so likely fine live); worth a bench check, not fixed.)
 
 - Build It With Your AI - P25 Appliance v4.0.pdf
     What : the "hand this to your AI and build the box together" guide, now
