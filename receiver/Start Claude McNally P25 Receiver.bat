@@ -1,8 +1,8 @@
 @echo off
 cd /d "%~dp0"
-title Claude McNally P25 Receiver v3.28
+title Claude McNally P25 Receiver v4.1
 echo ============================================================
-echo   CLAUDE McNALLY'S P25 RECEIVER  v3.28  -  one grand install
+echo   CLAUDE McNALLY'S P25 RECEIVER  v4.1  -  one grand install
 echo   Splitter grabs the radio sound card, the map reads it for
 echo   GPS, and dsd-fme reads it for voice.  All in this folder.
 echo ============================================================
@@ -39,8 +39,15 @@ exit /b 0
 :havepython
 rem One-time only: the receiver's libraries. (The splitter installs its own,
 rem sounddevice + numpy, from its Start Splitter.bat.)
-%PYEXE% -c "import numpy, scipy, serial" 2>nul || (echo Setting up Claude McNally's P25 Receiver ^(one-time install^) ... && %PYEXE% -m pip install numpy scipy pyserial)
-%PYEXE% -c "import cv2, PIL, valhalla" 2>nul || (echo Setting up the directions feature ^(one-time install^) ... && %PYEXE% -m pip install opencv-python pillow pyvalhalla==3.9.3)
+rem Split per concern so ONE failing install can't block the others: the decoder,
+rem then the camera / QR scanner, then OPTIONAL offline directions. pyvalhalla is
+rem heavy and may lack a wheel for this Python -- if it fails the appliance still
+rem runs, routing just won't draw. (The old single line bundled all three, so a
+rem pyvalhalla failure took opencv+pillow down with it and the camera went dark.)
+%PYEXE% -c "import numpy, scipy, serial" 2>nul || (echo Setting up the decoder ^(one-time install^) ... && %PYEXE% -m pip install numpy scipy pyserial)
+%PYEXE% -c "import cv2, PIL" 2>nul || (echo Setting up the camera / QR scanner ^(one-time install^) ... && %PYEXE% -m pip install opencv-python pillow)
+%PYEXE% -c "import valhalla" 2>nul || (echo Setting up offline directions ^(optional, one-time install^) ... && %PYEXE% -m pip install pyvalhalla==3.9.3)
+%PYEXE% -c "import valhalla" 2>nul || echo    NOTE: offline directions ^(pyvalhalla^) is not installed - the appliance still runs, turn-by-turn just won't draw. Retry pip install pyvalhalla==3.9.3 later while online.
 if not exist "%~dp0Maps" mkdir "%~dp0Maps"
 
 REM --- 1) SPLITTER FIRST: grabs the card (exclusive), serves PCM on 127.0.0.1:7355 ---

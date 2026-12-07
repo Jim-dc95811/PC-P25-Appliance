@@ -129,6 +129,12 @@ def _resolve_by_name(name, forced):
     apis = sd.query_hostapis(); devs = sd.query_devices()
     wa = next((i for i, a in enumerate(apis) if "wasapi" in a["name"].lower()), None)
     ins = [(i, d) for i, d in enumerate(devs) if d.get("max_input_channels", 0) > 0]
+    # WASAPI first (then hint) -- same ranking the interactive picker uses, so the
+    # NON-interactive boot path (name=None) resolves the card's WASAPI copy, not an
+    # MME/DirectSound copy. Exclusive mode can't engage on a non-WASAPI stream and
+    # would silently drop to shared (the -9984 trap).
+    ins.sort(key=lambda t: (0 if t[1].get("hostapi") == wa else 1,
+                            0 if any(h in t[1]["name"].lower() for h in DEV_HINTS) else 1))
     for want_wa in (True, False):                         # exact name, WASAPI copy first
         for i, d in ins:
             if d["name"] == name and (not want_wa or d.get("hostapi") == wa):
@@ -136,7 +142,7 @@ def _resolve_by_name(name, forced):
     if forced is not None:
         try: return forced, devs[forced]["name"]
         except Exception: pass
-    for i, d in ins:
+    for i, d in ins:                          # hint match -- WASAPI first (list is sorted)
         if any(h in d["name"].lower() for h in DEV_HINTS):
             return i, d["name"]
     return (ins[0][0], ins[0][1]["name"]) if ins else (None, name)
@@ -207,15 +213,18 @@ def main():
 
     def open_capture(device):
         # EXCLUSIVE: this is the only app on the real card now, so take it clean.
+        last_err = None
         for ch in (1, 2):
             try:
                 es = sd.WasapiSettings(exclusive=True)
                 s = sd.InputStream(device=device, channels=ch, samplerate=RATE, blocksize=0,
                                    dtype="int16", callback=cb, extra_settings=es)
                 return s, "EXCLUSIVE %dch" % ch
-            except Exception:
-                pass
-        print("   .. exclusive unavailable; using shared mode")
+            except Exception as e:
+                last_err = e
+        # Surface WHY exclusive failed (never silent again): wrong host-API copy =
+        # -9984, unsupported native format = format error, device busy, etc.
+        print("   .. exclusive unavailable (%s); using shared mode" % last_err)
         s = sd.InputStream(device=device, channels=1, samplerate=RATE, blocksize=2048,
                            dtype="int16", callback=cb)
         return s, "shared"
