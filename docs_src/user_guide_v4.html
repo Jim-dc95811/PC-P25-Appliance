@@ -33,6 +33,7 @@ figure img{width:100%;display:block;border:1px solid #cdd6e0;border-radius:9px;b
 figure.pop img{width:62%;margin:0 auto}
 figure.half img{width:78%;margin:0 auto}
 figure.wide img{border-radius:6px}
+.keep{break-inside:avoid}
 figcaption{color:#8595a4;font-size:8.6pt;font-style:italic;margin-top:5px;text-align:center}
 table.btns{border-collapse:collapse;width:100%;margin-top:8px}
 table.btns td{border-top:1px solid #e7ecf2;padding:5px 6px;vertical-align:top;font-size:10.3pt;break-inside:avoid}
@@ -85,7 +86,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 
 <section>
 <h2 class="s"><span class="n">1</span> What it is</h2>
-<p>This box turns your P25 radio traffic into a live map. Plug it into a radio and it <b>listens to your fleet off the air</b> &mdash; with no base station helping it, no sign-up, and no account &mdash; and plots every unit that transmits its position, each as a dot labeled with its number. On the same map it shows <b>your own position</b>, it plays the fleet&rsquo;s <b>voice out loud</b>, and it lets a dispatcher <b>drop a destination</b> onto your screen with driving directions to it.</p>
+<p>This box turns your <b>P25</b> radio traffic into a live map (P25 is the digital two-way-radio standard that public-safety fleets use). Plug it into a radio and it <b>listens to your fleet off the air</b> &mdash; with no base station helping it, no sign-up, and no account &mdash; and plots every unit that transmits its position, each as a dot labeled with its number. On the same map it shows <b>your own position</b>, it plays the fleet&rsquo;s <b>voice out loud</b>, and it lets a dispatcher <b>drop a destination</b> onto your screen with driving directions to it.</p>
 <p>It does all of that <span class="off">completely offline</span>. There is no internet, no cell, no cloud, and no monthly anything. The maps are your own files, stored on the box. The directions are figured on the box. The one and only thing that ever reaches it from the outside world is a QR code held up to its camera &mdash; and that crosses as light, through a lens, never as a network connection. The radio is only ever listened to: the box receives, and it never transmits or changes a radio.</p>
 <p>It is built to run as an <b>appliance</b> &mdash; power it on and it comes straight up on the map, no desktop, no password, nothing to launch &mdash; and to be shared, handing the same live map to any phone, tablet or laptop you put on its network.</p>
 <p><b>Who this manual is for.</b> It covers both jobs: <i>setting the box up</i> (Part II &mdash; connecting the radio audio, the GPS, your maps and the network), and <i>operating it</i> (Part III). If someone already built and handed you a working box, you can skip to Part III; if you&rsquo;re wiring one from parts, start at Part II.</p>
@@ -93,8 +94,8 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 
 <section>
 <h2 class="s"><span class="n">2</span> How the whole system works</h2>
-<p>Everything the box does comes from one idea: the radio hands over a single stream of audio that secretly carries two things at once &mdash; the <b>voice</b> you&rsquo;d normally hear, and the <b>GPS position reports</b> the radios send. The box splits that one stream and decodes both. Knowing the path makes every screen and every alarm in this manual make sense, so here is the whole machine on one page.</p>
-<figure class="wide"><img src="user_manual_img/signal_path_diagram.jpeg"><figcaption>The full signal path. Radio sound &rarr; the split &rarr; voice out loud and positions on the map; your own GPS and a QR&rsquo;d destination join them; the map server feeds the box&rsquo;s own screen and every device on the router. Nothing is relayed by a cooperating base, and nothing but a QR ever enters.</figcaption></figure>
+<div class="keep"><p>Everything the box does comes from one idea: the radio hands over a single stream of audio that secretly carries two things at once &mdash; the <b>voice</b> you&rsquo;d normally hear, and the <b>GPS position reports</b> the radios send. The box splits that one stream and decodes both. Knowing the path makes every screen and every alarm in this manual make sense, so here is the whole machine on one page.</p>
+<figure class="wide"><img src="user_manual_img/signal_path_diagram.jpeg"><figcaption>The full signal path. Radio sound &rarr; the split &rarr; voice out loud and positions on the map; your own GPS and a QR&rsquo;d destination join them; the map server feeds the box&rsquo;s own screen and every device on the router. Nothing is relayed by a cooperating base, and nothing but a QR ever enters.</figcaption></figure></div>
 <p>Follow it left to right:</p>
 <ul>
 <li><b>The radio &rarr; the sound card.</b> The receiving radio, parked on your fleet&rsquo;s channel, feeds its <b>detector audio</b> (the raw recovered signal &mdash; see section&nbsp;4) into a USB sound card. That one feed carries both the voice and the GPS data bursts.</li>
@@ -113,6 +114,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <section>
 <h2 class="s"><span class="n">3</span> What you connect</h2>
 <p>A finished box is a Windows PC with five things attached. If someone built yours already, these are in place and you can jump to Part III. If you&rsquo;re assembling one, this is the checklist; the sections that follow cover each in detail.</p>
+<div class="note"><b>Part II is the wiring and the concepts</b> &mdash; what to connect, and what &ldquo;done&rdquo; looks like. The click-by-click software build and the exact network settings are in the separate <b>Install Guide</b>; keep it open alongside this part.</div>
 <table class="spec">
 <tr><td class="k">The PC</td><td>Any capable Windows PC. A stripped, dedicated machine is best (an old laptop given a second life works well) &mdash; it has one job and never sleeps. It needs the internet <b>once</b>, during setup, to install a few helpers; after that it runs fully offline.</td></tr>
 <tr><td class="k">A radio</td><td>A receiver parked on your fleet&rsquo;s P25 channel, set <b>WIDE</b> with the squelch open, feeding its <b>detector audio</b> out (section&nbsp;4).</td></tr>
@@ -204,14 +206,15 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <h2 class="s"><span class="n">9</span> Turning it on</h2>
 <p>The box is a ready-to-run appliance. Power it on and it comes up on the map by itself &mdash; no password, no desktop, nothing to launch. Give it a moment to find its radio, its GPS and your maps, and the live map fills the screen.</p>
 <p>Behind that single screen, the box quietly starts everything in order: it grabs the sound card and begins splitting the audio, starts decoding positions and serving the map, starts the voice decoder, and arms the camera reader &mdash; then shows the full-screen map. You don&rsquo;t manage any of that; if a piece ever stops, the box restarts it on its own.</p>
-<div class="note"><b>What those small windows are.</b> As the box starts, <b>six windows</b> come up and then tuck themselves onto the taskbar, minimized, so the map stays in front: the <b>audio splitter</b> (one window), the <b>voice decoder</b> (four dsd windows &mdash; the decoder and its running logs; section&nbsp;13), and the <b>full-screen map</b> itself. That&rsquo;s normal. Leave them minimized &mdash; they&rsquo;re the engine running. Closing one stops the voice or the whole feed; if that happens, just reboot and the box brings them all back.</div>
+<div class="note"><b>What those small windows are.</b> As the box starts, <b>six windows</b> come up in all: the <b>full-screen map</b> (which stays in front) plus <b>five engine windows</b> that tuck themselves onto the taskbar, minimized, so they never cover the map &mdash; the <b>audio splitter</b> (one window) and the <b>voice decoder</b> (four dsd windows: the decoder and its running logs; section&nbsp;13). That&rsquo;s normal. Leave the five minimized &mdash; they&rsquo;re the engine running. Closing one stops the voice or the whole feed; if that happens, just reboot and the box brings them all back.</div>
 <p>If you don&rsquo;t want the map in front for a moment, tap <b>Min</b> (section&nbsp;18) to drop to the desktop; the box keeps running behind it.</p>
+<p><b>Turning it off.</b> There&rsquo;s no shutdown routine &mdash; at the end of a shift just power the PC down like any computer, or leave it running. It cold-boots straight back to a working map the next time it&rsquo;s turned on.</p>
 </section>
 
 <section>
-<h2 class="s"><span class="n">10</span> The map screen</h2>
+<div class="keep"><h2 class="s"><span class="n">10</span> The map screen</h2>
 <p>Everything happens on one screen. Across the very top is a thin status strip; the rest is your live map.</p>
-<figure class="wide"><img src="user_manual_img/map_screen.png"><figcaption>The live map: your own position and a fleet unit, with the status strip and the full button bar across the top. The imagery here is one of your own offline maps (a Bing-imagery tile package); yours will be whatever map files you&rsquo;ve loaded.</figcaption></figure>
+<figure class="wide"><img src="user_manual_img/map_screen.png"><figcaption>The live map: your own position and a fleet unit, with the status strip and the full button bar across the top. The imagery here is one of your own offline maps (a Bing-imagery tile package); yours will be whatever map files you&rsquo;ve loaded.</figcaption></figure></div>
 <p>The <b>status strip</b> carries, left to right:</p>
 <ul>
 <li>the box&rsquo;s name and version (<b>McNALLY P25 &middot; v4.0</b>) and, next to it, <b>the map currently showing</b> (here, <i>mega 4 grid z 17 Bing</i>);</li>
@@ -232,7 +235,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <p>Each radio that transmits a position appears as a dot, placed where that radio actually is, labeled with its <b>unit number</b> &mdash; or a crew name if you&rsquo;ve given it one (section&nbsp;17). The color is freshness:</p>
 <ul class="dots">
 <li class="g"><b class="lbl">Green &mdash; reporting now.</b> The unit has sent a fresh position within the last little while. Its label reads, for example, <i>Jax&nbsp;24 &middot; now</i>.</li>
-<li class="a"><b class="lbl">Amber &mdash; stale.</b> It hasn&rsquo;t sent a new position lately. The dot stays at its last known spot and the label shows how long it&rsquo;s been &mdash; for example, <i>Brush&nbsp;3 &middot; 7&nbsp;min (stale)</i>.</li>
+<li class="a"><b class="lbl">Amber &mdash; stale.</b> It hasn&rsquo;t sent a new position in about a minute and a half (90&nbsp;seconds). The dot stays at its last known spot and the label shows how long it&rsquo;s been &mdash; for example, <i>Brush&nbsp;3 &middot; 7&nbsp;min (stale)</i>.</li>
 </ul>
 <h3>Where a dot actually comes from</h3>
 <p>You don&rsquo;t have to think about this to use the box, but it&rsquo;s worth seeing once. Each GPS report the box pulls off the air is an ordinary position sentence plus the transmitting radio&rsquo;s own ID &mdash; the number you see on the dot. The box decodes the pair straight out of the radio signal; the raw ID (e.g.&nbsp;<i>9076803</i>) is what you rename to a crew name like <i>Jax&nbsp;24</i>.</p>
@@ -258,15 +261,15 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <p>Recall the split (section&nbsp;2): the radio hands over one stream of detector audio carrying both the voice and the GPS. Inside the box that one stream is copied two ways &mdash; one copy becomes the dots on the map, the other is handed to a decoder called <b>dsd</b>, which turns it into the voice you hear. So the voice and the map are two readings of the exact same wire. That&rsquo;s convenient (one connection does both) and important (if that wire fails, you lose both at once &mdash; section&nbsp;19).</p>
 <figure class="half"><img src="user_manual_img/voice_splitter.png"><figcaption>The <b>splitter</b> window &mdash; the one program that owns the sound card and hands identical audio to every reader (&ldquo;capturing &mdash; 2 client(s)&rdquo; = the voice decoder and the map decoder are both listening to the same feed).</figcaption></figure>
 <h3>What P25 voice is, and what dsd does</h3>
-<p>Your fleet&rsquo;s channel is <b>P25 digital voice</b> &mdash; the speech is sent as data, not as a plain analog tone, so an ordinary scanner on that frequency just hears noise. <b>dsd</b> is a mature, well-proven P25 voice decoder; it takes the digital signal from the shared feed and reconstructs clear speech, which the box plays aloud. You don&rsquo;t operate dsd &mdash; it runs by itself as part of the box starting up.</p>
-<figure class="wide"><img src="user_manual_img/voice_dsd_main.png"><figcaption>One of the voice-decoder windows. It reads the shared feed (<i>TCP Signal Input: localhost:7355</i>), locks the fleet&rsquo;s signal (<i>C4FM / P25p1</i>), and shows the system&rsquo;s NAC (here <i>455</i>). These windows sit <b>minimized</b> on the box so they never cover the map; a technician can open them to watch the live decode, but you never have to.</figcaption></figure>
-<div class="note"><b>Those are the boot windows from section&nbsp;9.</b> The splitter window above, plus four dsd windows like this one (the decoder and its logs), are exactly the six minimized windows you see at startup alongside the map. They&rsquo;re the running engine &mdash; leave them minimized.</div>
+<p>Your fleet&rsquo;s channel is <b>P25 digital voice</b> &mdash; the speech is sent as data, not as a plain analog tone, so an ordinary scanner on that frequency just hears noise. <b>dsd</b> (you&rsquo;ll see it labeled <i>DSD-FME</i> on the box&rsquo;s own windows) is a mature, well-proven P25 voice decoder; it takes the digital signal from the shared feed and reconstructs clear speech, which the box plays aloud. You don&rsquo;t operate dsd &mdash; it runs by itself as part of the box starting up.</p>
+<figure class="wide"><img src="user_manual_img/voice_dsd_main.png"><figcaption>One of the voice-decoder windows (labeled <i>DSD-FME</i> on screen). It reads the shared feed (<i>TCP Signal Input: localhost:7355</i>), locks the fleet&rsquo;s signal (<i>C4FM / P25p1</i>), and shows the system&rsquo;s NAC (here <i>455</i>). These windows sit <b>minimized</b> on the box so they never cover the map; a technician can open them to watch the live decode, but you never have to.</figcaption></figure>
+<div class="note"><b>Those are the boot windows from section&nbsp;9.</b> The splitter window above, plus four dsd windows like this one (the decoder and its logs), are the <b>five engine windows</b> that sit minimized while the map runs in front &mdash; six windows in all. They&rsquo;re the running engine, so leave them minimized.</div>
 <h3>One unit at a time &mdash; what you&rsquo;ll actually hear</h3>
 <p>Because a P25 channel is a single two-way frequency, only one radio transmits at a time. You will never hear two units talking over each other &mdash; a second unit that keys up simply has to wait. And since a transmission is either voice or a GPS burst, the voice you hear and the position updates you see take turns on the air. This is why, during a long conversation, dots can age to amber (the channel is busy with voice), and why, on a quiet channel, positions refresh promptly (the channel is free for data). It&rsquo;s all one channel, doing one thing at a time.</p>
 <h3>The NAC &mdash; your lock on the right system</h3>
 <p>The moment the box decodes a call, the <b>NAC</b> appears in the top strip (shown in hex, e.g.&nbsp;<i>NAC&nbsp;0x455</i>). The NAC is the system&rsquo;s access code &mdash; think of it as a digital tone that says which P25 system a transmission belongs to. Seeing your expected NAC confirms you&rsquo;re parked on the right system and hearing the right fleet. If it&rsquo;s blank, you simply haven&rsquo;t heard a call yet; if it&rsquo;s a value you don&rsquo;t recognize, check the radio is on the channel you meant.</p>
 <h3>Volume, and quiet vs. broken</h3>
-<p>The voice comes from the box&rsquo;s own speakers, so you set the level with the box&rsquo;s own volume. Phones and tablets you connect get the <b>map only</b> &mdash; the sound stays at the box; that&rsquo;s by design, so a crowd of viewers doesn&rsquo;t each need the audio.</p>
+<p>The voice comes from the box&rsquo;s own speakers, so you set the level with the <b>box&rsquo;s own volume</b> &mdash; use the PC&rsquo;s hardware volume keys if it has them, or tap <b>Min</b> (or press <b>Esc</b>) to drop to the Windows desktop, set the volume in the system tray, and go back to the map; it stays where you set it. Phones and tablets you connect get the <b>map only</b> &mdash; the sound stays at the box; that&rsquo;s by design, so a crowd of viewers doesn&rsquo;t each need the audio.</p>
 <p>Telling silence apart from a fault is simple:</p>
 <ul>
 <li><b>Quiet with no red bar</b> &mdash; nobody is talking. Normal. The channel is simply clear.</li>
@@ -286,14 +289,16 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <p>This is the part that makes it a dispatch-in-a-box: a dispatcher far away can drop a pin and a route onto your screen, with nothing wired between you. Here is the whole path, both ends.</p>
 <h3>What dispatch does</h3>
 <p>At the office &mdash; a separate PC, never connected to your box &mdash; the dispatcher works across a couple of screens. On one, Google Maps is open; she right-clicks the location to reveal its coordinates and clicks them to copy. On another screen a simple QR-code web page is waiting; she pastes the coordinates in and a QR code appears. That QR screen is being shared live into a <b>Teams meeting</b> that&rsquo;s already running.</p>
+<div class="note"><b>The dispatch QR page is a provided tool.</b> That simple QR web page (the <i>Dispatch QR Broadcaster</i>) ships with the system &mdash; the dispatcher just opens it in any browser; nothing is installed and it never touches your box. Setting up the dispatch end is covered in its own short guide.</div>
 <h3>How it reaches you &mdash; the air gap</h3>
 <p>You&rsquo;re in that same Teams meeting on your phone, so the instant she shares it, the exact same QR on her screen appears on yours. That <b>picture of a QR</b> is the only thing that crosses to your box &mdash; read by a camera, as light. No network ever reaches into the box, which is exactly why it can stay completely offline and still take a destination from the outside world.</p>
+<div class="note"><b>One thing online &mdash; the phone, not the box.</b> To receive dispatch&rsquo;s QR over Teams, the crew&rsquo;s <b>phone</b> needs internet (through the router&rsquo;s optional Starlink/WAN, or the phone&rsquo;s own cellular). The <b>box</b> never does &mdash; only the <i>picture</i> of the QR crosses to it, through the camera.</div>
 <h3>Putting it on your map</h3>
 <ol>
-<li>On the box&rsquo;s map, tap <b>&#128247; Camera</b>. A camera window opens (&ldquo;Hold phone to camera&rdquo;), with <b>Darker</b> / <b>Brighter</b> controls if you need to tune the exposure for the room&rsquo;s light. The camera stays off until you do this &mdash; it isn&rsquo;t watching otherwise.</li>
+<li>On the box&rsquo;s map, tap <b>&#128247; Camera</b>. A camera window opens (titled <i>GMDS QR Receiver</i> &mdash; the box&rsquo;s QR reader; it reads &ldquo;Hold phone to camera&rdquo;), with <b>Darker</b> / <b>Brighter</b> controls if you need to tune the exposure for the room&rsquo;s light. The camera stays off until you do this &mdash; it isn&rsquo;t watching otherwise.</li>
 <li>Hold your phone, showing dispatch&rsquo;s QR, a few inches in front of the box&rsquo;s camera and keep it steady. <b>There is no capture button</b> &mdash; the box reads it on its own.</li>
 <li>The moment it reads, it says <b>PIN DROPPED</b> and <b>Destination sent to the map</b>: a gold destination pin drops on the map, and the box draws the route from where you are now to it, with written turn-by-turn directions listed in the corner.</li>
-<li>Tap <b>Camera</b> again (or <b>Close and Scan Again</b> / the <b>&times;</b> on the window) to close the camera.</li>
+<li>Tap <b>Camera</b> again to turn the camera off. (To take <i>another</i> destination instead, leave it on and tap <b>Close and Scan Again</b> &mdash; that clears the last read and goes back to scanning.)</li>
 </ol>
 <figure class="wide"><img src="user_manual_img/dispatch_pin_dropped.png"><figcaption>The camera read dispatch&rsquo;s QR: <b>PIN DROPPED</b> &mdash; the destination (its coordinates, and a name if dispatch added one) is now on the map, with the route turns already listing down the left edge.</figcaption></figure>
 <figure class="wide"><img src="user_manual_img/route_and_turns.png"><figcaption>The result on the map: a gold <b>DESTINATION</b> pin, the route line from your unit to it, and the full turn-by-turn list (distance, time, and each turn through &ldquo;You have arrived&rdquo;). Note the <b>Clear</b> button that has appeared in the top bar &mdash; it shows only while a route is up.</figcaption></figure>
@@ -306,7 +311,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <p>The box offers every map file it finds (section&nbsp;6), with no single default &mdash; you choose what&rsquo;s under the dots.</p>
 <ul>
 <li><b>Switch maps.</b> Tap <b>Maps</b> to list the maps already on the box; tap one to switch to it. Switching is instant and doesn&rsquo;t disturb anything else on screen &mdash; your units, Follow and any route all keep running, and the name of the map you&rsquo;re on shows at the top of the screen.</li>
-<li><b>Load another map.</b> <b>Maps &rarr; Pick a map</b> opens a file browser on the box so you can choose a <b>.tpkx</b> or <b>.mbtiles</b> you&rsquo;ve added.</li>
+<li><b>Load another map.</b> The Maps list already shows every map the box found on its own in the usual spot, so most of the time you just tap one. Use <b>Maps &rarr; Pick a map</b> only to load a map from <i>somewhere the box doesn&rsquo;t scan</i> &mdash; it opens a file browser so you can point straight at a <b>.tpkx</b> or <b>.mbtiles</b> anywhere on the box.</li>
 <li><b>Blank the imagery.</b> <b>Blank</b> hides the map picture and shows just the dots on plain white &mdash; useful when you only care about where units are relative to each other, or when you have no map for the area. The dots keep their true positions. Tap again (it now reads <b>Map</b>) to bring the imagery back. Each device remembers its own choice.</li>
 </ul>
 </section>
@@ -339,34 +344,35 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <p>The button bar runs across the top of the map. Each button is covered here in turn &mdash; what it does, how to use it, and what it looks like. Two of them appear only when they apply: <b>Clear</b> shows only while a dispatched route is up, and <b>Min</b> shows only on the box&rsquo;s own screen (not on phones).</p>
 <figure class="wide"><img src="user_manual_img/map_screen.png"><figcaption>The full button bar across the top of the map. From here: Blank &middot; Follow &middot; Alias &middot; Maps &middot; Phone &middot; Min &middot; Camera (with Clear appearing when a route is live). On the right: the NAC, the clock, the unit count, and the green health dot.</figcaption></figure>
 
-<h3 class="btn"><span class="chip">&#9723; Blank</span> hide the imagery</h3>
+<div class="keep"><h3 class="btn"><span class="chip">&#9723; Blank</span> hide the imagery</h3>
 <p>Drops the map picture to plain white and shows just the dots &mdash; the units keep their true positions. Use it when you only want the relative picture of where everyone is, or when you have no map loaded for the area. The button then reads <b>Map</b>; tap it again to bring the imagery back. Each device (the box and each phone) remembers its own choice. (See also section&nbsp;15.)</p>
-<figure class="pop"><img src="user_manual_img/btn_blank.png"><figcaption>Blank on: the imagery is hidden, the dots remain in place, and the button now reads <b>Map</b> to toggle it back.</figcaption></figure>
+<figure class="pop"><img src="user_manual_img/btn_blank.png"><figcaption>Blank on: the imagery is hidden, the dots remain in place, and the button now reads <b>Map</b> to toggle it back.</figcaption></figure></div>
 
-<h3 class="btn"><span class="chip">&#128205; Follow</span> keep yourself centered</h3>
-<p>Keeps <b>MY POSITION</b> in the middle of the screen as you move &mdash; the map re-centers on your teal dot at each GPS update, so you don&rsquo;t have to chase it while driving. You keep full zoom control. It&rsquo;s <b>off by default</b>; tap it on (it lights up) and tap it off again to pan the map freely. Each device remembers its own choice. (See also section&nbsp;12.) In the picture at the top of this section, Follow is the lit (green) button.</p>
+<div class="keep"><h3 class="btn"><span class="chip">&#128205; Follow</span> keep yourself centered</h3>
+<p>Keeps <b>MY POSITION</b> in the middle of the screen as you move &mdash; the map re-centers on your teal dot at each GPS update, so you don&rsquo;t have to chase it while driving. You keep full zoom control. It&rsquo;s <b>off by default</b>; tap it on (it lights up) and tap it off again to pan the map freely. Each device remembers its own choice. In the picture at the top of this section, Follow is the lit (green) button. (See also section&nbsp;12.)</p>
+<p>With a dispatched route up (section&nbsp;14), Follow keeps you centered &mdash; so the destination pin may sit off-screen. Zoom out to see both you and the pin, or tap Follow off to pan to the destination.</p></div>
 
-<h3 class="btn"><span class="chip">&#128506; Maps</span> switch or load a map</h3>
-<p>Lists every map file the box has found and lets you switch between them with a tap &mdash; the switch is instant and doesn&rsquo;t disturb your units, Follow or a live route; the name of the map you&rsquo;re on shows at the top-left of the screen. <b>Maps &rarr; Pick a map</b> opens a file browser on the box to load a <b>.tpkx</b> or <b>.mbtiles</b> you&rsquo;ve added. (See also sections&nbsp;6 and&nbsp;15.)</p>
+<div class="keep"><h3 class="btn"><span class="chip">&#128506; Maps</span> switch or load a map</h3>
+<p>Lists every map file the box has found and lets you switch between them with a tap &mdash; the switch is instant and doesn&rsquo;t disturb your units, Follow or a live route; the name of the map you&rsquo;re on shows at the top-left of the screen. <b>Maps &rarr; Pick a map</b> opens a file browser on the box to load a <b>.tpkx</b> or <b>.mbtiles</b> from a spot the box doesn&rsquo;t scan on its own. (See also sections&nbsp;6 and&nbsp;15.)</p></div>
 
-<h3 class="btn"><span class="chip">&#128241; Phone</span> open the map on another device</h3>
+<div class="keep"><h3 class="btn"><span class="chip">&#128241; Phone</span> open the map on another device</h3>
 <p>Shows a <b>QR code</b> and the box&rsquo;s web address. Any phone, tablet or laptop on the same network scans the QR (or types the address) to open the same live map in its browser &mdash; no app, nothing to install. The voice stays at the box; the devices get the map only. (See also section&nbsp;16.)</p>
-<figure class="pop"><img src="user_manual_img/btn_phone_qr.png"><figcaption>The Phone QR and the box&rsquo;s map address beneath it.</figcaption></figure>
+<figure class="pop"><img src="user_manual_img/btn_phone_qr.png"><figcaption>The Phone QR and the box&rsquo;s map address beneath it.</figcaption></figure></div>
 
-<h3 class="btn"><span class="chip">&#127991; Alias</span> name units &amp; housekeeping</h3>
+<div class="keep"><h3 class="btn"><span class="chip">&#127991; Alias</span> name units &amp; housekeeping</h3>
 <p>Opens the naming panel: give any unit number a crew name (it shows within seconds and sticks even while that radio is silent), set how long a quiet unit lingers before it drops off (two minutes up to <b>Never</b>), and drop a stale unit off the map right now. You can also name a unit before it ever transmits, so it&rsquo;s labeled the instant it first keys up. (See also section&nbsp;17.)</p>
-<figure class="pop"><img src="user_manual_img/btn_alias_panel.png"><figcaption>The Alias / naming panel.</figcaption></figure>
+<figure class="pop"><img src="user_manual_img/btn_alias_panel.png"><figcaption>The Alias / naming panel.</figcaption></figure></div>
 
-<h3 class="btn"><span class="chip">&#128247; Camera</span> scan a dispatch destination</h3>
-<p>Turns the dispatch-QR camera on or off. It&rsquo;s <b>off by default</b> &mdash; it isn&rsquo;t watching until you turn it on &mdash; and you turn it on only while you&rsquo;re taking a destination from dispatch. On, a camera window opens; hold the phone&rsquo;s QR steady in front of the lens (there&rsquo;s no capture button) and the box drops the pin and draws the route. Tap Camera again, or the window&rsquo;s close button, to turn it back off. (See also section&nbsp;14.)</p>
-<figure class="wide"><img src="user_manual_img/btn_camera_window.png"><figcaption>The camera window, open and waiting for a QR, with <b>Darker</b> / <b>Brighter</b> exposure controls for the room&rsquo;s light.</figcaption></figure>
+<div class="keep"><h3 class="btn"><span class="chip">&#128247; Camera</span> scan a dispatch destination</h3>
+<p>Turns the dispatch-QR camera on or off. It&rsquo;s <b>off by default</b> &mdash; it isn&rsquo;t watching until you turn it on &mdash; and you turn it on only while you&rsquo;re taking a destination from dispatch. On, the <i>GMDS QR Receiver</i> window opens; hold the phone&rsquo;s QR steady in front of the lens (there&rsquo;s no capture button) and the box drops the pin and draws the route. Tap Camera again to turn it back off. (See also section&nbsp;14.)</p>
+<figure class="wide"><img src="user_manual_img/btn_camera_window.png"><figcaption>The camera window, open and waiting for a QR, with <b>Darker</b> / <b>Brighter</b> exposure controls for the room&rsquo;s light.</figcaption></figure></div>
 
-<h3 class="btn"><span class="chip">&#10005; Clear</span> wipe the destination for everyone</h3>
-<p>Appears in the bar <b>only while a dispatched route is up</b>. Tapping it wipes the destination pin, the route line and the turn list &mdash; for the whole crew, on every device viewing the map &mdash; so you&rsquo;re ready for the next run. (The small <b>&times;</b> on the turn-list panel only hides the list on your own screen; <b>Clear</b> is the shared wipe.) (See also section&nbsp;14.)</p>
-<figure class="wide"><img src="user_manual_img/route_and_turns.png"><figcaption>With a route live, the <b>Clear</b> button appears in the top bar (next to Phone). It wipes the gold pin, the route and the turns for everyone.</figcaption></figure>
+<div class="keep"><h3 class="btn"><span class="chip">&#10005; Clear</span> wipe the destination for everyone</h3>
+<p>Appears in the bar <b>only while a dispatched route is up</b>. Tapping it wipes the destination pin, the route line and the turn list &mdash; for the whole crew, on every device viewing the map &mdash; so you&rsquo;re ready for the next run. Unlike <b>Min</b>, Clear is <i>not</i> box-only: anyone viewing the map, on the box or on a phone, can tap it, and it clears for everyone. (The small <b>&times;</b> on the turn-list panel only hides the list on your own screen; <b>Clear</b> is the shared wipe.) (See also section&nbsp;14.)</p>
+<figure class="wide"><img src="user_manual_img/route_and_turns.png"><figcaption>With a route live, the <b>Clear</b> button appears in the top bar (next to Phone). It wipes the gold pin, the route and the turns for everyone.</figcaption></figure></div>
 
-<h3 class="btn"><span class="chip">&#128469; Min</span> drop to the desktop</h3>
-<p>Minimizes the full-screen map to the Windows desktop without closing anything &mdash; the box keeps running behind it, and you can bring the map back from the taskbar (or it returns on the next reboot). Pressing <b>Esc</b> does the same thing. This button appears <b>only on the box&rsquo;s own screen</b>, not on phones or tablets viewing the map. (See also section&nbsp;9.)</p>
+<div class="keep"><h3 class="btn"><span class="chip">&#128469; Min</span> drop to the desktop</h3>
+<p>Minimizes the full-screen map to the Windows desktop without closing anything &mdash; the box keeps running behind it, and you can bring the map back from the taskbar (or it returns on the next reboot). Pressing <b>Esc</b> does the same thing. This button appears <b>only on the box&rsquo;s own screen</b>, not on phones or tablets viewing the map. (See also section&nbsp;9.)</p></div>
 </section>
 
 <div class="part"><div class="pk">Part IV</div><h2>Care &amp; reference</h2></div>
@@ -390,7 +396,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <tr><td class="k">A phone can&rsquo;t open the map</td><td>It must be on the same network as the box (Wi-Fi or Ethernet). Re-check it joined the router, then scan the Phone QR again or type the address shown. (Section&nbsp;16.)</td></tr>
 <tr><td class="k">The camera won&rsquo;t read a QR</td><td>Tap <b>Camera</b> to turn it on (it&rsquo;s off by default), then hold the phone&rsquo;s QR steady a few inches from the lens &mdash; good light helps, and the <b>Darker</b>/<b>Brighter</b> buttons tune it. It reads on its own; there&rsquo;s no button. (Section&nbsp;14.)</td></tr>
 <tr><td class="k">The wrong NAC, or none</td><td>If traffic is clearly happening but the NAC never appears or isn&rsquo;t the one you expect, you&rsquo;re likely on the wrong channel or the audio isn&rsquo;t reaching the box. (Section&nbsp;13.)</td></tr>
-<tr><td class="k">Extra windows on the taskbar</td><td>Normal. The splitter and the four dsd voice windows (section&nbsp;9) sit minimized while the box runs. Leave them &mdash; they&rsquo;re the engine. Don&rsquo;t close them.</td></tr>
+<tr><td class="k">Extra windows on the taskbar</td><td>Normal. Five engine windows &mdash; the splitter and four dsd voice windows (section&nbsp;9) &mdash; sit minimized while the map runs in front. Leave them; they&rsquo;re the engine. Don&rsquo;t close them.</td></tr>
 <tr><td class="k">&ldquo;It has no internet&rdquo;</td><td>That&rsquo;s normal &mdash; the box is meant to be offline. It is not a fault; it&rsquo;s the whole design.</td></tr>
 </table>
 <div class="note tip"><b>When in doubt, follow the one feed.</b> Voice and dots both come from the radio&rsquo;s detector audio through the sound card. If both are wrong, suspect that one connection first; if only one is wrong, the fault is on that side alone.</div>
