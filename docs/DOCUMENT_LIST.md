@@ -149,12 +149,21 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
     Last : 2026-11-30 era
 
 - Software & Security Assessment.pdf
-    What : the IT/security deployment review (components, 4 deps, 3 LAN ports,
-           zero outbound, ranked risks).
-    Lives: package root  ·  Ver: v2.6-era
-    Source: [none committed]  (CLAUDE.md references docs_src/security_review.html
-            -- NOT in the repo; rebuild if edited)
-    Last : 2026-11-30 era
+    What : the IT/security deployment review (every component, 7 PyPI deps, the
+           LAN ports 8080/10110 + loopback 7355/8099, zero outbound, ranked risks).
+    Lives: package root  ·  Ver: v4.0
+    Source: [committed] docs_src/security_review.html  (render: render_str.py
+            with ABS paths; rendered PDF is a gitignored artifact)
+    Last : 2026-12-06 -- AUDITED against the live v4.0 package + CORRECTED. The
+           doc had claimed the pre-4.0 voice files "do not exist in 4.0"; they DO
+           still ship (imbe_decode/imbe_tables/voice_frames/voice_ws + imbe_ota.exe
+           + voice_build/) -- v4.0 is kept pristine (Jim: harmless, not worth a
+           4.1), so the DOC was fixed to disclose them as present-but-inert dead
+           code (new risk R8 + §3.2 rewrite + §3 folder inventory incl. Exclusive
+           Test / UFO202 Audio Probe). Also added the appliance's loopback :8099
+           single-instance lock to §6. Corrected PDF -> Jim's Downloads as
+           "Software & Security Assessment (v4.0 corrected).pdf" (package copy left
+           untouched -- pristine 4.0; Jim's call to swap in / update on Drive).
 
 - Running It as an Appliance.pdf
     What : appliance-hardening doctrine + concrete Windows steps.
