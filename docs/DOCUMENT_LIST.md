@@ -73,11 +73,33 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
    Folder\ ; copied forward with every version clone)
 ================================================================================
 
-- Claude McNally P25 Receiver User Guide.md  /  .pdf
-    What : the end-user operating guide (how to run the receiver + map).
-    Lives: package root (both the .md and the rendered .pdf)
-    Ver  : current package  ·  Source: [self] (the .md; PDF rendered from it)
-    Last : 2026-11-30 era  ·  Note: PDF is a Chromium print of the .md.
+- Claude McNally P25 Receiver User Manual (User Guide) .pdf
+    What : the end-user OPERATING manual (how to run the receiver + map day to
+           day). 25 pp, 20 sections in 4 parts. Distinct from the Install Guide
+           (which is setup-only).
+    Lives: package root (.pdf) + delivered to Jim's Downloads as
+           "Claude McNally P25 Receiver User Manual v4.0.pdf"
+    Ver  : v4.0  ·  Source: [committed] docs_src/user_guide_v4.html
+           (render: docs_src/render_str.py with ABS paths -> Playwright page.pdf;
+            images in docs_src/user_manual_img/ -- 12 REAL live-box screenshots +
+            signal_path_diagram.jpeg + red_alert_bar.png, referenced by relative
+            path so Playwright loads them. Rendered PDF is a gitignored artifact.)
+    Last : 2026-12-06 (REWORKED from the prior 18-pp draft -> 25 pp. Every mock
+           screenshot replaced with Jim's real live-box shots; §18 "Every button"
+           became ONE SECTION PER BUTTON (Blank/Follow/Maps/Phone/Alias/Camera/
+           Clear/Min), each with its own shot; added the real 6-window boot
+           (1 splitter + 4 dsd + map), the status-strip health dot, the decode
+           proof ($GNGGA+$PP25,9076803), the voice/splitter windows, the dispatch
+           camera->PIN DROPPED->route flow, and tightened §7 to the asymmetric
+           .137 model. All facts code-verified (map.html, units_kml.py,
+           appliance_display.pyw), not from notes. THEN two cold blind auditors
+           (form/layout + content/operability) -- no blockers -- folded: button
+           entries made atomic (keep-together), window count made consistent
+           (6 total / 5 minimized), voice-volume how-to, dispatch-needs-phone-
+           online, stale threshold ~90 s, pick-a-map vs auto-discovery, GMDS
+           window named, P25 defined up front, shutdown note, Clear-for-any-
+           viewer. Master-folder PACKAGE fold-in (shipping the new PDF inside the
+           version folder) is Jim's freeze/bump call.)
 
 - Build It With Your AI - P25 Appliance v4.0.pdf
     What : the "hand this to your AI and build the box together" guide, now
@@ -316,9 +338,10 @@ E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
 ================================================================================
 MAINTENANCE REMINDERS  (open doc chores, oldest first)
 ================================================================================
-- User Guide (package, [self] .md) does not yet document the v4.0 buttons
-  (Clear / Min / Camera, the stale-linger dropdown, drop-a-stale-icon). v4.0 is
-  now PROVEN, so this is clear to do -- add them + re-render the PDF next pass.
+- [DONE 2026-12-06] User Manual reworked to v4.0: all buttons documented (one
+  section each, incl. Clear/Min/Camera), stale-linger + drop-a-stale covered,
+  real screenshots, two blind audits folded. Open only: Jim's freeze/bump to
+  ship the new PDF inside the master version folder (it's already in Downloads).
 - v4.0 Drive-download redo (2026-12-05): the Downloads copy now carries the v4.0
   Dependency Manifest + Build Record + the new appliance Build-It-With-Your-AI,
   and both the Manifest + Build Record were also added to the master package.
