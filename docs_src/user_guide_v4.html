@@ -219,7 +219,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <ul>
 <li>the box&rsquo;s name and version (<b>McNALLY P25 &middot; v4.0</b>) and, next to it, <b>the map currently showing</b> (here, <i>mega 4 grid z 17 Bing</i>);</li>
 <li>the <b>buttons</b> (section&nbsp;18);</li>
-<li>and on the right: the <b>NAC</b> (your P25 system&rsquo;s access code, shown once a call is heard &mdash; it confirms you&rsquo;re locked to the right system), the <b>clock</b>, the <b>unit count</b> (how many units are on the map right now), and a small <b>health dot</b>. The dot glows <b>green</b> when the box is healthy and turns <b>red</b> the moment a feed drops (it pairs with the red bar in section&nbsp;19), so a glance at the top-right corner tells you the box is well.</li>
+<li>and on the right: the <b>clock</b>, the <b>unit count</b> (how many units are on the map right now), and a small <b>health dot</b>. The dot glows <b>green</b> when the box is healthy and turns <b>red</b> the moment a feed drops (it pairs with the red bar in section&nbsp;19), so a glance at the top-right corner tells you the box is well. (The system&rsquo;s <b>NAC</b> &mdash; the code that confirms you&rsquo;re locked to the right P25 system &mdash; is shown by the voice decoder in its own window, not here on the map; see section&nbsp;13.)</li>
 </ul>
 <p>The map itself you pan and zoom like any map &mdash; drag to move, the <b>+</b>/<b>&ndash;</b> buttons or a pinch to zoom. Units are drawn where they actually are and <b>never move the view on their own</b> &mdash; they key up from all over, so the box leaves the map where you put it. On it you&rsquo;ll see three kinds of marker, told apart by color:</p>
 <ul class="dots">
@@ -267,7 +267,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <h3>One unit at a time &mdash; what you&rsquo;ll actually hear</h3>
 <p>Because a P25 channel is a single two-way frequency, only one radio transmits at a time. You will never hear two units talking over each other &mdash; a second unit that keys up simply has to wait. And since a transmission is either voice or a GPS burst, the voice you hear and the position updates you see take turns on the air. This is why, during a long conversation, dots can age to amber (the channel is busy with voice), and why, on a quiet channel, positions refresh promptly (the channel is free for data). It&rsquo;s all one channel, doing one thing at a time.</p>
 <h3>The NAC &mdash; your lock on the right system</h3>
-<p>The moment the box decodes a call, the <b>NAC</b> appears in the top strip (shown in hex, e.g.&nbsp;<i>NAC&nbsp;0x455</i>). The NAC is the system&rsquo;s access code &mdash; think of it as a digital tone that says which P25 system a transmission belongs to. Seeing your expected NAC confirms you&rsquo;re parked on the right system and hearing the right fleet. If it&rsquo;s blank, you simply haven&rsquo;t heard a call yet; if it&rsquo;s a value you don&rsquo;t recognize, check the radio is on the channel you meant.</p>
+<p>The <b>NAC</b> is the system&rsquo;s access code &mdash; think of it as a digital tone that says which P25 system a transmission belongs to. The moment the box decodes a call, the voice decoder shows the NAC in <b>its own window</b>, on the <i>Call Info</i> line (here, <i>455</i> &mdash; see the window above). Seeing your expected NAC confirms you&rsquo;re parked on the right system and hearing the right fleet. The NAC is a voice-decoder reading, so it lives in that window &mdash; it is <b>not</b> shown on the map itself; the map&rsquo;s job is positions. If you don&rsquo;t recognize the NAC the decoder reports, check the radio is on the channel you meant.</p>
 <h3>Volume, and quiet vs. broken</h3>
 <p>The voice comes from the box&rsquo;s own speakers, so you set the level with the <b>box&rsquo;s own volume</b> &mdash; use the PC&rsquo;s hardware volume keys if it has them, or tap <b>Min</b> (or press <b>Esc</b>) to drop to the Windows desktop, set the volume in the system tray, and go back to the map; it stays where you set it. Phones and tablets you connect get the <b>map only</b> &mdash; the sound stays at the box; that&rsquo;s by design, so a crowd of viewers doesn&rsquo;t each need the audio.</p>
 <p>Telling silence apart from a fault is simple:</p>
@@ -280,7 +280,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <li>Make sure a unit is actually keying up. The box only plays real traffic &mdash; there&rsquo;s nothing to hear on a silent channel.</li>
 <li>Check the box&rsquo;s volume and that its speakers/output are on.</li>
 <li>Confirm the radio side: on the right P25 channel, set WIDE, squelch open, feeding detector audio at a clean (not clipping) level into the sound card (section&nbsp;4). Most voice trouble is really audio-tap trouble.</li>
-<li>If the NAC is wrong or never appears while traffic is clearly happening, you&rsquo;re likely on the wrong channel or the audio isn&rsquo;t reaching the box.</li>
+<li>If the NAC in the voice-decoder window is wrong or never appears while traffic is clearly happening, you&rsquo;re likely on the wrong channel or the audio isn&rsquo;t reaching the box.</li>
 </ul>
 </section>
 
@@ -342,7 +342,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <section>
 <h2 class="s"><span class="n">18</span> Every button, one at a time</h2>
 <p>The button bar runs across the top of the map. Each button is covered here in turn &mdash; what it does, how to use it, and what it looks like. Two of them appear only when they apply: <b>Clear</b> shows only while a dispatched route is up, and <b>Min</b> shows only on the box&rsquo;s own screen (not on phones).</p>
-<figure class="wide"><img src="user_manual_img/map_screen.png"><figcaption>The full button bar across the top of the map. From here: Blank &middot; Follow &middot; Alias &middot; Maps &middot; Phone &middot; Min &middot; Camera (with Clear appearing when a route is live). On the right: the NAC, the clock, the unit count, and the green health dot.</figcaption></figure>
+<figure class="wide"><img src="user_manual_img/map_screen.png"><figcaption>The full button bar across the top of the map. From here: Blank &middot; Follow &middot; Alias &middot; Maps &middot; Phone &middot; Min &middot; Camera (with Clear appearing when a route is live). On the right: the clock, the unit count, and the green health dot.</figcaption></figure>
 
 <div class="keep"><h3 class="btn"><span class="chip">&#9723; Blank</span> hide the imagery</h3>
 <p>Drops the map picture to plain white and shows just the dots &mdash; the units keep their true positions. Use it when you only want the relative picture of where everyone is, or when you have no map loaded for the area. The button then reads <b>Map</b>; tap it again to bring the imagery back. Each device (the box and each phone) remembers its own choice. (See also section&nbsp;15.)</p>
@@ -395,7 +395,7 @@ table.spec td.k{font-weight:800;color:#16365c;width:150px;background:#f6f9fc}
 <tr><td class="k">No map imagery under the dots</td><td>The box needs a map file for your area. Tap <b>Maps &rarr; Pick a map</b> and choose a .tpkx/.mbtiles you&rsquo;ve put on the box. The dots still plot without one. (Section&nbsp;15.)</td></tr>
 <tr><td class="k">A phone can&rsquo;t open the map</td><td>It must be on the same network as the box (Wi-Fi or Ethernet). Re-check it joined the router, then scan the Phone QR again or type the address shown. (Section&nbsp;16.)</td></tr>
 <tr><td class="k">The camera won&rsquo;t read a QR</td><td>Tap <b>Camera</b> to turn it on (it&rsquo;s off by default), then hold the phone&rsquo;s QR steady a few inches from the lens &mdash; good light helps, and the <b>Darker</b>/<b>Brighter</b> buttons tune it. It reads on its own; there&rsquo;s no button. (Section&nbsp;14.)</td></tr>
-<tr><td class="k">The wrong NAC, or none</td><td>If traffic is clearly happening but the NAC never appears or isn&rsquo;t the one you expect, you&rsquo;re likely on the wrong channel or the audio isn&rsquo;t reaching the box. (Section&nbsp;13.)</td></tr>
+<tr><td class="k">The wrong NAC, or none</td><td>Check the NAC in the <b>voice-decoder window</b> (not the map). If traffic is clearly happening but the NAC there never appears or isn&rsquo;t the one you expect, you&rsquo;re likely on the wrong channel or the audio isn&rsquo;t reaching the box. (Section&nbsp;13.)</td></tr>
 <tr><td class="k">Extra windows on the taskbar</td><td>Normal. Five engine windows &mdash; the splitter and four dsd voice windows (section&nbsp;9) &mdash; sit minimized while the map runs in front. Leave them; they&rsquo;re the engine. Don&rsquo;t close them.</td></tr>
 <tr><td class="k">&ldquo;It has no internet&rdquo;</td><td>That&rsquo;s normal &mdash; the box is meant to be offline. It is not a fault; it&rsquo;s the whole design.</td></tr>
 </table>

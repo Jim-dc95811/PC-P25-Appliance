@@ -100,6 +100,18 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
            window named, P25 defined up front, shutdown note, Clear-for-any-
            viewer. Master-folder PACKAGE fold-in (shipping the new PDF inside the
            version folder) is Jim's freeze/bump call.)
+    Last : 2026-12-06 (later) -- FULL re-audit of all 20 sections against the LIVE
+           master-folder v4.0 code (map.html, units_kml.py, traveler_pc.py,
+           combo_core.py, appliance_display.pyw, splitter.py, GMDS reader) + Jim's
+           real screenshots. One substantive correction: the NAC was wrongly shown
+           as a MAP top-strip feature -- the voice-free appliance emits no
+           $PLKT,NAC, map.html leaves that field blank, and the NAC is a dsd-WINDOW
+           reading (Call Info "455"). Fixed in 5 places. Everything else verified
+           true (signal path, 6-window boot, 90s stale, GPS binary/serial+fix>=1,
+           maps scan/no-default, .137 network, Camera->/camera flag->GMDS window,
+           all 8 buttons, every GMDS on-screen string, alarms SOUND CARD/GPS LOST).
+           Corrected PDF re-rendered + in Jim's Downloads; Jim updated it
+           version-wise on the Google Drive. Master-folder fold-in still his call.)
 
 - Build It With Your AI - P25 Appliance v4.0.pdf
     What : the "hand this to your AI and build the box together" guide, now
