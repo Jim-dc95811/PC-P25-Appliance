@@ -36,7 +36,7 @@ tr:nth-child(even) td{background:#f5f8fa}
 
 <h1>The Audio-Capture Path</h1>
 <p class="sub">Getting the radio's audio into the decoder, cleanly — an engineering reference</p>
-<p class="by">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; v2.6 &nbsp;·&nbsp; 2026‑11‑27</p>
+<p class="by">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; v4.1 &nbsp;·&nbsp; 2026‑12‑07</p>
 
 <p class="lede">This document explains, end to end, how the receiver gets the radio's detector audio off the sound card and into the decoder <em>without Windows altering it</em> — why that matters, the audio‑level science behind it, and the four separate bugs that stood between "we asked for exclusive mode" and "exclusive mode actually engaged." It is written for a radio engineer who is not a Windows‑audio specialist: every term is explained where it first appears, and there is a glossary at the end.</p>
 
@@ -105,6 +105,8 @@ tr:nth-child(even) td{background:#f5f8fa}
 <h3>5.4 · The gotcha that hid everything — a buffered log</h3>
 <p>Through much of the hunt the decoder log looked <em>empty</em>, which made it impossible to see whether exclusive had engaged. The cause was unrelated to audio: when the launcher redirects the decoder's output to <code>decoder_log.txt</code>, Windows <strong>block‑buffers stdout</strong> (it only flushes in large chunks when output isn't a console). So the status line <code>audio capture: EXCLUSIVE/shared mode</code> — an ordinary <code>print()</code> — sat in a buffer and never reached the file, while Python warnings (which go to <em>stderr</em>, unbuffered) were the only thing that ever appeared. Reconfiguring stdout/stderr to <strong>line‑buffered</strong> at startup made the log live, and the truth became visible immediately.</p>
 
+<h3>5.5 · The same fault, one layer out — the appliance's boot path <span class="tag">v4.1</span></h3>
+<p>In the dedicated appliance the sound card is owned not by the receiver but by a small dedicated <code>splitter</code> program that captures once and fans identical audio to both the voice decoder and the map decoder. It carries the same WASAPI‑exclusive capture code — and in <strong>v4.1</strong> the very bug of §5.1 reappeared in it, in a path the receiver's fix had not covered. The appliance boots with no operator at the keyboard, so the splitter resolves its card <em>non‑interactively, by name</em>; that boot resolver (<code>_resolve_by_name</code>) was not applying the WASAPI‑first ranking, so it returned the card's <strong>MME</strong> copy (MME enumerates first on Windows), exclusive raised <strong>−9984</strong>, and a bare <code>except</code> dropped it silently to shared — the splitter ran shared on the box even with the operator's "exclusive control" box ticked. The fix is §5.1 applied to the boot resolver: rank the WASAPI instance first so the non‑interactive path lands on the WASAPI twin, and <strong>surface the real error</strong> instead of swallowing it, so a silent fallback can never hide again. Proven on the box (operator: <em>"exclusive mode obtained"</em>).</p>
 <h2>6 · The method that cracked it — isolate before you integrate</h2>
 <p>The decisive move, at the operator's insistence, was to stop testing through the full program and write a <strong>tiny direct probe</strong> that did one thing: enumerate every input device with its host API, then try to open the card's WASAPI instance in exclusive mode and print exactly what happened, at 1 and 2 channels, via both a callback stream and <code>rec()</code>. One run turned four invisible silent fallbacks into one readable table:</p>
 <pre><code>idx 15  [Windows WASAPI]  'Microphone (2- USB Audio CODEC )'
@@ -183,6 +185,6 @@ while running:
 </dl>
 
 <hr>
-<p style="color:#8595a4;font-size:9pt">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — audio‑capture engineering reference, v2.6. Receive‑only throughout: a radio is never transmitted to or altered.</p>
+<p style="color:#8595a4;font-size:9pt">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — audio‑capture engineering reference, v4.1. Receive‑only throughout: a radio is never transmitted to or altered.</p>
 
 </body></html>

@@ -49,8 +49,8 @@ A. RULING / CONTINUITY  (not shipped; govern the project)
     What : the deliverable-doc ledger.
     Lives: C:\Current Master Folder\Document List.txt  (+ repo docs/DOCUMENT_LIST.md)
     Ver  : living  ·  Source: [self]
-    Last : 2026-12-06 (Install Guide marked COMPLETE + live on Drive;
-           master <-> repo re-synced via the bridge this session.)
+    Last : 2026-12-07 (v4.1 DOC AUDIT -- whole package-doc set reconciled to the
+           Google-newest snapshot + re-rendered to v4.1; see the v4.1 block below.)
 
 - CLAUDE.md
     What : AI continuity + the resume protocol + THE DELIVERY GATE + landmines.
@@ -100,42 +100,6 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
            window named, P25 defined up front, shutdown note, Clear-for-any-
            viewer. Master-folder PACKAGE fold-in (shipping the new PDF inside the
            version folder) is Jim's freeze/bump call.)
-    Last : 2026-12-06 (later) -- FULL re-audit of all 20 sections against the LIVE
-           master-folder v4.0 code (map.html, units_kml.py, traveler_pc.py,
-           combo_core.py, appliance_display.pyw, splitter.py, GMDS reader) + Jim's
-           real screenshots. One substantive correction: the NAC was wrongly shown
-           as a MAP top-strip feature -- the voice-free appliance emits no
-           $PLKT,NAC, map.html leaves that field blank, and the NAC is a dsd-WINDOW
-           reading (Call Info "455"). Fixed in 5 places. Everything else verified
-           true (signal path, 6-window boot, 90s stale, GPS binary/serial+fix>=1,
-           maps scan/no-default, .137 network, Camera->/camera flag->GMDS window,
-           all 8 buttons, every GMDS on-screen string, alarms SOUND CARD/GPS LOST).
-           Corrected PDF re-rendered + in Jim's Downloads; Jim updated it
-           version-wise on the Google Drive. Master-folder fold-in still his call.)
-    Last : 2026-12-06 (later) -- §14 EXPANDED to convey the whole dispatch tool
-           chain in order (Jim: "google maps - clipboard - broadcaster - teams -
-           phone - appliance - remote users", starting at the clipboard): rewrote
-           §14 as Links 1-5 with Jim's real screenshots (dispatch_gmaps_copy.png =
-           right-click Google Maps -> copy coordinate; dispatch_broadcaster.png =
-           the v6 Broadcaster w/ the Sender field) + the Broadcaster's Sender
-           default ("Dispatch", never "Unknown Sender") + a NEW "pre-printed cards
-           for common destinations" no-Teams shortcut (make the QR once, print it,
-           keep it in the vehicle, scan it like a phone screen) + an EXAMPLE CARD
-           SHEET figure (dispatch_sample_cards.png: 4 sample cards w/ real QRs,
-           generated with the Broadcaster's encoder -- illustrative per Jim, "just
-           showing humans pics"). Now 28 pp. Delivered to Downloads as
-           "...v4.0 (dispatch + cards).pdf". NOTE (separate, flagged to Jim): the
-           from-scratch QR encoder has a narrow edge case -- a few payload lengths
-           don't single-shot cv2-decode (box reader uses cv2 but is multi-frame +
-           contrast-variant, so likely fine live); worth a bench check, not fixed.)
-    Last : 2026-12-06 (latest) -- §14 Link 2 UPDATED for Broadcaster v7: Address
-           field removed, one Sender field default "-" (never "Unknown Sender");
-           figure swapped to the v7 screenshot (dispatch_broadcaster_v7.png). PDF
-           re-rendered (4,571,787 B) -> Downloads; Jim updated it on Drive as
-           "Claude McNally P25 Receiver User Guide.pdf". The QR-encoder single-shot
-           quirk above is now PARKED by Jim (seen 54/58/66 chars; the short "-"
-           default sidesteps it; box reader is multi-frame). Dispatch-side + docs
-           only; box v4.0 pristine.
 
 - Build It With Your AI - P25 Appliance v4.0.pdf
     What : the "hand this to your AI and build the box together" guide, now
@@ -173,29 +137,12 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
     Last : 2026-11-30 era
 
 - Software & Security Assessment.pdf
-    What : the IT/security deployment review (every component, 7 PyPI deps, the
-           LAN ports 8080/10110 + loopback 7355/8099, zero outbound, ranked risks).
-    Lives: package root  ·  Ver: v4.0
-    Source: [committed] docs_src/security_review.html  (render: render_str.py
-            with ABS paths; rendered PDF is a gitignored artifact)
-    Last : 2026-12-06 -- AUDITED against the live v4.0 package + CORRECTED. The
-           doc had claimed the pre-4.0 voice files "do not exist in 4.0"; they DO
-           still ship (imbe_decode/imbe_tables/voice_frames/voice_ws + imbe_ota.exe
-           + voice_build/) -- v4.0 is kept pristine (Jim: harmless, not worth a
-           4.1), so the DOC was fixed to disclose them as present-but-inert dead
-           code (new risk R8 + §3.2 rewrite + §3 folder inventory incl. Exclusive
-           Test / UFO202 Audio Probe). Also added the appliance's loopback :8099
-           single-instance lock to §6. THEN a 2nd pass: a cold spawned agent
-           audited it against the System Technical Reference (49pp). Added fixes:
-           POST /camera is an UNAUTHENTICATED LAN write (any device can enable the
-           box camera) -> §8 + R1 + §3.3; pyvalhalla IS pinned ==3.9.3 (only 1 of 7)
-           -> fixed R5/§4 "no pinning"; R3 = Garmin's OWN driver (not Windows'),
-           online-once install -> §4/§5; added settings.json to stored-files;
-           named the GMDS reader. (Broadcaster NOT a box component -- separate
-           dispatch-side tool in its own Drive folder; correctly omitted.)
-           Corrected 9-pp PDF -> Jim's Downloads as "Software & Security Assessment
-           (v4.0 corrected).pdf" (package copy left untouched -- pristine 4.0;
-           Jim's call to swap in / update on Drive).
+    What : the IT/security deployment review (components, 4 deps, 3 LAN ports,
+           zero outbound, ranked risks).
+    Lives: package root  ·  Ver: v2.6-era
+    Source: [none committed]  (CLAUDE.md references docs_src/security_review.html
+            -- NOT in the repo; rebuild if edited)
+    Last : 2026-11-30 era
 
 - Running It as an Appliance.pdf
     What : appliance-hardening doctrine + concrete Windows steps.
@@ -218,13 +165,11 @@ C. REPO DOCS  (in GitHub, not shipped in the package)
     Lives: repo docs/  ·  Source: [self]
 
 - docs/REPURPOSING_WIN10_TRAPS.md
-    What : the Win10-refurb field guide, now a full 8-section cross-market guide
-           (what-to-grab/rugged + vehicle cradles, triage, before-you-wipe
-           license/BitLocker, Reset-fails ladder, Rufus clean install, per-brand
-           boot/BIOS/driver table, online-window->freeze, Garmin). Canonical
-           content; the styled PDF renders from docs_src/repurpose_win10_guide.html.
+    What : the Win10-refurb traps field guide (Reset-fails ladder, Rufus clean
+           install, Garmin driver, freeze). The markdown sibling of the public
+           "Repurposing Windows 10..." PDF (section E below).
     Lives: repo docs/  ·  Source: [self]
-    Last : 2026-12-07
+    Last : 2026-12-04
 
 - docs/The Appliance Build - Concept and Roadmap.pdf
     What : the appliance concept + feature roadmap (living design doc).
@@ -248,9 +193,6 @@ C. REPO DOCS  (in GitHub, not shipped in the package)
     Lives: source only, repo docs_src/
     Source: [committed] docs_src/dispatch_manual.html, docs_src/manual_diagram.html
             + manual_diagram.png
-    Last : 2026-12-06 (latest) -- filename ref bumped v6 -> "Dispatch QR
-           Broadcaster v7.html" (v7 = Address removed, one Sender field default
-           "-"). Matching bump in dispatch/README.md.
 
 ================================================================================
 D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
@@ -378,23 +320,63 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
 ================================================================================
 
-- Repurposing Windows 10 - Field Guide.pdf  (styled; 13 pp)
-    What : the public field guide for giving an old Win10 laptop/tablet a second
-           life as a frozen offline appliance -- now the full 8-section build
-           (surplus wave + rugged/vehicle-cradle, triage, license/BitLocker,
-           Reset ladder, Rufus, per-brand table, freeze, Garmin). Version-agnostic.
-           Content sibling = docs/REPURPOSING_WIN10_TRAPS.md.
-    Lives: Jim's Downloads (sent 2026-12-07) -> Google Drive (Jim drags in);
-           supersedes the older 10-pp "...for PC P25 Appliance Use.pdf".
-    Ver  : 2026-12-07  ·  Source: [committed] docs_src/repurpose_win10_guide.html
-           (render = docs_src/render_str.py <html> <pdf>, house style, Letter)
-    Last : 2026-12-07  ·  Note: rendered PDF is a gitignored build artifact.
+- Repurposing Windows 10 devices for PC P25 Appliance Use.pdf
+    What : the ~10-page public field guide for giving an old Win10 laptop a
+           second life as a frozen offline appliance. Version-agnostic (no
+           version number; no tonight-changes needed). Markdown sibling =
+           docs/REPURPOSING_WIN10_TRAPS.md (section C).
+    Lives: Jim's Downloads + Google Drive (shared download folder)
+    Ver  : 2026-12-04  ·  Source: [none committed] (styled HTML not in repo)
+    Last : 2026-12-04  ·  Note: current -- no changes needed from the v3.27 work.
 
 - (cross-repo) PC-P25-Receiver public site + download guides
     What : the public GitHub-Pages site + Build/User guides for the FLAGSHIP
            receiver product. These live in the SIBLING repo
            PC-P25-Receiver-and-GPS-Map-Plotter, tracked there, not here.
     Note : listed only as a pointer so this ledger is complete.
+
+================================================================================
+2026-12-07 -- v4.1 DOC AUDIT  (whole package reconciled + bumped to v4.1)
+================================================================================
+Context: v4.1 went OFFICIAL (box proven end-to-end). The package-doc set was
+reconciled against the Google Drive snapshot (Jim: newest/best), then every
+doc carrying a v4.0 label was re-rendered to v4.1. The v4.1 FOLDER is now the
+complete Drive download (Jim re-uploads it + hands over new links).
+
+RE-RENDERED to v4.1 (source verified to reproduce the Drive PDF first):
+  - Claude McNally P25 Receiver User Guide.pdf      src user_guide_v4.html
+  - Claude McNally P25 Receiver - Install Guide.pdf src install_guide.html
+      (incl. the hard-typed C:\...v4.0 extract path x10 -> v4.1)
+  - Wizard Eyes Only.pdf (System Technical Ref)     src system_technical_reference.html
+  - Build It With Your AI - P25 Appliance v4.1.pdf  src appliance_build_guide.html  (RENAMED v4.0->v4.1)
+  - PC_P25_v4.1_Dependency_Manifest.pdf             src dependency_manifest.html    (RENAMED)
+  - v4.1_Build.pdf                                  src build_record.html           (RENAMED; + new v4.1 section)
+  - Hardware & Setup Reference.pdf                  src hardware_setup_reference.html   [now committed]
+  - Software & Security Assessment.pdf              src security_review.html            [now committed]
+      (genuine 'Before 4.0'/'pre-4.0' history preserved)
+  - Audio_Capture_Engineering_Reference.pdf         src audio_capture_reference.html [now committed]
+      (v2.6 -> v4.1 + NEW section 5.5: the v4.1 WASAPI boot-resolver fix)
+
+SOURCE NOTE: hardware_setup_reference.html, security_review.html, and
+audio_capture_reference.html now HAVE committed sources in docs_src/ (the last
+two vendored from the sibling PC-P25-Receiver repo). Flip their SOURCE flags to
+[committed] in section B next pass.
+
+TRANSFERRED as-is from Drive (version-agnostic or no label change):
+  - Running It as an Appliance.pdf (no version ref)
+  - Repurposing Windows 10 devices....pdf (version-agnostic)
+  - Our Decoder vs dsd-fme - the Voice Clarity Gap.pdf  (v3.23 = genuine history)
+  - Dispatch QR Broadcaster v7.html ; master_system_diagram_2026-12-05_optionB.png
+  - Remove P25 Autostart.bat (Jim: stays in)
+
+FLAG -- NO SOURCE: 'How It Works - the Signal Path.pdf' carries a stale v3.25
+label and has no committed source in docs_src. Shipped as-is (its content is
+version-agnostic). Rebuild a source the next time it is edited, then bump it.
+
+JIM DELETES (bridge can't): the 3 old v4.0-named PDFs now superseded by their
+v4.1 twins -- 'Build It With Your AI - P25 Appliance v4.0.pdf',
+'PC_P25_v4.0_Dependency_Manifest.pdf', 'v4.0_Build.pdf'. (Already removed by Jim:
+the stale v2.6 Build guide, Config A - Ethernet AP setup.pdf, and User Guide.md.)
 
 ================================================================================
 MAINTENANCE REMINDERS  (open doc chores, oldest first)

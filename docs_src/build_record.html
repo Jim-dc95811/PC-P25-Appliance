@@ -55,7 +55,7 @@ svg{max-width:100%;height:auto}
 <p class="sub">What it is, how it's wired, and everything proven so far. &nbsp;·&nbsp; updated 2026-12-05</p>
 <hr class="rule">
 
-<p><strong>Where the versions stand:</strong> <strong>v3.28 = PROVEN on the box (2026-12-05)</strong> — the full offline-directions <strong>Dispatch System</strong> this record describes, tested end to end (dispatcher QRs a destination → the box's camera reads it → it routes to it on the crew's offline imagery and draws the line + turn-by-turn). <strong>v3.29 = PROVEN</strong> — a routing/self-check hardening pass. <strong>v4.0 = BUILT, awaiting its on-box proof</strong> — a six-item field-UX pass (Clear/Min/Camera buttons, a stale-linger control, minimized dsd windows); see the v4.0 section at the end. This record's body is the directions feature at its core.</p>
+<p><strong>Where the versions stand:</strong> <strong>v3.28 = PROVEN on the box (2026-12-05)</strong> — the full offline-directions <strong>Dispatch System</strong> this record describes, tested end to end (dispatcher QRs a destination → the box's camera reads it → it routes to it on the crew's offline imagery and draws the line + turn-by-turn). <strong>v3.29 = PROVEN</strong> — a routing/self-check hardening pass. <strong>v4.0 = PROVEN on the box (2026-12-05)</strong> — a six-item field-UX pass (Clear/Min/Camera buttons, a stale-linger control, minimized dsd windows). <strong>v4.1 = PROVEN (2026-12-07)</strong> — the WASAPI exclusive boot fix + the split one-time py-install, confirmed by a full end-to-end operational demo; see the version sections at the end. This record's body is the directions feature at its core.</p>
 
 <p>v3.28 adds <strong>offline turn-by-turn directions</strong> to the command map. A dispatcher sends a destination as a QR; the box turns it into a <strong>drawn route and a written turn-by-turn list</strong> on the crew's own offline imagery — computed entirely on the box, <strong>no internet, no cloud</strong>. It turns the appliance from "where everyone is" into "where everyone is <em>and the way to the incident.</em>"</p>
 
@@ -69,7 +69,8 @@ svg{max-width:100%;height:auto}
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 2</b> — a dropped destination draws the full route + turn-by-turn on the offline imagery.</div>
 <div class="row"><span class="tag done">PROVEN</span> <b>Chunk 3 / v3.28 on the box</b> — the full Dispatch System end to end on the box (Jim: "completed and successfully tested the PC P25 Dispatch System in its entirety").</div>
 <div class="row"><span class="tag done">PROVEN</span> <b>v3.29</b> on the box — the routing/self-check hardening pass (thread-safe Valhalla, destination persistence, the self-check's directions + WebView2 checks).</div>
-<div class="row"><span class="tag next">BUILT</span> <b>v4.0</b> — a six-item field-UX pass, awaiting its on-box proof (see the v4.0 section).</div>
+<div class="row"><span class="tag done">PROVEN</span> <b>v4.0</b> — a six-item field-UX pass, proven on the box 2026-12-05 (see the v4.0 section).</div>
+<div class="row"><span class="tag done">PROVEN</span> <b>v4.1</b> — the WASAPI exclusive boot fix + the split one-time py-install, proven on the box 2026-12-07 (see the v4.1 section).</div>
 </div>
 
 <h3>The 5-stage chain</h3>
@@ -222,7 +223,7 @@ Your destination is on the left.</div>
 <div class="callout"><strong>Drawing status (2026-12-05):</strong> the official master system diagram shows the router-owned LAN and box-local voice. <strong>Done 2026-12-05:</strong> the drawing + CLAUDE.md cliff-notes now show option-B — Camera → QR reader → POST :8080 → the map server draws the pin + route line + turns; no :8090 anywhere.</div>
 
 <!-- ======================= v4.0 UX pass ======================= -->
-<h2 class="pb">v4.0 — <span class="g">field-UX pass</span> <span class="chip c-next">built, awaiting on-box proof</span></h2>
+<h2 class="pb">v4.0 — <span class="g">field-UX pass</span> <span class="chip c-done">proven on the box</span></h2>
 <p>With the Dispatch System proven, v4.0 is a clean pass of six operator-facing touches that came straight out of using the box in the field. No architecture change — a clone of proven v3.29 plus these.</p>
 <ul>
 <li><strong>Clear / Done</strong> — a top-bar button that wipes the destination, route line and turn list for the <em>whole crew</em> at once (it clears the shared destination on the box, so every screen follows). The route panel's own ✕ stays a per-screen hide of just the turn list.</li>
@@ -234,6 +235,15 @@ Your destination is on the left.</div>
 </ul>
 <p>The map's top bar grows by Clear (shown only while a route is live), Min and Camera, all in the same style as the existing buttons. All of it is additive and isolated — the proven decode, GPS, voice and directions paths are untouched.</p>
 
-<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; Build Record &nbsp;·&nbsp; updated 2026-12-05 &nbsp;·&nbsp; source: docs_src/build_record.html</p>
+<!-- ======================= v4.1 ======================= -->
+<h2 class="pb">v4.1 — <span class="g">two field-found fixes</span> <span class="chip c-done">proven on the box</span></h2>
+<p>v4.1 is a clone of proven v4.0 with two fixes that surfaced in the field — no architecture change. Both proven on the box 2026-12-07, with a full end-to-end operational demo: a dispatch QR (generated → Teams → the box's camera) dropped the pin and drew the directions, then a laptop and a phone joined on the router and both saw the live map.</p>
+<ul>
+<li><strong>WASAPI exclusive actually engages at boot</strong> — the splitter had been running <em>shared</em> on the box even with "exclusive control" ticked, so the Windows volume still scaled capture. The appliance boots non-interactively, and the by-name boot resolver wasn't ranking the card's WASAPI instance first, so it opened the MME copy, exclusive raised −9984, and a bare <code>except</code> dropped it silently to shared. Fixed by ranking WASAPI first in the boot resolver and surfacing the real error so a silent fallback can't hide again (operator: "exclusive mode obtained, good fix"). Full detail in the Audio Capture Engineering Reference, §5.5.</li>
+<li><strong>Split the one-time py-install</strong> — the Start bat installed opencv, pillow and the heavy <code>pyvalhalla</code> in one pip line, so when pyvalhalla had no wheel the whole line aborted and the camera libraries never landed (the camera went dark). Fixed by splitting the installs per concern — decoder / camera-QR / optional pyvalhalla on its own non-fatal line — so the box comes up usable even if routing won't install.</li>
+</ul>
+<p>Both changes are isolated to the splitter's boot resolver and the Start bat; the proven decode, GPS, voice, map and directions paths are untouched.</p>
+
+<p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter &nbsp;·&nbsp; Build Record &nbsp;·&nbsp; updated 2026-12-07 &nbsp;·&nbsp; source: docs_src/build_record.html</p>
 
 </body></html>
