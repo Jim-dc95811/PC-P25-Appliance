@@ -1,0 +1,395 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Giving an Old Windows 10 Box a Second Life</title>
+<style>
+  :root{
+    --navy:#16365c; --navy2:#1b4a74; --ink:#20303f; --mut:#5c6b7a; --faint:#8696a5;
+    --gold:#c6952a; --gold2:#b5862a; --rule:#dce3ea;
+    --codebg:#f4f6f9; --codeink:#223247; --green:#1b7a46; --greenbg:#eff8f2;
+    --warnbg:#fbf1ea; --warn:#b5500f; --notebg:#eef4fb; --note:#2f6fb0; --seebg:#f2f8f3;
+  }
+  @page{ size:Letter; margin:17mm 16mm 16mm 16mm; }
+  *{box-sizing:border-box}
+  html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);
+       font-size:11pt;line-height:1.5;margin:0}
+  p{margin:.5em 0}
+  strong{color:var(--navy);font-weight:700}
+  h2{position:relative;font-size:16pt;font-weight:800;color:var(--navy);
+     padding:.55em 0 0 15px;margin:1.3em 0 .5em;border-top:2px solid var(--navy);break-after:avoid}
+  h2 .n{color:var(--gold2);font-weight:800;margin-right:.4em}
+  h3{font-size:12.5pt;font-weight:800;color:var(--navy2);margin:1.1em 0 .3em;break-after:avoid}
+  code,.c{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.9em;
+     background:var(--codebg);color:var(--codeink);padding:.08em .35em;border-radius:3px}
+  pre{background:var(--codebg);color:var(--codeink);border-left:3px solid var(--navy2);
+     padding:.6em .8em;border-radius:0 4px 4px 0;font-family:ui-monospace,Consolas,monospace;
+     font-size:.86em;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin:.6em 0;break-inside:avoid}
+  .url{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.86em;
+     color:var(--navy2);word-break:break-all;background:var(--codebg);padding:.06em .3em;border-radius:3px}
+  .big{font-size:1.06em;font-weight:700;color:var(--navy)}
+  ul,ol{margin:.5em 0;padding-left:1.4em}
+  li{margin:.28em 0;break-inside:avoid}
+  .warn,.note,.callout{padding:.7em 1em;margin:.9em 0;border-radius:0 5px 5px 0;break-inside:avoid}
+  .warn{border-left:5px solid var(--warn);background:var(--warnbg)}
+  .note{border-left:4px solid var(--note);background:var(--notebg)}
+  .callout{border-left:4px solid var(--green);background:var(--greenbg)}
+  .warn .h,.note .h,.callout .h{font-weight:800;font-size:1.03em;display:block;margin-bottom:.2em}
+  .warn .h{color:var(--warn)} .note .h{color:var(--note)} .callout .h{color:var(--green)}
+  .warn b,.note b,.callout b{color:var(--navy)}
+  table{border-collapse:collapse;width:100%;margin:.7em 0;font-size:9.5pt}
+  th,td{border:1px solid #d3dbe3;padding:.42em .55em;text-align:left;vertical-align:top}
+  th{background:var(--navy);color:#fff;font-weight:600}
+  td.k{font-weight:700;color:var(--navy)}
+  tr:nth-child(even) td{background:#f5f8fa}
+  .part{break-before:page}
+  .lede{font-size:11.5pt;color:#33475b}
+  .small{font-size:9pt;color:var(--mut)}
+  hr{border:none;border-top:1px solid var(--rule);margin:1.3em 0}
+  .cover{min-height:242mm;display:flex;flex-direction:column;justify-content:center;page-break-after:always}
+  .cover .ey{color:var(--gold2);font-weight:800;letter-spacing:.14em;font-size:10.5pt;text-transform:uppercase}
+  .cover h1{font-size:36pt;line-height:1.06;font-weight:800;color:var(--navy);margin:.14em 0 .1em}
+  .cover h1 .s2{color:var(--gold2)}
+  .cover .tag{font-size:13pt;color:#3a4e62;font-style:italic;max-width:42em;margin:.5em 0 1.3em}
+  .cover .rule{height:4px;width:160px;background:linear-gradient(90deg,var(--navy),var(--gold));border-radius:3px;margin:.2em 0 1.4em}
+  .cover .meta{font-size:10pt;color:var(--mut);line-height:1.7}
+  .cover .meta b{color:var(--navy)}
+  .cover .island{border:1px solid var(--rule);border-left:4px solid var(--gold);background:#fcfaf4;
+     padding:.8em 1em;margin:1.3em 0;border-radius:0 6px 6px 0;font-size:10.5pt;max-width:44em}
+</style></head><body>
+
+<section class="cover">
+  <div class="ey">PC P25 Appliance · Field Guide</div>
+  <h1>A Second Life for an<br>Old <span class="s2">Windows 10</span> Box</h1>
+  <div class="rule"></div>
+  <p class="tag">Picking the right surplus machine, getting it to a clean Windows when the
+  built-in Reset won't, and the brand-by-brand keys to do it — turning a retired laptop or
+  tablet into a frozen, offline appliance.</p>
+  <div class="island"><b>Why this works.</b> Windows 10 reached end of support, so capable
+  business machines are flooding the resale market cheap. A frozen, <b>offline, single-purpose
+  appliance is their ideal second life</b> — the very thing that makes an unpatched Windows 10
+  risky, the open internet, is designed out, because the box goes offline and stays frozen. No
+  updates, no cloud, near-zero cost.</div>
+  <div class="meta">
+    Hand this to your AI helper and work it together.<br>
+    <b>Updated:</b> 2026-12-07 &nbsp;·&nbsp; <b>Sizing note:</b> the whole decode stack runs ~17%
+    CPU steady — anything from roughly the last decade is plenty.
+  </div>
+</section>
+
+<h2 class="part"><span class="n">1.</span>What to grab — the surplus wave (rugged preferred)</h2>
+<p>The machines retiring in bulk right now are <strong>ex-corporate business laptops</strong>
+(3–6-year-old fleet leases coming off contract) and <strong>business Windows tablets</strong>.
+They're built better than consumer gear, they were maintained, and they're cheap. For a field
+fire/EMS appliance, <strong>ruggedized is strongly preferred</strong> — it rides in a truck,
+lives in heat and vibration, and a dust-sealed, drop-rated box with a bright, sunlight-readable
+screen is worth more than raw specs.</p>
+
+<div class="callout"><span class="h">The #1 rugged buying factor: a cheap, available vehicle cradle / dock.</span>
+A rugged box earns its keep bolted into a cab, and the dock is what makes the one-cable install
+real — power <b>and</b> the UFO202 sound card <b>and</b> the Garmin GPS ride through it. Before
+you buy a rugged unit, confirm its <b>vehicle cradle exists used and cheap</b>. On the mainstream
+Toughbook / Getac lines they're plentiful; on an orphan model the dock can cost more than the
+laptop. <b>Pick the model the docks are common for, not the other way around.</b></div>
+
+<h3>The usual suspects</h3>
+<p class="big">Rugged laptops (field-preferred):</p>
+<ul>
+  <li><strong>Panasonic Toughbook CF-31 / CF-33 / FZ-55</strong> — the fire/EMS/utility standard.
+  CF-31 (clamshell, long battery, everywhere used, docks dirt-cheap); CF-33 (detachable 2-in-1,
+  lighter); FZ-55 (newer CPUs, still docked widely). <b>The most abundant cradle ecosystem of any
+  rugged line — a strong default.</b></li>
+  <li><strong>Getac B300 / S410 / V110</strong> — rugged clamshells, bright screens, good dock
+  ecosystem.</li>
+  <li><strong>Dell Latitude Rugged / Rugged Extreme</strong> (5420/7220, 5430/7330 Rugged) —
+  rugged bodies that still take standard Dell keys and tooling; docks available, but check the
+  specific model.</li>
+  <li><strong>Durabook S14I / Z14I</strong> — capable and cheaper, but <b>confirm the vehicle dock
+  before buying</b> — the smaller ecosystem is exactly where an orphan-dock trap bites.</li>
+</ul>
+<p class="big">Semi-rugged / business laptops (good value, less abuse-tolerant):</p>
+<p>A business-grade <strong>Dell Latitude 5000/7000</strong>, <strong>HP EliteBook 800-series</strong>,
+or <strong>Lenovo ThinkPad T/L-series</strong> is a fine non-field or base-station appliance at
+the lowest price — spill-resistant and sturdy, just not drop/dust-sealed. Semi-rugged = tougher
+than consumer, not sealed; fully-rugged = IP-rated, MIL-STD drop, sunlight screen. Match the tier
+to where the box lives.</p>
+<p class="big">Business tablets:</p>
+<p><strong>Panasonic Toughpad / Toughbook tablets</strong>, <strong>Getac tablets</strong>,
+<strong>Dell Latitude Rugged tablets</strong>, or a plain <strong>Microsoft Surface Pro</strong>
+(not rugged — base-station use). A tablet with few USB ports needs a powered hub for the UFO202 +
+Garmin; size that in.</p>
+
+<h3>What to check before buying a used rugged unit</h3>
+<ul>
+  <li><strong>Vehicle dock availability + price</strong> (above) — the #1 factor.</li>
+  <li><strong>The seller's own photos, not stock images</strong> — refusal to show the actual unit
+  is a red flag.</li>
+  <li><strong>BIOS / supervisor password</strong> — the most common support headache on eBay
+  rugged units; a locked BIOS <b>can't be cleared</b> and blocks changing boot order to install.
+  Buy from a seller who confirms <b>no BIOS password</b>.</li>
+  <li><strong>Port covers and seals present</strong> — missing covers = replacement cost, and the
+  seal is the whole point of rugged.</li>
+  <li><strong>Screen</strong> — scratches, burn-in, and the <b>nits rating / anti-glare</b>
+  (sunlight readability is why you bought rugged).</li>
+  <li><strong>Battery</strong> and the charger (rugged chargers are pricey à la carte).</li>
+</ul>
+<p class="small">New rugged runs $3,000–5,000; refurbished starts under $1,000 — the whole reason
+this path works. (Windows-11 CPU rules don't apply — we run frozen Windows 10 on purpose, so
+older CPUs are fine.)</p>
+
+<h2 class="part"><span class="n">2.</span>Is this box worth it? — the 60-second triage</h2>
+<p>Before you invest an afternoon, size the candidate against what the appliance actually needs.</p>
+<table>
+<tr><th>Check</th><th>Minimum</th><th>Why</th></tr>
+<tr><td class="k">CPU</td><td>Anything ~2015+ (Intel 5th-gen Core, or a modern Celeron/Pentium like the N5100)</td><td>The decode stack is ~17% CPU steady; the voice decoder is the only hog. Headroom is huge — this is almost never the limit.</td></tr>
+<tr><td class="k">RAM</td><td>4 GB floor, <b>8 GB comfortable</b></td><td>Windows 10 + the Python decode + the map server + the browser display. 8 GB is the sweet spot on surplus gear.</td></tr>
+<tr><td class="k">Storage</td><td><b>50 GB free</b>, SSD strongly preferred</td><td>The package + Valhalla routing tiles + your offline <code>.tpkx</code> maps. An SSD also dodges the dying-drive reset trap (§4).</td></tr>
+<tr><td class="k">USB ports</td><td>2 free (or 1 + a powered hub)</td><td>The UFO202 sound card <b>and</b> the Garmin GPS. A one-port tablet needs a hub — size it in.</td></tr>
+<tr><td class="k">Battery</td><td>Holds a charge for the away-from-truck case</td><td>A vehicle-docked box runs on truck power; a man-pack needs a real battery. Cheap to replace on common models, a dealbreaker on orphans.</td></tr>
+<tr><td class="k">Screen</td><td>Readable where it'll live</td><td>Sunlight-readable (high-nits, anti-glare) for a cab; any panel for a base station.</td></tr>
+</table>
+<div class="warn"><span class="h">Fatal signs — walk away, or replace the part first</span>
+A drive that fails <code>chkdsk</code> or shows unhealthy SMART (§4), a <b>locked BIOS
+password</b> (§1), or cracked seals on a unit you're buying <i>for</i> its ruggedness. Everything
+else is usually fixable cheap.</div>
+
+<h2 class="part"><span class="n">3.</span>Before you wipe — license, BitLocker, brand</h2>
+<p>Three things to do <strong>before</strong> you touch the disk. Skip them and you can lock
+yourself out or lose activation.</p>
+
+<h3>3a · Your Windows license is safe — but record it anyway</h3>
+<p>Since Windows 10, activation is a <strong>digital license tied to the machine's hardware</strong>:
+it lives in the <b>UEFI firmware</b> (embedded OEM key) and on Microsoft's activation servers,
+matched to the hardware. <b>It is not on the hard drive, so wiping the drive cannot erase it.</b>
+A clean reinstall re-activates <b>automatically</b> as long as you install the <b>same edition</b>
+(Home→Home / Pro→Pro) on the <b>same hardware</b>. You never type a key — during setup click
+<b>"I don't have a product key,"</b> finish, connect once, and it flips to <i>activated</i> on its
+own.</p>
+<p>Belt-and-suspenders — record this before you wipe (admin PowerShell):</p>
+<pre>(Get-CimInstance SoftwareLicensingService).OA3xOriginalProductKey   # firmware OEM key
+winver                                                              # note Home vs Pro</pre>
+
+<h3>3b · BitLocker — the surplus-box lockout trap</h3>
+<p>A corporate-surplus box very often arrives with <strong>BitLocker drive encryption ON</strong>
+(fleet IT turns it on, and Windows turns on automatic device encryption by itself on many machines
+once someone signs in with a Microsoft or work account). The trap: the moment you change boot
+order or boot install media, the box can demand a <b>48-digit recovery key</b> you don't have — and
+it stalls you cold.</p>
+<div class="warn"><span class="h">Get the key, or decide you don't need it</span>
+You're wiping the disk anyway, so you don't need the <i>data</i> — but you may need the key to get
+<i>past</i> the recovery prompt to reach setup. Find it:
+<ul>
+  <li><b>Personal Microsoft account:</b> from another device, <span class="url">aka.ms/myrecoverykey</span>
+  → sign in → match the <b>first 8 digits of the Key ID</b> shown on the box's recovery screen.</li>
+  <li><b>Work/school account:</b> <span class="url">aka.ms/aadrecoverykey</span> → Devices → the
+  device → View BitLocker Keys. On an ex-corporate box the key may live in a <b>former employer's
+  tenant you can't reach</b>.</li>
+  <li>A <b>printout</b>, or a <b>text file</b> saved to a USB stick when BitLocker was first turned
+  on.</li>
+</ul></div>
+<p><strong>If you genuinely can't get the key:</strong> you can't <i>unlock</i> the volume, but you
+can still <b>wipe</b> it — in the clean-install partition step (§5) <b>delete all partitions</b> and
+the encrypted volume goes with them. You lose the old data (which you didn't want) and install
+fresh. The only thing BitLocker can truly block is changing settings <i>inside</i> the running old
+Windows.</p>
+<p><strong>Cleanest, when the old Windows still boots:</strong> turn BitLocker <b>off</b> first
+(Control Panel → BitLocker → Turn off → let it decrypt) so no prompt ever appears.</p>
+
+<h3>3c · Know your brand</h3>
+<p>Note the maker and model now and keep §6 open — you'll need that brand's <b>boot-menu key</b> to
+boot the USB and its <b>driver tool</b> after. On a Surface there's no keyboard key at all (§6).</p>
+
+<h2 class="part"><span class="n">4.</span>The Reset trap and the repair ladder</h2>
+<p>Before a fresh, frozen box you have to get it to a clean Windows — and the built-in
+<strong>Reset this PC</strong> fails on a lot of older machines. Here's why, and the ladder out.
+(If you'd rather skip straight to the guaranteed path, §5 is the USB clean install; it bypasses
+all of this. On a box that boots fine, the ladder is worth one pass first — it's faster when it
+works.)</p>
+
+<h3>The symptom</h3>
+<p><strong>Settings → Recovery → Reset this PC</strong> fails with <b>"There was a problem resetting
+your PC. No changes were made,"</b> and/or, on <b>Cloud download</b>, <b>"Couldn't download."</b></p>
+
+<div class="note"><span class="h">Why it aborts — understand this first</span>
+<b>Reset does not install Windows from scratch like a DVD.</b> It <b>rebuilds Windows from the parts
+already on the disk</b> — the component store (<code>C:\Windows\WinSxS</code>). Before and during the
+rebuild it <b>verifies those parts are intact</b>; if one is corrupt it <b>refuses to assemble a
+broken OS and rolls back</b> — the "no changes were made" safe-fail. So a reset failure almost
+always means <b>the source parts are corrupt, or the machinery that applies them is</b> — <i>not</i>
+that the PC is dead.</div>
+
+<h3>Reading the clues</h3>
+<table>
+<tr><th>What you see</th><th>What it means</th></tr>
+<tr><td class="k">Local reset fails ("no changes made")</td><td>Corrupt component store / system files, <b>or</b> a broken recovery environment (WinRE).</td></tr>
+<tr><td class="k">Cloud download <i>also</i> fails</td><td>The image isn't the problem (cloud supplied a fresh one). It's the <b>assembly machinery or the store it stages into</b> — or the disk.</td></tr>
+<tr><td class="k">Resets fail at different %, or the PC crashes on its own</td><td>Suspect a <b>failing drive.</b> Stop and check the disk before wiping.</td></tr>
+<tr><td class="k">The box boots and runs fine, just won't reset</td><td>Drive is probably healthy; it's the <b>reset machinery.</b> The good case.</td></tr>
+</table>
+
+<h3>The ladder (run in order, stop when the reset works)</h3>
+<p>All commands go in an <strong>Administrator</strong> terminal (right-click Start → <i>Terminal
+(Admin)</i>).</p>
+<p><strong>1. Check the recovery environment (WinRE).</strong></p>
+<pre>reagentc /info</pre>
+<p>Status <b>Disabled</b> or a blank/odd location → likely the whole problem; turn it on and retry:
+<code>reagentc /enable</code>. Status <b>Enabled</b> with a real location
+(e.g. <code>...\partition5\Recovery\WindowsRE</code>) → fine, move on.</p>
+<p><strong>2. Repair the parts bin (component store).</strong> Pulls known-good replacement parts
+from Microsoft (needs internet). It crawls — often sits a long while near <b>20%</b> and again near
+<b>62–65%</b>; that's normal, let it finish (5–20 min).</p>
+<pre>DISM /Online /Cleanup-Image /RestoreHealth</pre>
+<ul>
+  <li><b>"completed successfully"</b> → continue to step 3.</li>
+  <li>Error <code>0x800f081f</code> ("source files could not be found") → the local repair source
+  is also damaged; don't keep fighting — jump to the USB clean install (§5).</li>
+</ul>
+<p><strong>3. Repair the protected system files</strong> (from the now-healthy store), then
+<b>retry the reset:</b></p>
+<pre>sfc /scannow</pre>
+<p><strong>4. If it still won't, check the disk</strong> (rule out a dying drive):</p>
+<pre>chkdsk C: /f /r
+Get-PhysicalDisk | Select FriendlyName, MediaType, HealthStatus, OperationalStatus
+wmic diskdrive get Model,Status</pre>
+<p><code>HealthStatus</code> anything but <b>Healthy</b>, or <code>Status</code> anything but
+<b>OK</b> → the <b>drive is failing.</b> Replace it, <i>then</i> reinstall — a reinstall on a dying
+disk only delays the next failure.</p>
+
+<h2 class="part"><span class="n">5.</span>The guaranteed bypass — USB clean install</h2>
+<p>When resets fail and repairs don't take, <strong>stop using the built-in reset</strong> and
+install from a bootable USB. <strong>Rufus</strong> is the proven tool — it even fetches the
+official Microsoft ISO for you (Microsoft's Media Creation Tool is the alternative). USB setup runs
+its <b>own installation environment</b>, so it bypasses the broken WinRE and the corrupt on-disk
+store entirely, and you get a <b>bloat-free, factory-clean base</b> — better than an OEM reset that
+reinstalls the junk.</p>
+
+<h3>Build the stick (on any working PC)</h3>
+<ol>
+  <li>Get <strong>Rufus</strong> (portable, rufus.ie) and an <b>8 GB+ USB stick</b> (it gets wiped —
+  clear it first).</li>
+  <li>Rufus → <b>Device</b> = your stick. Beside <b>Boot selection</b>, <b>▼ → DOWNLOAD → Windows 10
+  → 22H2 → language → x64 → Download</b> (genuine Microsoft ISO), or <b>SELECT</b> an ISO you have.</li>
+  <li><strong>Match the partition scheme to the TARGET's firmware</strong> — the one setting that
+  matters. On the target: <code>Win+R → msinfo32 → "BIOS Mode"</code>:
+    <ul>
+      <li><b>UEFI</b> (almost every box from ~2013 on) → <b>GPT</b>, <b>Target UEFI (non CSM)</b>.</li>
+      <li><b>Legacy</b> (genuinely old) → <b>MBR</b>, <b>Target BIOS (or UEFI-CSM)</b>.</li>
+    </ul>
+    Rufus auto-flips to GPT/UEFI when a Win10 ISO loads — correct for modern hardware; change it
+    only for a legacy box. (File system auto-sets to <b>NTFS</b> because <code>install.wim</code> is
+    &gt;4 GB — leave it.)</li>
+  <li><strong>START.</strong> Two dialogs are normal, <b>not</b> errors:
+    <ul>
+      <li><b>"Revoked UEFI bootloader detected" → OK.</b> Rufus is flagging the ISO's boot manager
+      is on Microsoft's Secure Boot revocation list (the CVE-2023-24932 / "BlackLotus" fix) — <b>not
+      malware; the ISO is genuine.</b> It still boots on <b>most</b> machines; only a box whose Secure
+      Boot block-list (DBX) was actually updated rejects it. If a target <i>does</i> (a <b>"Security
+      Violation"</b> at first boot), it's a 30-second fix: turn <b>Secure Boot OFF</b> in the target's
+      BIOS, install, turn it back on.</li>
+      <li><b>"Windows User Experience."</b> For an appliance, tick <b>Create a local account</b>
+      (e.g. <code>p25</code>) <b>and Disable data collection</b> → OK. This bakes a clean <b>local
+      admin</b> and skips the Microsoft-account OOBE push — the no-MS-account / no-PIN box the
+      appliance wants.</li>
+    </ul></li>
+  <li>Wait for <b>DONE</b> (green).</li>
+</ol>
+<h3>Install from it</h3>
+<ol start="6">
+  <li>Boot the problem box from the USB — tap its <b>boot-menu key</b> (§6) the instant you power on.</li>
+  <li><b>Install now</b> → when asked for a key, <b>"I don't have a product key"</b> → pick the
+  <b>same edition</b> the box shipped with (Home vs Pro) → <b>delete the old Windows partitions</b>
+  (this also clears a BitLocker-locked volume, §3b) → install.</li>
+</ol>
+
+<h2 class="part"><span class="n">6.</span>Brand quick reference</h2>
+<p>The key you need most is the <strong>one-time boot-menu key</strong> (to boot the USB) — tap it
+repeatedly the instant you power on. The <b>BIOS/UEFI setup key</b> is for changing Secure Boot or
+boot order permanently.</p>
+<div class="note"><span class="h">Universal fallback</span>
+The correct key is <b>printed on the maker's splash screen</b> for a second at power-on. If a listed
+key doesn't take, watch the splash, or tap each of <code>F2 / F8 / F9 / F10 / F12 / Esc / Del</code>
+in turn. No single wrong guess can strand you.</div>
+<table>
+<tr><th>Brand</th><th>Boot-menu key</th><th>BIOS / UEFI setup</th><th>Driver tool (after install, §7)</th></tr>
+<tr><td class="k">Dell (incl. Latitude Rugged)</td><td><b>F12</b></td><td><b>F2</b></td><td>Dell Command | Update (or SupportAssist)</td></tr>
+<tr><td class="k">HP (EliteBook/ProBook)</td><td><b>F9</b> (or <b>Esc</b> → menu → F9)</td><td><b>F10</b></td><td>HP Image Assistant / HP Support Assistant</td></tr>
+<tr><td class="k">Lenovo ThinkPad</td><td><b>F12</b> (or Enter at logo → F12)</td><td><b>F1</b></td><td>Lenovo System Update (commercial)</td></tr>
+<tr><td class="k">Lenovo consumer (IdeaPad)</td><td><b>Novo button</b> (pinhole) or Fn+F12</td><td>Novo → BIOS Setup, or <b>F2</b></td><td>Lenovo Vantage</td></tr>
+<tr><td class="k">Acer</td><td><b>F12</b> (may need enabling in BIOS)</td><td><b>F2</b> (or Del)</td><td>Acer Care Center / support site</td></tr>
+<tr><td class="k">ASUS</td><td><b>Esc</b> or <b>F8</b></td><td><b>F2</b> (or Del)</td><td>MyASUS / support site</td></tr>
+<tr><td class="k">Toshiba / Dynabook</td><td><b>F12</b></td><td><b>F2</b></td><td>Dynabook / Toshiba support site</td></tr>
+<tr><td class="k">MSI</td><td><b>F11</b></td><td><b>Del</b></td><td>MSI Center / support site</td></tr>
+<tr><td class="k">Samsung</td><td><b>Esc</b> (watch the splash)</td><td><b>F2</b></td><td>Samsung Update / support site</td></tr>
+<tr><td class="k">Microsoft Surface</td><td><b>no key</b> — see below</td><td>hold <b>Volume-Up</b> + press Power</td><td>Surface support site (driver/firmware pack)</td></tr>
+<tr><td class="k">Panasonic Toughbook</td><td><b>F2</b> into Setup → set boot order there (watch the splash)</td><td><b>F2</b></td><td>Panasonic PC Settings Utility</td></tr>
+<tr><td class="k">Getac</td><td><b>F2</b> into Setup → set boot order there (watch the splash)</td><td><b>F2</b></td><td>Getac driver download / Getac Utility</td></tr>
+<tr><td class="k">Durabook</td><td>watch the splash (<b>F2</b> / <b>F12</b> vary by model)</td><td><b>F2</b></td><td>Durabook support site</td></tr>
+<tr><td class="k">Generic / unknown</td><td>watch the splash; try F12 → F9 → Esc → F8</td><td>try F2 → Del</td><td>Windows Update + the maker's support site</td></tr>
+</table>
+<div class="note"><span class="h">Surface specifics (no keyboard key)</span>
+To boot the USB: shut down, hold <b>Volume-Down</b>, press+release <b>Power</b>, keep holding
+Vol-Down until the spinning dots appear. Make the stick <b>FAT32, ≥16 GB</b> (Surface UEFI wants
+FAT32, not NTFS, to boot it), and <b>disconnect all other USB devices first</b> (it will try to
+boot from any of them). In Surface UEFI (hold Vol-Up + Power) → <b>Boot configuration</b>, enable
+<b>Boot from USB devices</b> and drag <b>USB Storage</b> to the top.</div>
+
+<h2 class="part"><span class="n">7.</span>After the install — drivers, appliance, then freeze</h2>
+<p>You're on a clean Windows 10 now. Everything that needs the internet happens in <strong>one
+online window</strong>; then the box goes offline and <b>frozen</b> forever. Order matters.</p>
+<ol>
+  <li><strong>OOBE already gave you a local admin</strong> (the Rufus "Create a local account" tick,
+  or at the network screen pick <b>"I don't have internet → Continue with limited setup"</b>). No
+  Microsoft account, no PIN — which also sidesteps the SMB/sign-in gremlins.</li>
+  <li><strong>Drivers — run the brand's driver tool (§6) while online.</strong> A clean install
+  leaves generic drivers; the OEM tool pulls the right network/chipset/GPU/touch drivers. Do this
+  first so the network and the sound stack are solid before the appliance goes on.</li>
+  <li><strong>Appliance internet-once installs:</strong>
+    <ul>
+      <li><b>Python 3</b> from python.org, tick <b>Add to PATH</b> (winget is often absent on a fresh
+      Win10).</li>
+      <li>Run the <b>Start bat once</b> — it pulls the Python libraries (numpy / scipy / pyserial +
+      the splitter's sounddevice).</li>
+      <li><b>Evergreen WebView2 Runtime</b> — the <i>silent breaker</i>: a fresh Win10 may lack it,
+      and the full-screen display needs it.</li>
+      <li><b>Garmin USB GPS driver</b> (§8), if you use a Garmin puck.</li>
+      <li><b>Build Routing Tiles → <code>C:\valhalla_data</code></b> (the per-state download, if you
+      want offline turn-by-turn) — needs the internet too, so it belongs here.</li>
+    </ul></li>
+  <li><strong>Install autostart → reboot → prove</strong> the full-screen appliance (map draws, your
+  position plots, a fleet unit appears). Set <b>auto-login.</b></li>
+  <li><strong>Give the box its airgap network:</strong> <code>ncpa.cpl</code> → the Ethernet adapter
+  → IPv4 → <b>static 192.168.137.1</b>, mask 255.255.255.0, <b>gateway + DNS 192.168.137.233</b> (a
+  dead address — nothing lives there, so the box has no road to the internet), then <b>turn the
+  box's Wi-Fi OFF.</b> Point the crew router at LAN 192.168.137.2, DHCP 192.168.137.3–.7.</li>
+  <li><strong>THEN freeze</strong> — disable Windows Update.</li>
+</ol>
+<div class="callout"><span class="h">That airgap IS the safety</span>
+The box is walled off by its dead-end gateway + Wi-Fi off, so it can serve the LAN but can never
+reach the internet. That host-enforced airgap is the reason a frozen, unsupported Windows 10 is
+safe here — the risk needs a network the box never has.</div>
+
+<h2 class="part"><span class="n">8.</span>The Garmin USB GPS driver (if you use one)</h2>
+<p>A Garmin USB GPS (e.g. the <strong>GPS 18x USB</strong>) speaks Garmin's <b>own binary
+protocol</b> through Garmin's driver, which a bare Windows 10 does <b>not</b> have (and the appliance
+setup installs Python libraries, not Windows drivers). Install it in the same online window:</p>
+<ul>
+  <li>Plugged in while online, <b>Windows Update usually fetches it on its own.</b></li>
+  <li>If not, install Garmin's official <b>USB Drivers</b> package once:
+  <span class="url">https://www8.garmin.com/support/download_details.jsp?id=591</span>
+  (file <code>USBDrivers_2312.exe</code>). That 2015 installer needs <b>.NET Framework 3.5</b>, which
+  a fresh Windows 10 doesn't include — Windows offers to fetch it on demand the first time you run
+  the installer; <b>let it</b> (a Microsoft component, you're already online).</li>
+  <li><b>Confirm it before you freeze:</b> the GPS should appear in Device Manager under <b>Garmin
+  Devices</b> — <i>not</i> a COM port, <i>not</i> an Unknown device — and the box's own position
+  should actually plot.</li>
+</ul>
+<p><strong>A plain serial-NMEA puck needs no driver</strong> — Windows sees it as a COM port and the
+appliance reads it directly. One trap: if the box has a <i>second</i> NMEA source (like a tablet's
+built-in GPS sensor on its own COM port), disable that built-in sensor in Device Manager so the
+appliance locks onto the right puck.</p>
+<p class="small">Don't bundle a vendor's installer in the package — it's the owner's to install from
+the vendor; link to the official source instead.</p>
+
+<hr>
+<p class="small">PC P25 Appliance · refurbishing field guide · 2026-12-07. Claude McNally is a
+fictional character of an AI who likes to make maps.</p>
+
+</body></html>

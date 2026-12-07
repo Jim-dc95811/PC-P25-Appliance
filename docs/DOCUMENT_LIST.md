@@ -218,11 +218,13 @@ C. REPO DOCS  (in GitHub, not shipped in the package)
     Lives: repo docs/  ·  Source: [self]
 
 - docs/REPURPOSING_WIN10_TRAPS.md
-    What : the Win10-refurb traps field guide (Reset-fails ladder, Rufus clean
-           install, Garmin driver, freeze). The markdown sibling of the public
-           "Repurposing Windows 10..." PDF (section E below).
+    What : the Win10-refurb field guide, now a full 8-section cross-market guide
+           (what-to-grab/rugged + vehicle cradles, triage, before-you-wipe
+           license/BitLocker, Reset-fails ladder, Rufus clean install, per-brand
+           boot/BIOS/driver table, online-window->freeze, Garmin). Canonical
+           content; the styled PDF renders from docs_src/repurpose_win10_guide.html.
     Lives: repo docs/  ·  Source: [self]
-    Last : 2026-12-04
+    Last : 2026-12-07
 
 - docs/The Appliance Build - Concept and Roadmap.pdf
     What : the appliance concept + feature roadmap (living design doc).
@@ -376,14 +378,17 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
 ================================================================================
 
-- Repurposing Windows 10 devices for PC P25 Appliance Use.pdf
-    What : the ~10-page public field guide for giving an old Win10 laptop a
-           second life as a frozen offline appliance. Version-agnostic (no
-           version number; no tonight-changes needed). Markdown sibling =
-           docs/REPURPOSING_WIN10_TRAPS.md (section C).
-    Lives: Jim's Downloads + Google Drive (shared download folder)
-    Ver  : 2026-12-04  ·  Source: [none committed] (styled HTML not in repo)
-    Last : 2026-12-04  ·  Note: current -- no changes needed from the v3.27 work.
+- Repurposing Windows 10 - Field Guide.pdf  (styled; 13 pp)
+    What : the public field guide for giving an old Win10 laptop/tablet a second
+           life as a frozen offline appliance -- now the full 8-section build
+           (surplus wave + rugged/vehicle-cradle, triage, license/BitLocker,
+           Reset ladder, Rufus, per-brand table, freeze, Garmin). Version-agnostic.
+           Content sibling = docs/REPURPOSING_WIN10_TRAPS.md.
+    Lives: Jim's Downloads (sent 2026-12-07) -> Google Drive (Jim drags in);
+           supersedes the older 10-pp "...for PC P25 Appliance Use.pdf".
+    Ver  : 2026-12-07  ·  Source: [committed] docs_src/repurpose_win10_guide.html
+           (render = docs_src/render_str.py <html> <pdf>, house style, Letter)
+    Last : 2026-12-07  ·  Note: rendered PDF is a gitignored build artifact.
 
 - (cross-repo) PC-P25-Receiver public site + download guides
     What : the public GitHub-Pages site + Build/User guides for the FLAGSHIP
