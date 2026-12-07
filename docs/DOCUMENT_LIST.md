@@ -266,9 +266,8 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            live working shots placed -> map_working.png (step 10 payoff: MY POSITION +
            fleet unit live) + phone_qr_working.png (Part 4: Phone QR @ .137.1). Full
            arc download->extract->installs->autostart console->reboot->live map->phone.
-           ONE OPEN VALUE: the "~50 GB free disk" in the checklist is unverified (this
-           CLAUDE.md estimates ~20 GB) -- Jim owes the exact #. WebView2 page a judgment
-           call. Earlier
+           Disk figure CONFIRMED: 50 GB free (Jim, 2026-12-06) -- checklist is correct.
+           WebView2 page a judgment call. Earlier
            pass-1 detail: SmartScreen
            "More info -> Run anyway" at the .bat steps; real airgap (Part 4B now
            turns the box Wi-Fi OFF, not just a dead-end Ethernet gateway); Part 4
