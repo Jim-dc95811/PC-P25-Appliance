@@ -22,3 +22,6 @@ docs_src/Claude McNally P25 Receiver - Install Guide.pdf
 docs_src/Claude McNally P25 Receiver User Guide.pdf
 docs_src/Claude McNally P25 Receiver User Manual v4.0.pdf
 docs_src/Software & Security Assessment.pdf
+
+# rendered build artifact of docs_src/repurpose_win10_guide.html (regenerate with render_str.py; distributed via Drive/Downloads)
+docs_src/Repurposing_Windows_10_Field_Guide.pdf
