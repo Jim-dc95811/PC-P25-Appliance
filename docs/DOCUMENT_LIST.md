@@ -128,6 +128,14 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
            from-scratch QR encoder has a narrow edge case -- a few payload lengths
            don't single-shot cv2-decode (box reader uses cv2 but is multi-frame +
            contrast-variant, so likely fine live); worth a bench check, not fixed.)
+    Last : 2026-12-06 (latest) -- §14 Link 2 UPDATED for Broadcaster v7: Address
+           field removed, one Sender field default "-" (never "Unknown Sender");
+           figure swapped to the v7 screenshot (dispatch_broadcaster_v7.png). PDF
+           re-rendered (4,571,787 B) -> Downloads; Jim updated it on Drive as
+           "Claude McNally P25 Receiver User Guide.pdf". The QR-encoder single-shot
+           quirk above is now PARKED by Jim (seen 54/58/66 chars; the short "-"
+           default sidesteps it; box reader is multi-frame). Dispatch-side + docs
+           only; box v4.0 pristine.
 
 - Build It With Your AI - P25 Appliance v4.0.pdf
     What : the "hand this to your AI and build the box together" guide, now
@@ -238,6 +246,9 @@ C. REPO DOCS  (in GitHub, not shipped in the package)
     Lives: source only, repo docs_src/
     Source: [committed] docs_src/dispatch_manual.html, docs_src/manual_diagram.html
             + manual_diagram.png
+    Last : 2026-12-06 (latest) -- filename ref bumped v6 -> "Dispatch QR
+           Broadcaster v7.html" (v7 = Address removed, one Sender field default
+           "-"). Matching bump in dispatch/README.md.
 
 ================================================================================
 D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
