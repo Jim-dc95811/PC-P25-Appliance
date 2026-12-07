@@ -49,8 +49,11 @@ A. RULING / CONTINUITY  (not shipped; govern the project)
     What : the deliverable-doc ledger.
     Lives: C:\Current Master Folder\Document List.txt  (+ repo docs/DOCUMENT_LIST.md)
     Ver  : living  ·  Source: [self]
-    Last : 2026-12-07 (v4.1 DOC AUDIT -- whole package-doc set reconciled to the
-           Google-newest snapshot + re-rendered to v4.1; see the v4.1 block below.)
+    Last : 2026-12-07 (v4.1 DOC AUDIT + FINALIZATION -- whole package-doc set
+           reconciled + re-rendered to v4.1; then AI Map Guide added to the package
+           (Drive + master folder), the Install Guide + Build-with-AI stale v4.0
+           download links repointed to the v4.1 Drive folder 1i77tGVv; public page
+           links repointed. See the v4.1 block in Version Revision Notes.txt.)
 
 - CLAUDE.md
     What : AI continuity + the resume protocol + THE DELIVERY GATE + landmines.
@@ -101,16 +104,19 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
            viewer. Master-folder PACKAGE fold-in (shipping the new PDF inside the
            version folder) is Jim's freeze/bump call.)
 
-- Build It With Your AI - P25 Appliance v4.0.pdf
+- Build It With Your AI - P25 Appliance v4.1.pdf
     What : the "hand this to your AI and build the box together" guide, now
            APPLIANCE-specific (dedicated box, splitter + dsd-fme, router-owned
            LAN, the v4.0 map buttons). The old "...P25 Receiver v2.6.pdf" was the
            FLAGSHIP product's guide (wrong Drive/GitHub links, browser-voice) that
            had been copied into the appliance package -- REPLACED, not bumped.
     Lives: package root + Downloads/Drive download
-    Ver  : v4.0 (2026-12-06)  ·  Source: [committed] docs_src/appliance_build_guide.html
+    Ver  : v4.1 (2026-12-07)  ·  Source: [committed] docs_src/appliance_build_guide.html
            (render: render_str.py page.pdf, house style)
-    Last : 2026-12-06 (blind-audit hardening: package-download step added, Move 2
+    Last : 2026-12-07 (renamed v4.0 -> v4.1; the stale v4.0 Drive-folder download
+           link repointed to the v4.1 folder 1i77tGVv; PDF re-rendered into the
+           master v4.1 folder, 225,436 B).  Earlier 2026-12-06 (blind-audit
+           hardening: package-download step added, Move 2
            two-pass/offline-forever fix, autostart file-picker + auto-login method,
            SOUND CARD LOST note, router/Wi-Fi/WU methods; .137 network; opening
            Win10-wipe gate -> the new AI repurposing companion below)
@@ -155,6 +161,19 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
     What : the wired-AP (Config A) wiring + AP-mode setup sheet.
     Lives: package root  ·  Ver: v3.26-era  ·  Source: [none committed]
     Last : 2026-12-01
+
+- The AI Map Guide - ArcGIS Earth Unlocked.pdf
+    What : the ArcGIS Earth Unlocked family's "make your maps with your AI"
+           guide -- the map-sourcing companion that walks an AI through building
+           the .tpkx maps this appliance reads (the box ships with no maps). A
+           COPY of the family doc, free to diverge from the family original.
+    Lives: package root (added 2026-12-07) + Google Drive v4.1 folder
+           (copy id 1RbFpvoEOLINP_8NB30zfWagL8yKv8N9r). The public appliance
+           page's "AI map guide" link points at that Drive copy.
+    Ver  : version-agnostic (2026-11-27 content)  ·  Source: [none committed]
+           (the editable source lives in the ArcGIS-Earth-Unlocked family repo,
+           NOT here; content reviewed correct + current 2026-12-07)
+    Last : 2026-12-07 (copied into the v4.1 package per Jim; content verified)
 
 ================================================================================
 C. REPO DOCS  (in GitHub, not shipped in the package)
@@ -255,15 +274,17 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            gateway + set up the router to serve other devices). Install-ONLY;
            day-to-day use is the separate User Guide. Uses Jim's two IP screenshots
            + the cropped autostart-result shot. 13 pp.
-    Lives: Jim's Downloads + Google Drive (LIVE -- Drive folder
-           1aKmmkvgdi39wM4HU4iPOOrBPWfAig0Gu, PDF id 1-9wT3fk5iqc7UJCKe_WNLjwP-j6LiyVZ,
-           verified present)  ·  candidate to also ship in the package on a version bump
-    Ver  : v4.0 (2026-12-06)  .  Source: [committed] docs_src/install_guide.html
+    Lives: package root (ships in the v4.1 folder) + Google Drive v4.1 folder
+           1i77tGVvjxLpBbRU92MZ_0RHUhX1iBtuT (PDF id 10WmItoXAJpId-uwmgHkWciDf4jDahdn0)
+    Ver  : v4.1 (2026-12-07)  .  Source: [committed] docs_src/install_guide.html
            (render: docs_src/render_str.py with abs paths -> Playwright page.pdf;
             images in docs_src/install_img/: ip_before/ip_after/autostart_result.png
             + router_lan_mock.png (a hand-made brand-free router-admin LAN-IP mock,
             source docs_src/router_lan_mock.html, rendered #card via scratchpad/render_el.py))
-    Last : 2026-12-06 (draft Parts 1-4 + TWO blind-audit passes + the critical
+    Last : 2026-12-07 (the Part-1 download link, which still pointed at the OLD
+           v4.0 Drive folder, repointed to the v4.1 folder 1i77tGVv; PDF re-rendered
+           into the master v4.1 folder, 1,784,433 B).  Earlier 2026-12-06 (draft
+           Parts 1-4 + TWO blind-audit passes + the critical
            Build-Routing-Tiles step. Part 3 now builds the directions tiles to
            C:\valhalla_data (per-state, online-once) -- an INSTALL step, not a use-
            feature; without it route_engine draws no route. Fill-ins FILLED (Drive
