@@ -161,9 +161,17 @@ B. PACKAGE DOCS  (ship inside the current version folder under C:\Current Master
            4.1), so the DOC was fixed to disclose them as present-but-inert dead
            code (new risk R8 + §3.2 rewrite + §3 folder inventory incl. Exclusive
            Test / UFO202 Audio Probe). Also added the appliance's loopback :8099
-           single-instance lock to §6. Corrected PDF -> Jim's Downloads as
-           "Software & Security Assessment (v4.0 corrected).pdf" (package copy left
-           untouched -- pristine 4.0; Jim's call to swap in / update on Drive).
+           single-instance lock to §6. THEN a 2nd pass: a cold spawned agent
+           audited it against the System Technical Reference (49pp). Added fixes:
+           POST /camera is an UNAUTHENTICATED LAN write (any device can enable the
+           box camera) -> §8 + R1 + §3.3; pyvalhalla IS pinned ==3.9.3 (only 1 of 7)
+           -> fixed R5/§4 "no pinning"; R3 = Garmin's OWN driver (not Windows'),
+           online-once install -> §4/§5; added settings.json to stored-files;
+           named the GMDS reader. (Broadcaster NOT a box component -- separate
+           dispatch-side tool in its own Drive folder; correctly omitted.)
+           Corrected 9-pp PDF -> Jim's Downloads as "Software & Security Assessment
+           (v4.0 corrected).pdf" (package copy left untouched -- pristine 4.0;
+           Jim's call to swap in / update on Drive).
 
 - Running It as an Appliance.pdf
     What : appliance-hardening doctrine + concrete Windows steps.
