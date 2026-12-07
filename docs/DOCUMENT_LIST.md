@@ -49,13 +49,16 @@ A. RULING / CONTINUITY  (not shipped; govern the project)
     What : the deliverable-doc ledger.
     Lives: C:\Current Master Folder\Document List.txt  (+ repo docs/DOCUMENT_LIST.md)
     Ver  : living  ·  Source: [self]
-    Last : 2026-12-05 (v4.0; reconciled the master <-> repo copies)
+    Last : 2026-12-06 (Install Guide marked COMPLETE + live on Drive; repo mirror
+           updated. NOTE: the master C:\Current Master Folder\Document List.txt
+           still needs the same bump -- do it via the bridge when next linked.)
 
 - CLAUDE.md
     What : AI continuity + the resume protocol + THE DELIVERY GATE + landmines.
     Lives: repo root (/home/claude/pc-p25-appliance/CLAUDE.md)
     Ver  : living  ·  Source: [self]
-    Last : 2026-12-05 (v4.0 building; v3.28/v3.29 proven; delivery gate)
+    Last : 2026-12-06 (Install Guide flipped to DONE + on Drive; PDF-re-render
+           status narrowed; v4.0; delivery gate)
 
 - JOURNAL.md
     What : dated build history (reference, not required reading).
@@ -231,7 +234,9 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            gateway + set up the router to serve other devices). Install-ONLY;
            day-to-day use is the separate User Guide. Uses Jim's two IP screenshots
            + the cropped autostart-result shot. 13 pp.
-    Lives: Jim's Downloads  (candidate to ship in the package + Drive once final)
+    Lives: Jim's Downloads + Google Drive (LIVE -- Drive folder
+           1aKmmkvgdi39wM4HU4iPOOrBPWfAig0Gu, PDF id 1-9wT3fk5iqc7UJCKe_WNLjwP-j6LiyVZ,
+           verified present)  ·  candidate to also ship in the package on a version bump
     Ver  : v4.0 (2026-12-06)  .  Source: [committed] docs_src/install_guide.html
            (render: docs_src/render_str.py with abs paths -> Playwright page.pdf;
             images in docs_src/install_img/: ip_before/ip_after/autostart_result.png
@@ -279,10 +284,16 @@ D. BUILD RECORD  (narrative hand-out; Downloads + Google Drive)
            1aKmmkvgdi39wM4HU4iPOOrBPWfAig0Gu, Garmin driver
            www8.garmin.com/support/agree.jsp?id=4071, 50 GB disk.
            NETWORK uses the NEW static .137 scheme, NOT the old .8.2 -- do not
-           "correct" it back. STILL OPEN for Jim: verify the Drive-zip extract
-           behavior (one folder vs loose files on C:\) + what the manual Start-bat
-           run actually shows. Master-folder ledger row + any package-ship happen
-           when the audit loop converges.)
+           "correct" it back.
+           ==> RESOLVED/CLOSED 2026-12-06: the Drive-zip extract behavior WAS
+           verified from Jim's real select-all zip (loose contents, named-folder
+           extract in Part 2) and the manual Start-bat run WAS verified against the
+           real .bat (control window + services, "close THIS window", NOT the
+           full-screen map -- that's the orchestrator at boot). The guide is now
+           COMPLETE + ILLUSTRATED + LIVE ON GOOGLE DRIVE. The only remaining
+           (optional) item is a package-ship: folding this PDF into the master
+           version folder on a freeze/bump -- Jim's call, since it's already the
+           Drive download.)
 
 ================================================================================
 E. PUBLIC HAND-OUTS  (cross-repo; live on the PC-P25-Receiver public site/Drive)
