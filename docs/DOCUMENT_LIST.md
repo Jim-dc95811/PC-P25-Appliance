@@ -49,9 +49,8 @@ A. RULING / CONTINUITY  (not shipped; govern the project)
     What : the deliverable-doc ledger.
     Lives: C:\Current Master Folder\Document List.txt  (+ repo docs/DOCUMENT_LIST.md)
     Ver  : living  ·  Source: [self]
-    Last : 2026-12-06 (Install Guide marked COMPLETE + live on Drive; repo mirror
-           updated. NOTE: the master C:\Current Master Folder\Document List.txt
-           still needs the same bump -- do it via the bridge when next linked.)
+    Last : 2026-12-06 (Install Guide marked COMPLETE + live on Drive;
+           master <-> repo re-synced via the bridge this session.)
 
 - CLAUDE.md
     What : AI continuity + the resume protocol + THE DELIVERY GATE + landmines.
