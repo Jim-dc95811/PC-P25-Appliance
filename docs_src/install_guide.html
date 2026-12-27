@@ -200,9 +200,7 @@ drive (the C: drive), where software belongs — not left sitting in Downloads.<
 
 <!-- ===================== PART 3 ===================== -->
 <h2 class="part"><span class="n">3</span>Set it up — the one time you need the internet</h2>
-<p class="lede">This is the only part that needs the internet. The box downloads the few things
-it needs just once, right now. After this it runs offline forever — in fact Part&nbsp;4 walls it
-off from the internet for good.</p>
+<p class="lede">This is the only part that needs the internet. Install all dependencies, prove the appliance works, then time-freeze it by permanently disconnecting it from the internet. Leave Windows Update and background services unchanged. Part 4 is optional for local sharing.</p>
 
 <div class="warn"><span class="h">Do all of Part 3 while the PC is online.</span>
 Connect the PC to the internet (Wi-Fi or a cable) and leave it connected until Part&nbsp;3 is
@@ -370,13 +368,7 @@ that never touches a network is already walled off, and you're done.</p>
 the one rule that matters is: <b>the appliance itself never touches the internet.</b> So we do two
 things: first we set up the router, then we put the box on it and wall it off at its own front door.</p>
 
-<div class="warn"><span class="h">⚠ Never let the appliance connect to the internet. It's a double whammy.</span>
-<b>First</b>, the "update critters" inside the box wake up and go crazy — Windows and its drivers
-start pulling updates and rebooting on their own, and your carefully frozen, hands-off appliance
-comes un-frozen and breaks. <b>Second</b>, you open the door to the bad guys of the internet — a
-box built to quietly sit and serve maps is not built to defend itself out on the open web.
-That's why, even when we add a router to serve other units, we give the box a dead-end road out
-(below) so it can serve your phones but can never reach the internet.</div>
+<div class="warn"><span class="h">Time freezing is not a Windows Update modification.</span>Set up and prove the appliance, then permanently remove its internet connection. Leave Windows Update and background services unchanged; correct the clock locally when needed. The standalone PC needs no router or gateway. The arrangement below is an optional documented local map-sharing example; verify that the appliance remains disconnected from the internet.</div>
 
 <h3>How the little network works (and why your devices still get internet)</h3>
 <figure>
@@ -560,12 +552,7 @@ and turn its Wi-Fi off — so it can serve your devices but can never reach the 
   through the router, and has no road to the internet at all.</span>
 </div></div>
 
-<div class="note"><b>What you just did.</b> <code>192.168.137.233</code> is an address that doesn't exist
-on your network — there's no device there. The box uses it as its only "way out," so with nothing to
-hand off-network traffic to (and Wi-Fi off), the box can never reach the internet. This is only the
-<i>box's</i> setting: your phones and tablets get a <b>real</b> gateway (the router,
-<code>192.168.137.2</code>) handed to them by DHCP, so they route normally — the map on the LAN and the
-internet through the router's WAN. The box alone is sealed to the LAN.</div>
+<div class="note"><b>What you just did.</b> This is the optional local map-sharing example, not a requirement for standalone PC P25. The configured dead-end gateway removes the intended off-LAN route from the PC while viewers keep their ordinary gateway. Verify isolation. This differs from Shield 11, where the dead-end gateway is at Router 2's WAN.</div>
 
 <div class="callout"><b>Check it.</b> On a phone joined to the router's Wi-Fi, open
 <b>http://192.168.137.1:8080</b> — or just tap <b>Phone</b> on the appliance's own screen and point the
