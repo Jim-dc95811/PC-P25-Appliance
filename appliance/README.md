@@ -1,5 +1,7 @@
 # Appliance layer
 
+> **Current deployment: PC P25 Appliance v4.1.** The instructions below describe the earlier appliance-development layer and are retained as engineering history. For a new deployment, use the [v4.1 Drive folder](https://drive.google.com/drive/folders/1i77tGVvjxLpBbRU92MZ_0RHUhX1iBtuT), the [v4.1 Install Guide](https://drive.google.com/file/d/10WmItoXAJpId-uwmgHkWciDf4jDahdn0/view), and the [v4.1 dependency manifest](https://drive.google.com/file/d/1J0KgKHc839-raoLiqnP1cw3mzN2vAAVE/view). The [build record](https://drive.google.com/file/d/1elu6NCTQ0hYClYY1wT_zFpssd-v-g6ih/view) documents the latest field-tested configuration. Do not treat earlier hotspot or OS-hardening notes as the current setup instructions.
+
 Everything in this folder wraps the receiver in `../receiver/` to turn a dedicated Windows box into a hands-off appliance. No file here touches the decode engine — this layer is Wi-Fi, boot, OS hardening, and self-healing around it. (That's organization, not a privilege wall: every file in this repo, `receiver/` included, is editable here — see CLAUDE.md. "Sealed" is retired wording.)
 
 > **⚠ RE-GROUNDING (2026-12-05) — read before the build-order below.** Two things postdate this doc:
