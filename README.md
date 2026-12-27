@@ -4,7 +4,9 @@
 
 It uses a two-way radio receiver, a USB sound card, and an optional GPS receiver for your own position. A camera reads destination QR codes so the software can plot the destination and display on-screen turn-by-turn directions.
 
-After initial setup and preparation of offline map and routing data, the software operates without an internet connection. You supply the Windows computer and hardware; the software turns them into a receive-only appliance for authorized radio traffic on a trusted local network.
+After initial setup and preparation of offline map and routing data, the software operates independently on the PC's own screen. You supply the computer and hardware. A router or gateway is not required for the receive-only appliance; live-map sharing to a trusted local network is optional.
+
+**Time freezing:** provision the dedicated PC, verify the job works, then permanently disconnect it from the internet. Leave Windows Update and background services unchanged, and correct the clock locally as needed. The installation guide's Part 4 is an optional local-map-sharing configuration, not a dependency of the appliance.
 
 [Public project website](https://jim-dc95811.github.io/PC-P25-Receiver-and-GPS-Map-Plotter/)
 
@@ -22,7 +24,7 @@ The dedicated appliance automatically starts its display and receiver when power
 
 - v4.1 was field-tested on the dedicated appliance on December 7, 2026. The [build record](https://drive.google.com/file/d/1elu6NCTQ0hYClYY1wT_zFpssd-v-g6ih/view) describes the confirmed boot/capture and first-run installation fixes and earlier field results.
 - Initial setup and preparation of routing data require internet access; properly provisioned daily operation is offline. Maps and applicable routing data are separate, and need to cover the intended area.
-- The appliance is intended for authorized fleet monitoring on a trusted, isolated local network. Internet isolation reduces exposure but does not eliminate LAN, removable-media or other risks. The map is not a substitute for approved dispatch, navigation or safety procedures.
+- The appliance is intended for authorized monitoring, standalone or with optional map sharing on a trusted isolated local network. Internet isolation reduces exposure but does not eliminate LAN, removable-media or other risks. The map is not a substitute for approved dispatch, navigation or safety procedures.
 - The original [PC P25 Receiver & GPS Map Plotter repository](https://github.com/Jim-dc95811/PC-P25-Receiver-and-GPS-Map-Plotter) remains the public homepage and an archive of earlier lite-receiver development. Earlier packages are not the current v4.1 appliance download.
 
 ## Repository layout
