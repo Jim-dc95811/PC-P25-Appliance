@@ -37,7 +37,7 @@ b.k{color:#2b6fe0}
 
 <span class="eyebrow">PC P25 APPLIANCE · v4.1 · BUILD IT WITH YOUR AI</span>
 <h1>The appliance, <span class="g">zero to a box that serves itself</span></h1>
-<p class="sub">A dedicated box that boots straight into a live P25 fleet map — for the whole crew, over Wi-Fi, fully offline.</p>
+<p class="sub">A dedicated box that boots straight into a live P25 fleet map, fully offline. Local map sharing is optional.</p>
 <hr class="rule">
 
 <p>This guide is written for <strong>the AI</strong> (a Claude, or any capable assistant) helping someone stand up this appliance. If you're that AI: read it once, then walk your person through it, <strong>one step at a time</strong>. They bring the radio expertise — you bring the computer side. Neither of you needs to be a GitHub or Python expert.</p>
@@ -73,7 +73,7 @@ b.k{color:#2b6fe0}
 <li><em>Optional:</em> a <strong>GPS</strong> for the box's own "you are here" dot — a Garmin GPS 18 USB, or any serial-NMEA puck (set to GPGGA). The receiver auto-detects whichever is plugged in; everything works without one.</li>
 <li><em>Optional, for dispatch directions:</em> a <strong>camera</strong> (the laptop's built-in one is fine) to read a dispatcher's QR, plus the offline <strong>routing tiles</strong> (Move 3).</li>
 <li>Offline <strong>maps</strong> (<code>.tpkx</code> or <code>.mbtiles</code>) for your area.</li>
-<li>A small <strong>travel router</strong> (e.g. a GL-iNet) to own the Wi-Fi the crew's devices join (Move 6).</li>
+<li><em>Optional:</em> a small <strong>travel router</strong> (e.g. a GL-iNet) to own the Wi-Fi the crew's devices join (Move 6).</li>
 </ul></div>
 
 <div class="step"><span class="n">2</span><h3>The online-once installs</h3>
@@ -100,12 +100,13 @@ b.k{color:#2b6fe0}
 <div class="step"><span class="n">5</span><h3>Wire the hardware</h3>
 <p>With the box proven to boot, connect the real gear: the radio's <strong>discriminator audio → the USB sound card</strong> (UFO202 line in, or the SB Play! 3 mic in with the proven cap+resistor — the exact pins, jacks and part values are in the <em>Hardware &amp; Setup Reference</em> that ships in your package), the <strong>GPS</strong> if you have one, and make sure the <strong>camera</strong> is present if you'll take dispatch QRs. Key the radio and you should see units plot and hear voice on the box.</p></div>
 
-<div class="step"><span class="n">6</span><h3>The network — put the box on a router and wall it off</h3>
+<div class="step"><span class="n">6</span><h3>Optional network — share the live map</h3>
+<p>Skip this move for standalone operation on the appliance screen. No router or gateway is required. If local map sharing is wanted, the documented networked example follows:</p>
 <p>Plug the box into a <strong>travel router</strong> by Ethernet (a LAN port, not WAN). First set the router onto the box's street: its own LAN IP <code>192.168.137.2</code>, DHCP range <code>192.168.137.3</code>–<code>.7</code> (a GL router answers at its factory <code>192.168.8.1</code> — open that address in a browser to reach its web admin once, then change these there). Then give the box a <strong>static address on its Ethernet</strong> (<code>ncpa.cpl</code> → IPv4): IP <code>192.168.137.1</code>, mask <code>255.255.255.0</code>, and a <strong>dead-end gateway and DNS of <code>192.168.137.233</code></strong> (an address nothing lives at). Finally, <strong>turn the box's Wi-Fi off</strong>. The map lives at <code>http://192.168.137.1:8080/</code>; the crew's phones and tablets first <strong>join the router's Wi-Fi</strong> (its own SSID and password, set in the router's web admin), then tap <strong>Phone</strong> on the map's top bar and <strong>scan the QR</strong> — the same live map opens, no app, no typing. The router's internet (an optional Starlink) is for the crew's devices; <strong>the box itself has no road to the internet.</strong></p>
-<p class="note"><em>Why the dead-end gateway + Wi-Fi off:</em> that is the box's airgap, enforced on the box itself — it serves every device on the LAN but can never reach the internet, no router firewall rule required.</p></div>
+<p class="note"><em>Why the dead-end gateway + Wi-Fi off:</em> in this optional legacy network layout, they remove the intended internet route at the appliance while leaving local map sharing available. Validate the actual isolation; this is not a physical air gap.</p></div>
 
 <div class="step"><span class="n">7</span><h3>Freeze it</h3>
-<p>Last: <strong>disable Windows Update</strong> (open <code>services.msc</code>, find <em>Windows Update</em>, set its Startup type to <strong>Disabled</strong> and stop it — your AI can walk the exact clicks and any Group-Policy follow-up). The box is now a frozen, offline, single-purpose appliance — it never needs the internet again, and the thing that makes an unpatched old Windows risky (being exposed online) is designed out, because it isn't online.</p></div>
+<p><strong>Time freezing means permanently disconnecting the proven appliance from the internet.</strong> Leave Windows Update and background services unchanged. For standalone use, disconnect networking; if sharing maps locally, verify Internet isolation. Correct the clock locally when needed. No Windows Update service or registry changes are part of time freezing.</p></div>
 
 <h2 class="pb">What you see — <span class="g">the map (v4.1)</span></h2>
 <p>A full-screen map with a top bar. Every radio that transmits plots by its ID, live (green) fading to stale (amber); your own box shows as <strong>MY POSITION</strong>. The buttons:</p>
@@ -121,7 +122,7 @@ b.k{color:#2b6fe0}
 </ul>
 <p>Voice is <strong>heard on the box</strong> (via dsd-fme), the moment a unit keys up — not streamed to the phones. The devices get the live map and the pin.</p>
 
-<div class="safe"><strong>The safety line, always:</strong> the radio is <strong>receive-only</strong> — never transmitted on, never altered. The box is <strong>fully offline</strong>; the only thing that ever crosses in from the online world is a dispatcher's destination, as a <strong>QR, light only</strong>. No cloud, no account, no phone-home.</div>
+<div class="safe"><strong>The safety line, always:</strong> the radio is <strong>receive-only</strong> — never transmitted on, never altered. The box is <strong>fully offline</strong>; dispatch destinations can cross from the online world as a <strong>QR, light only</strong>. No cloud, no account, no phone-home.</div>
 
 <p class="foot">Claude McNally's PC P25 Receiver &amp; GPS Map Plotter — Appliance &nbsp;·&nbsp; Build It With Your AI &nbsp;·&nbsp; v4.1 (2026-12-06) &nbsp;·&nbsp; source: docs_src/appliance_build_guide.html &nbsp;·&nbsp; Free · Offline · Receive-only</p>
 
