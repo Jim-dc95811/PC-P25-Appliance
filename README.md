@@ -1,6 +1,10 @@
 # PC-P25-Appliance — v4.1
 
-**A dedicated Windows PC that boots into a live, local fleet map and voice receiver, with offline dispatch routing. Free, receive-only.**
+**The PC P25 Appliance is a free software package that turns a Windows computer into a P25 radio monitoring station, live GPS map plotter and navigation system using three readily available pieces of hardware: a two-way radio receiver, a USB sound card and a GPS receiver.**
+
+The GPS receiver supplies your own position and is optional if you do not need that feature. The software uses the connected radio for supported, authorized P25 location reports and clear voice. It can operate offline after initial setup and share its map on a trusted local network.
+
+The software is receive-only. It is not a separate piece of hardware: you supply the computer and peripherals.
 
 [Public project website](https://jim-dc95811.github.io/PC-P25-Receiver-and-GPS-Map-Plotter/)
 
