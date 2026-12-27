@@ -355,16 +355,10 @@ online window</strong>; then the box goes offline and <b>frozen</b> forever. Ord
     </ul></li>
   <li><strong>Install autostart → reboot → prove</strong> the full-screen appliance (map draws, your
   position plots, a fleet unit appears). Set <b>auto-login.</b></li>
-  <li><strong>Give the box its airgap network:</strong> <code>ncpa.cpl</code> → the Ethernet adapter
-  → IPv4 → <b>static 192.168.137.1</b>, mask 255.255.255.0, <b>gateway + DNS 192.168.137.233</b> (a
-  dead address — nothing lives there, so the box has no road to the internet), then <b>turn the
-  box's Wi-Fi OFF.</b> Point the crew router at LAN 192.168.137.2, DHCP 192.168.137.3–.7.</li>
-  <li><strong>THEN freeze</strong> — disable Windows Update.</li>
+  <li><strong>Optional local map sharing only:</strong> use the current v4.1 install guide's Part 4 if the map will be shared on a trusted LAN. Standalone operation does not need a router or gateway.</li>
+  <li><strong>THEN time-freeze:</strong> permanently disconnect the appliance from the internet. Leave Windows Update and background services unchanged; correct the clock locally as needed.</li>
 </ol>
-<div class="callout"><span class="h">That airgap IS the safety</span>
-The box is walled off by its dead-end gateway + Wi-Fi off, so it can serve the LAN but can never
-reach the internet. That host-enforced airgap is the reason a frozen, unsupported Windows 10 is
-safe here — the risk needs a network the box never has.</div>
+<div class="callout"><span class="h">Time freezing removes direct internet exposure</span>Set up and prove the job, then keep it offline. Local sharing is optional; a dead-end gateway is not required for a standalone appliance. Verify any optional network's isolation.</div>
 
 <h2 class="part"><span class="n">8.</span>The Garmin USB GPS driver (if you use one)</h2>
 <p>A Garmin USB GPS (e.g. the <strong>GPS 18x USB</strong>) speaks Garmin's <b>own binary
