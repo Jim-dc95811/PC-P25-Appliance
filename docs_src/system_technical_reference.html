@@ -1450,9 +1450,7 @@ selective suspend — the documented cause of an overnight silent‑decode (the 
 wakes). The relevant powercfg GUIDs are in Appendix&nbsp;B.</p>
 
 <h2><span class="n">I4</span>Deploying to a fresh Windows 10 box</h2>
-<p>The appliance's natural home is a surplus Windows 10 laptop given a frozen second life: offline and
-single‑purpose, it needs no updates <em>because</em> it is air‑gapped. The governing rule is that
-<b>everything needing the internet must happen before the freeze</b>. The order that matters:</p>
+<p>The appliance's natural home is a surplus Windows 10 laptop given a time-frozen second life: prove the dedicated job, then permanently disconnect it from the internet. Leave Windows Update and background services unchanged. Local map sharing is optional.</p>
 <ol>
   <li><b>OOBE offline → a local admin.</b> At the network screen choose "I don't have internet →
     Continue with limited setup"; the first local account is automatically the administrator — no
@@ -1464,11 +1462,8 @@ single‑purpose, it needs no updates <em>because</em> it is air‑gapped. The g
     Garmin USB driver (its 2015 installer needs .NET&nbsp;3.5, which Windows fetches on demand). If
     routing: copy the Valhalla tiles to <code>C:\valhalla_data</code>.</li>
   <li><b>Install autostart → reboot → prove</b> the box comes up hands‑off to the map.</li>
-  <li><b>Set auto‑login</b> and give the box its static network (§I5): <code>192.168.137.1</code>,
-    dead‑end gateway/DNS <code>192.168.137.233</code>, Wi‑Fi off; router at <code>.137.2</code>.</li>
-  <li><b>Freeze:</b> disable Windows Update. The box is already <b>LAN‑only</b> by its own dead‑end
-    gateway + Wi‑Fi off (it still serves <code>:8080</code> to every device — switched, never routed —
-    but has no route to the internet), so no router firewall rule is needed.</li>
+  <li><b>Set auto-login.</b> Standalone operation needs no network or gateway. If optional local map sharing is desired, see the documented example in §I5.</li>
+  <li><b>Time-freeze:</b> permanently remove the internet connection after provisioning and testing. Leave Windows Update and background services unchanged. Correct the clock locally when needed; validate any optional LAN isolation.</li>
 </ol>
 <div class="warn"><b>Landmine — the built‑in Reset often fails on old hardware.</b> Reset rebuilds
 Windows from the on‑disk component store and aborts if those parts are corrupt (both local and cloud
@@ -1478,12 +1473,12 @@ failing points at the store or a dying drive, not the image). Ladder: <code>reag
 <code>msinfo32</code> BIOS mode → GPT/UEFI; the "revoked UEFI bootloader" warning on a genuine current
 ISO is normal). The "Windows User Experience" screen can bake the appliance's clean local admin.</div>
 
-<h2><span class="n">I5</span>The network</h2>
+<h2><span class="n">I5</span>Optional local map-sharing network (documented example)</h2>
 <p>The box takes a <b>fixed static address</b>; a small travel router owns the LAN. On its Ethernet
 adapter the box is set to <code>192.168.137.1</code> (mask <code>255.255.255.0</code>) with a
 <b>dead‑end default gateway and DNS of <code>192.168.137.233</code></b> — an address nothing lives at —
 and its <b>Wi‑Fi turned off</b>. So the box can talk to every device on the LAN but has <b>no route to
-the internet at all</b>: a host‑enforced airgap, enforced on the box itself rather than relying on a
+the internet at all</b>: a host-level routing restriction, enforced on the box itself rather than relying on a
 router rule. The router sits at <code>192.168.137.2</code> and hands crew devices
 <code>192.168.137.3</code>–<code>.7</code> by DHCP; they join by <b>Wi‑Fi or Ethernet</b> and open
 <code>http://192.168.137.1:8080/</code> or scan the on‑screen Phone QR. (A GL router ships answering at
@@ -1492,10 +1487,7 @@ The router's WAN is optional — a Starlink dish gives the <em>units</em> intern
 stays offline (its dead‑end gateway sees to that). A wrong box IP breaks only a device using a
 <em>printed</em> address; everything internal is loopback, and a phone scanning the live on‑screen QR
 always connects (it's dynamic).</p>
-<div class="callout"><b>The whole threat model, in one line.</b> The box has no route to the internet —
-its gateway is a dead end and its Wi‑Fi is off — so the only thing that can reach it is a device on the
-trusted crew router, and the only thing that reaches it from the outside world is a QR, as light.
-There is no remote attacker in scope.</div>
+<div class="callout"><b>Distinguish the two configurations.</b> A standalone PC P25 needs no network or gateway. The preceding optional local sharing example uses a host-level dead-end gateway. Shield 11 instead places its dead-end gateway at Router 2's WAN while retaining local RDP and media connections. Verify isolation when using any local network.</div>
 
 <section class="part">
   <div class="pk">Part J</div>
@@ -1534,12 +1526,8 @@ in a rebuild and the most important to keep:</p>
 <div class="law"><b>Receive‑only.</b> The box only ever listens. It never transmits on the air and
 never changes a radio's settings; the GPS readers send only a device's own standard start/stop
 commands. If a rebuild adds a transmit path, it is no longer this system.</div>
-<div class="law"><b>Fully offline.</b> No internet, no cell, no cloud. Maps are local files, routing is
-computed on the box, nothing phones home — and on a dedicated appliance that is why it needs no
-updates. Offline is a feature, not a limitation.</div>
-<div class="law"><b>Only a QR gets in.</b> The single thing that ever crosses from the outside world
-into the box is a dispatched QR, read by the camera as light — never a network connection. Keep that
-the only inbound path and the box stays safe to freeze and firewall off the internet entirely.</div>
+<div class="law"><b>Fully offline.</b> Maps and routing are local; the standalone appliance needs neither internet nor a router. Time freezing preserves the proven configuration by permanently disconnecting it from the internet, not by disabling Windows Update.</div>
+<div class="law"><b>Optical dispatch.</b> A dispatched destination enters via a QR read by the camera as light, without an internet connection to the appliance.</div>
 
 <section class="part">
   <div class="pk">Part K</div>
